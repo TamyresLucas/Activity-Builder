@@ -1,3 +1,4 @@
+import type { BriefStepField } from '../ai/useGeminiChat'
 import { FEATURES } from '../features'
 import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -21,6 +22,8 @@ import { useProposal } from '../reviewProposal'
 import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, type Activity, type BriefField, type LearningObjective } from '../types'
 
 interface Props {
+  /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */
+  only?: BriefStepField | null
   activity: Activity
   onGoalChange: (goal: string) => void
   /** The audience profile is a text of the researcher's own for now (decided 2026-11-02): the project's audience profiles do not exist yet. */
@@ -247,7 +250,7 @@ export function HealthStats() {
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivitySummary({ only, activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // Off in the builder for now, except for a study imported from a file: there the tags say what the file did not have (2026-11-20).
@@ -285,7 +288,7 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
         </Field>
       )}
       {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
-      <div className="flex flex-col gap-3">
+      {!only && <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
           <StatCard variant="default" label="Questions" value={activity.questions.length} />
@@ -304,10 +307,10 @@ export function ActivitySummary({ activity, onGoalChange, onAudienceChange, onOb
             <FeedbackList findings={listedActivity} />
           </div>
         )}
-      </div>
-      <TextCard label="Research goal" support="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />
-      <TextCard label="Audience profile" support="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />
-      <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />
+      </div>}
+      {(!only || only === 'goal') && <TextCard label="Research goal" support="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />}
+      {(!only || only === 'audience') && <TextCard label="Audience profile" support="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />}
+      {!only && <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />}
     </div>
   )
 }

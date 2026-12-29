@@ -17,7 +17,7 @@ import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
 import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type SuggestedChange } from './types'
-import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs } from './ai/useGeminiChat'
+import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs, type BriefStepField } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
 import { settingsSteps } from './intake/steps'
 import { creationSummary, FIRST_CHECK, suggestionsSentence } from './creationSummary'
@@ -738,6 +738,8 @@ export default function App() {
     } else if (!reviewOpen && leftBeforeReview.current !== null) {
       // On a phone the chat stays, with what the review ended on.
       if (!layout.fullWidth) setLeftView(leftBeforeReview.current)
+      // What its last step showed above the chat closes with it.
+      else setDrawerOpen(false)
       leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -748,6 +750,8 @@ export default function App() {
   const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : sideOpen && !leftAside
   /** The right drawer fills the window: what is behind it can't be reached (the chat over it, the top bar and what is below still can). */
   const behindDrawer = layout.fullWidth && rightOpen && !leftShown
+  /** Phones: a review is answered in a chat that covers the lower half of the screen, with what its step is about above it (Tamy, 2026-12-29). */
+  const phoneReview = leftShown && layout.fullWidth && reviewOpen
   /** Phones: the study's details (Summary, Settings, AI Moderator) are showing, opened by the top bar's settings button; not a question's settings, which its card opens. */
   const phoneDetails = layout.fullWidth && drawerOpen && !hasSettings && !leftShown
   const togglePhoneDetails = () => {
@@ -782,6 +786,14 @@ export default function App() {
   }
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
+  /** The study text the open review step is about, if it is one: on a phone only its card shows. */
+  const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
+  /** Phones: the one card above the chat during a review, the one its step is about (Tamy, 2026-12-29: "show one question card at a time"). None for a step about the whole study, which keeps the list. */
+  const reviewCard = phoneReview ? (reviewProposal?.id === 'new' ? 'new' : reviewFocus) : null
+  // Each card is read from its top.
+  useEffect(() => {
+    if (reviewCard) scroller.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [reviewCard])
 
   // Launch opens whatever the study's findings (Tamy, 2026-11-20: "drop it for now"). Until then a Blocking finding kept the tab on Design and scrolled to the first blocker, which
   // looked like the tab did nothing (Zolin, 2026-11-18).
@@ -1772,6 +1784,14 @@ export default function App() {
             // A rewording of one text shows on its card: a question's text, the welcome or goodbye, the research goal.
             const textId = /^q:([^:]+):text$/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' || key === 'goal' ? key : null)
             setReviewProposal(textId && improved ? { id: textId, text: improved } : null)
+            if (layout.fullWidth) {
+              setReviewField(key === 'goal' ? 'goal' : null)
+              setDrawerOpen(key === 'goal')
+              if (key === 'goal') {
+                setSelectedId(null)
+                setTabRequest({ tab: 'summary', n: Date.now() })
+              }
+            }
             // What the step changes is selected on the canvas: a question (by its id in the key: q:<id>:…, split:<id>, combine:<kept id>:…), or the welcome or goodbye.
             const id = /^(?:q|split|combine):([^:]+)/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' ? key : null)
             setReviewFocus(id)
@@ -1812,6 +1832,7 @@ export default function App() {
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
           onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
+          half={phoneReview}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
           onSend={(typed, file, step) => {
@@ -1836,11 +1857,16 @@ export default function App() {
             // The question a review step is about is centered and highlighted on the canvas, without opening its settings (they would take the sidebar chat's place).
             const question = number ? activity.questions[number - 1] : undefined
             setReviewFocus(question?.id ?? null)
+            setReviewField(field ?? null)
             // The text a brief step is about is on its tab of the right panel: the Summary, or AI Moderator for the background context.
             if (field) {
               setTabRequest({ tab: field === 'background' ? 'moderator' : 'summary', n: Date.now() })
-              // In a small window the chat, where the review is answered, stays on top.
               if (!layout.fullWidth) showStudyTabs()
+            }
+            // On a phone what the step is about takes the half above the chat: the study's texts, a question's settings, or the canvas.
+            if (layout.fullWidth) {
+              setDrawerOpen(!!field || !!(question && proposed?.context))
+              if (field) setSelectedId(null)
             }
             // Its proposed rewording shows on its card; a research goal or audience profile rewording on the Summary's card.
             setReviewProposal(
@@ -1980,7 +2006,7 @@ export default function App() {
               />
             </NavRail>}
             <div ref={leftPanelRef} className="flex shrink-0" inert={behindDrawer}>
-            <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing || layout.fullWidth}>
+            <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing || layout.fullWidth} half={phoneReview ? 'bottom' : undefined}>
               {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
@@ -2022,7 +2048,7 @@ export default function App() {
 
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
-            <div className="flex min-w-0 flex-1 flex-col transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown)}>
+            <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none" onClick={() => select(null)}>
               <div className="px-8 pt-16 has-[main[data-narrow]]:px-4 max-md:pt-8">
                 <Canvas
@@ -2031,6 +2057,7 @@ export default function App() {
                   selectedId={selectedId}
                   focusedId={reviewFocus}
                   proposal={reviewProposal}
+                  only={reviewCard}
                   onSelect={(id) => !reviewOpen && select(id)}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
@@ -2047,12 +2074,13 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={layout.fullWidth} drawer={layout.drawer} covered={layout.fullWidth && leftShown}>
+            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={layout.fullWidth} drawer={layout.drawer} covered={layout.fullWidth && leftShown && !phoneReview} half={phoneReview ? 'top' : undefined}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
+                only={phoneReview ? reviewField : null}
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
@@ -2092,6 +2120,7 @@ export default function App() {
             {selected && (
               <EditQuestionPanel
                 key={selected.id}
+                onlyGuidance={phoneReview}
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}

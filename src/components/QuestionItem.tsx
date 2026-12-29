@@ -30,8 +30,8 @@ interface Props {
   dispatch: (a: ActivityAction) => void
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
-  /** Adds a new question right below this one. */
-  onAddBelow: (index: number) => void
+  /** Adds a new question right below this one. No Add question button without it. */
+  onAddBelow?: (index: number) => void
   /** Makes the "Question N" tag a drag handle (see the design system's QuestionHeader). */
   dragHandleProps?: ComponentPropsWithRef<'span'>
   /** Rendered inside the drag preview: same card, not interactive, no duplicate id. */
@@ -329,7 +329,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           {moveButtons}
         </div>
       )}
-      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-md:pointer-events-auto max-md:[&>button]:opacity-100`}>
+      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-md:pointer-events-auto max-md:[&>button]:opacity-100`}>
           Add question
         </AddBelowButton>}
     </section>

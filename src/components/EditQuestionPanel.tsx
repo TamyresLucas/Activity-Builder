@@ -53,6 +53,8 @@ interface Props {
   onClose: () => void
   /** The chat was open in this column before the question was selected: a button goes back to it, and closing returns to it too (2026-11-13: Lev thought the chat was gone). */
   onBackToChat?: () => void
+  /** A phone's review step about the guidance: only its card shows, named with its question (Tamy, 2026-12-29). */
+  onlyGuidance?: boolean
   /** The AI wrote a video's lead-in: it replaces the caption `from` (the template) if that is still the caption. */
   onLeadIn?: (from: string, to: string) => void
 }
@@ -60,7 +62,7 @@ interface Props {
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onLeadIn }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onlyGuidance, onLeadIn }: Props) {
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
@@ -73,6 +75,32 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
   const counter = (n: number, max: number) =>
     n > max && (
     <p className="mt-1 text-right text-xs text-secondary-foreground">{n} / {max.toLocaleString()} characters</p>
+    )
+
+  const guidance = (
+    <TextCard
+      label={onlyGuidance ? `Question ${number} guidance` : 'Guidance for AI moderator'}
+      // What the field is for, and its minimum up front, not only once it is broken (Kirsten's walkthrough, Tamy 2026-12-02).
+      // One line, what it is for (Tamy, 2026-12-02: no minimum character count here; the field's own counter shows it while editing).
+      support="What the AI moderator listens for and probes on"
+      askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
+      tag={inferred.has('aiContext') && tag('aiContext')}
+      value={question.aiContext}
+      min={MIN_CONTEXT_LENGTH}
+      max={MAX_CONTEXT_LENGTH}
+      placeholder="Describe what the AI moderator should listen for"
+      onChange={(aiContext) => onChange({ aiContext })}
+      proofreadKey={`c:${question.id}`}
+      withNotes={false}
+      proposed={proposedContext}
+      focused={!!proposedContext && proposedContext.trim() !== question.aiContext.trim()}
+    />
+  )
+  if (onlyGuidance)
+    return (
+      <aside className="w-(--right-panel-width) shrink-0 overflow-y-auto bg-background px-4 pt-8 pb-4" aria-label={`Guidance of question ${number}`}>
+        {guidance}
+      </aside>
     )
 
   return (
@@ -221,23 +249,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
             </div>
           </div>
           {/* The same card as the research goal: a label over the inline editor, with its length range. The notes about the Context for AI are on the question's card, not repeated here. */}
-          <TextCard
-            label="Guidance for AI moderator"
-            // What the field is for, and its minimum up front, not only once it is broken (Kirsten's walkthrough, Tamy 2026-12-02).
-            // One line, what it is for (Tamy, 2026-12-02: no minimum character count here; the field's own counter shows it while editing).
-            support="What the AI moderator listens for and probes on"
-            askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
-            tag={inferred.has('aiContext') && tag('aiContext')}
-            value={question.aiContext}
-            min={MIN_CONTEXT_LENGTH}
-            max={MAX_CONTEXT_LENGTH}
-            placeholder="Describe what the AI moderator should listen for"
-            onChange={(aiContext) => onChange({ aiContext })}
-            proofreadKey={`c:${question.id}`}
-            withNotes={false}
-            proposed={proposedContext}
-            focused={!!proposedContext && proposedContext.trim() !== question.aiContext.trim()}
-          />
+          {guidance}
         </section>
         )}
 

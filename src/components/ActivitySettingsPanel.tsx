@@ -407,7 +407,7 @@ export function ActivitySettings(props: Props) {
 }
 
 /** The AI moderator settings (the AI Moderator tab of the left panel): the voice. */
-export function AiModeratorSettings(props: Props) {
+export function AiModeratorSettings({ only, ...props }: Props & { /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */ only?: string | null }) {
   const { options, set } = useOptionEditing(props)
   const config = METHODS[props.activity.method].options
   const [playingId, setPlayingId] = useState<string | null>(null)
@@ -425,7 +425,7 @@ export function AiModeratorSettings(props: Props) {
   const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
   return (
     <div className="flex flex-col gap-8" aria-label="AI moderator settings" role="group">
-        {config.interviewer && (
+        {config.interviewer && !only && (
           <section className="flex flex-col gap-3">
             {heading('Voice')}
             <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>

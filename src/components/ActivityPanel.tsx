@@ -3,6 +3,7 @@ import { Button, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { ActivitySummary } from './ActivitySummary'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
+import type { BriefStepField } from '../ai/useGeminiChat'
 import { METHODS } from '../methods'
 import type { ResearchTypeId } from '../researchTypes'
 import { RESEARCH_METHOD_LABELS, type Activity, type ActivityOptions, type BriefField, type LearningObjective } from '../types'
@@ -34,24 +35,26 @@ interface Props {
   tabRequest?: { tab: Tab; n: number }
   /** The panel is a drawer over the study (narrow windows): it has a close button. */
   onClose?: () => void
+  /** A phone's review step about one of the study's texts: only its card shows (Tamy, 2026-12-29). */
+  only?: BriefStepField | null
 }
 
 /**
  * The activity panel (on the right): the study type's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, onClose, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ tabRequest, onClose, only, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
   }, [tabRequest])
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
-  const shown: Tab = tab === 'moderator' && !hasModerator ? 'summary' : tab
+  const shown: Tab = only === 'background' ? 'moderator' : only ? 'summary' : tab === 'moderator' && !hasModerator ? 'summary' : tab
 
   return (
-    <aside className="flex w-(--right-panel-width) shrink-0 flex-col gap-6 overflow-y-auto border-l border-border bg-surface p-4" aria-label="Study">
-      <div className="flex flex-col gap-4">
+    <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 overflow-y-auto p-4 ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
+      {!only && <div className="flex flex-col gap-4">
 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-section text-surface-foreground">
             {/* Sentence case, as in the design: "AI interview". */}
@@ -70,9 +73,10 @@ export function ActivityPanel({ tabRequest, onClose, activity, onGoalChange, onA
             {hasModerator && <TabItem value="moderator">AI Moderator</TabItem>}
           </TabNavigation>
         </Tabs>
-      </div>
+      </div>}
       {shown === 'summary' && (
         <ActivitySummary
+          only={only}
           activity={activity}
           onGoalChange={onGoalChange}
           onAudienceChange={onAudienceChange}
@@ -88,7 +92,7 @@ export function ActivityPanel({ tabRequest, onClose, activity, onGoalChange, onA
       {shown === 'settings' && (
         <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} onRejectResearchType={onRejectResearchType} />
       )}
-      {shown === 'moderator' && <AiModeratorSettings activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
+      {shown === 'moderator' && <AiModeratorSettings only={only} activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
     </aside>
   )
 }

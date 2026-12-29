@@ -29,6 +29,8 @@ interface Props {
   focusedId?: string | null
   /** The new wording a review step proposes for the focused question: its card shows its text crossed out with this under it, until Apply (Tamy, 2026-12-01). */
   proposal?: ReviewProposal
+  /** A phone's review shows one card at a time (Tamy, 2026-12-29): only this question (with the ghost cards its step shows), `welcome`, `goodbye`, or `new` for the question to add. */
+  only?: string | null
   onSelect: (id: string | null) => void
   /** Questions whose Ask AI toggle is on. */
   askAiIds: string[]
@@ -57,7 +59,7 @@ interface SortableProps {
   dispatch: (a: ActivityAction) => void
   onSelect: (id: string | null) => void
   onToggleAskAi: (question: Question, index: number, pressed: boolean) => void
-  onAddBelow: (index: number) => void
+  onAddBelow?: (index: number) => void
   count: number
   locked?: boolean
   narrow?: boolean
@@ -101,7 +103,7 @@ function useNarrow(ref: RefObject<HTMLElement | null>) {
   return narrow
 }
 
-export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const main = useRef<HTMLElement>(null)
   const narrow = useNarrow(main)
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -113,6 +115,11 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
   const ids = activity.questions.map((q) => q.id)
   // The question a review step makes closed, until Apply has made it so.
   const converting = (q: Question) => !!proposal?.convert && proposal.id === q.id && proposal.id === focusedId && !(q.kind === proposal.convert.to && q.text.trim() === proposal.convert.text.trim())
+  const added = proposal?.add && proposal.id === 'new' ? activity.questions.find((q) => q.text.trim() === proposal.add!.text.trim()) : undefined
+  // The question to add is its own card once Apply has added it. A card that is gone leaves the whole list.
+  const onlyId = only === 'new' && added ? added.id : only
+  const single = !!onlyId && (['welcome', 'goodbye', 'new'].includes(onlyId) || ids.includes(onlyId))
+  const shows = (id: string) => !single || id === onlyId
   const dragged = activity.questions.find((q) => q.id === draggingId)
   const draggedIndex = dragged ? activity.questions.indexOf(dragged) : -1
 
@@ -135,8 +142,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
   // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
-    <main ref={main} data-narrow={narrow ? '' : undefined} className="mx-auto flex w-full max-w-[840px] flex-col gap-10 pb-24" onClick={() => onSelect(null)}>
-      <div className={`-mb-4 max-w-200 ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
+    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
+      <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -152,7 +159,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
-      <MessageCard
+      {shows('welcome') && <MessageCard
         id="welcome"
         label="Welcome Screen"
         minutes={METHODS[activity.method].perQuestionTime ? activity.welcomeMinutes : undefined}
@@ -169,14 +176,14 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         onPreview={onPreview}
         narrow={narrow}
         onToggleAskAi={(pressed) => onToggleAskAiMessage('welcome', pressed)}
-        onAddBelow={locked ? undefined : () => onAddQuestion(0)}
+        onAddBelow={locked || single ? undefined : () => onAddQuestion(0)}
         onSelect={() => onSelect('welcome')}
         onTitleChange={(welcomeTitle) => dispatch({ type: 'UPDATE_META', updates: { welcomeTitle } })}
         onChange={(welcome) => dispatch({ type: 'UPDATE_META', updates: { welcome } })}
         onConfirmInferred={activity.importedFrom && activity.inferred?.includes('welcome') ? () => (onConfirmMessage ? onConfirmMessage('welcome') : dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'welcome') } })) : undefined}
         onRejectInferred={onRejectMessage && ((wanted) => onRejectMessage('welcome', wanted))}
         proofread={!locked}
-      />
+      />}
 
       <DndContext
         sensors={sensors}
@@ -195,14 +202,14 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-10">
+          <div className={single && !ids.includes(onlyId!) ? 'hidden' : 'flex flex-col gap-10'}>
             {activity.questions.map((question, index) => (
               <Fragment key={question.id}>
               {/* A question the review makes closed shows as it would be, in its place (Tamy, 2026-12-01); the card itself stays mounted, hidden, for the drag list. */}
               {converting(question) && proposal?.convert && (
                 <GhostQuestionCard id={`question-${question.id}-preview`} tag={`Question ${index + 1}`} kind={proposal.convert.to} text={proposal.convert.text} options={proposal.convert.options} before={question.text} method={activity.method} />
               )}
-              <div className={converting(question) ? 'hidden' : 'contents'}>
+              <div className={converting(question) || !shows(question.id) ? 'hidden' : 'contents'}>
               <SortableQuestion
                 question={question}
                 method={activity.method}
@@ -217,7 +224,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 dispatch={dispatch}
                 onSelect={onSelect}
                 onToggleAskAi={onToggleAskAi}
-                onAddBelow={(i) => onAddQuestion(i + 1)}
+                onAddBelow={single ? undefined : (i) => onAddQuestion(i + 1)}
                 count={activity.questions.length}
                 locked={locked}
                 narrow={narrow}
@@ -254,12 +261,12 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
 
       {/* A question the review recommends adding, as a ghost card where Apply adds it (Tamy, 2026-12-01). */}
       {/* Gone once Apply has added it (the review may still be open). */}
-      {proposal?.add && proposal.id === 'new' && !activity.questions.some((q) => q.text.trim() === proposal.add!.text.trim()) && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
+      {proposal?.add && proposal.id === 'new' && !added && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
       {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. On a phone, with no hover and no Outline, the button
           under every card always shows (Tamy, 2026-12-29). */}
 
-      <MessageCard
+      {shows('goodbye') && <MessageCard
         id="goodbye"
         label="Goodbye Message"
         minutes={METHODS[activity.method].perQuestionTime ? activity.goodbyeMinutes : undefined}
@@ -284,7 +291,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         onConfirmInferred={activity.importedFrom && activity.inferred?.includes('goodbye') ? () => (onConfirmMessage ? onConfirmMessage('goodbye') : dispatch({ type: 'UPDATE_META', updates: { inferred: activity.inferred?.filter((f) => f !== 'goodbye') } })) : undefined}
         onRejectInferred={onRejectMessage && ((wanted) => onRejectMessage('goodbye', wanted))}
         proofread={!locked}
-      />
+      />}
     </main>
   )
 }

@@ -2,7 +2,7 @@ import { OpeningMessage, isOpeningText } from './OpeningMessage'
 import { useEffect, useRef, useState } from 'react'
 import { chatPlaceholder } from '../askAiQuotes'
 import { probeNote } from '../suggestions'
-import {
+import { AskAiInput,
   AIMiniAvatar,
   AIResponseContainer,
   Button,
@@ -93,6 +93,8 @@ interface Props {
   onCollapse: () => void
   /** On a phone, where the chat opens over the screen: its X (Tamy, 2026-12-29). */
   onClose?: () => void
+  /** On a phone during a review the chat has half the screen (Tamy, 2026-12-29): no header, as the review's card has its own title and X. */
+  half?: boolean
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
@@ -382,7 +384,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -446,6 +448,28 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
   }
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
+  // The review waiting for answers (the AI review, or the suggested improvements in review mode), one step at a time.
+  const reviewSteps = openReview ? (
+    <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} />
+  ) : reviewingSuggestions ? (
+    <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
+  ) : undefined
+  const send = (v: string) => {
+    onSend(v, file, openReview && reviewStep.current ? { messageId: openReview.id, stepId: reviewStep.current } : undefined)
+    onDraftChange('')
+    setFile(null)
+  }
+  // A phone's review, in half the screen (Tamy, 2026-12-29): only the step and a one-line reply box. The step's text scrolls between its title, with the X, and its answers, so those always show; its label is only read aloud, as the card above names it.
+  if (half)
+    return (
+      <aside ref={panel} className="flex h-full shrink-0 flex-col gap-2 bg-background px-4 pt-3 pb-2" style={{ width: ASK_AI_WIDTH }} aria-label="AI assistant">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs *:h-full [&_.review-step]:min-h-0 [&_.review-step]:flex-1 [&_.review-step]:overflow-y-auto [&_.review-step]:py-2 [&_.review-step>p:first-child:not(:last-child)]:sr-only [&>div>div]:px-4 [&>div>div:first-child]:py-2 [&>div>div:last-child]:border-b-0 [&>div>div:last-child]:py-2">
+          {reviewSteps}
+        </div>
+        <AskAiInput className="shrink-0 pl-3" value={draft} onValueChange={onDraftChange} onSubmit={send} disabled={status !== 'idle'} placeholder="Ask for a different change…" aria-label="Message the AI assistant" />
+        {status !== 'idle' ? <AIMiniAvatar status={status} label={statusText} /> : <AiDisclaimer />}
+      </aside>
+    )
   return (
     <aside
       className={
@@ -461,7 +485,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       {/* The header row on white, with a bottom border and room under it (Tamy, 2026-11-25). */}
-      <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
+      {!half && <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
           className={`min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
@@ -521,7 +545,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           </Tooltip>
           )}
         </div>
-      </div>
+      </div>}
       {/* Everything under the header scrolls as one, so the scrollbar runs the panel's full height below the header; the chat box stays at the bottom (sticky) over the messages (Tamy, 2026-11-25). */}
       <div ref={log} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="flex flex-1 flex-col gap-6 px-4 pt-8 pb-6" role="log" aria-live="polite">
@@ -626,11 +650,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
         <ChatInput
           value={draft}
           onValueChange={onDraftChange}
-          onSubmit={(v) => {
-            onSend(v, file, openReview && reviewStep.current ? { messageId: openReview.id, stepId: reviewStep.current } : undefined)
-            onDraftChange('')
-            setFile(null)
-          }}
+          onSubmit={send}
           onAttach={() => picker.current?.click()}
           attachAriaLabel="Attach a file"
           quotes={quotes.map((q) => (
@@ -638,13 +658,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           ))}
           attachments={file ? <FileAttachment name={file.name} type={file.type} onRemove={() => setFile(null)} removeLabel={`Remove ${file.name}`} /> : undefined}
           // The review waiting for answers sits in the chat box, as the setup's questions do (Tamy, 2026-11-16).
-          choices={
-            openReview ? (
-              <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} />
-            ) : reviewingSuggestions ? (
-              <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
-            ) : undefined
-          }
+          choices={reviewSteps}
           placeholder={chatPlaceholder(quotes)}
           aria-label="Message the AI assistant"
           disabled={status !== 'idle'}
