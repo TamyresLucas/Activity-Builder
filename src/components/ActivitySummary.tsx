@@ -287,9 +287,9 @@ export function StudyStatsRow({ activity }: { activity: Activity }) {
           // The label comes first for screen readers and shows under the number.
           <div key={s.label} className="flex flex-col-reverse justify-end gap-1">
             <dt className="whitespace-nowrap text-ui-caption text-secondary-muted-foreground">{s.label}</dt>
-            <dd className={`flex items-center gap-1 text-body-section ${s.warn ? 'text-warning-foreground' : 'text-surface-foreground'}`}>
+            <dd className={`flex items-center gap-1 text-ui-label ${s.warn ? 'text-warning-foreground' : 'text-surface-foreground'}`}>
               {s.value}
-              {s.warn && <Warning size={16} role="img" aria-label="Longer than recommended" />}
+              {s.warn && <Warning size={14} role="img" aria-label="Longer than recommended" />}
             </dd>
           </div>
         ))}
