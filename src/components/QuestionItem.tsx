@@ -1,7 +1,7 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, SlidersHorizontal, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
@@ -40,6 +40,10 @@ interface Props {
   count: number
   /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
   locked?: boolean
+  /** The study's column is narrow (Tamy, 2026-12-29): the card takes all of it, with its buttons and the move arrows on a line of their own, always showing. */
+  narrow?: boolean
+  /** Small windows: opens the question's settings, as selecting the card doesn't there. */
+  onOpenSettings?: (id: string) => void
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
   proposedText?: string
   /** New answer options a review step proposes: the ones dropped are crossed out, the ones added shown in green, until Apply. */
@@ -53,7 +57,7 @@ interface Props {
 }
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, narrow, onOpenSettings, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -90,17 +94,42 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // itself: not one on its buttons, fields, menus or drag handle, not a selection from the Outline or the chat, not the chat review's highlight. Asked again after the card is deselected.
   const [openTitle, setOpenTitle] = useState(false)
   if (!active && openTitle) setOpenTitle(false)
+  /** One place up or down: beside the card, or among its buttons when it is narrow. */
+  const moveButtons = ([-1, 1] as const).map((direction) => {
+            const disabled = direction === -1 ? index === 0 : index === count - 1
+            const Arrow = direction === -1 ? ArrowUp : ArrowDown
+            return (
+              <IconTip key={direction} label={direction === -1 ? 'Move up' : 'Move down'}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={disabled}
+                  aria-label={`Move question ${index + 1} ${direction === -1 ? 'up' : 'down'}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
+                  }}
+                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
+                  className={narrow ? undefined : 'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50'}
+                >
+                  <Arrow size={16} aria-hidden />
+                </Button>
+              </IconTip>
+            )
+          })
   return (
     <section
       id={overlay ? undefined : `question-${question.id}`}
       // At least as tall as the controls beside it (Ask AI, move up and down, add below: 152px), so they never spill out of a short card.
       data-hovered={hovered && !overlay ? '' : undefined}
+      data-active={active ? '' : undefined}
       data-rewording={proposing ? '' : undefined}
       data-review-focused={reviewFocused ? '' : undefined}
       data-review-remove={proposedRemoval ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
-      className={`group/ask group/editor relative flex items-stretch pr-10 ${locked ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      className={`group/ask group/editor relative flex items-stretch ${narrow ? '' : 'pr-10'} ${locked || narrow ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation()
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
@@ -138,6 +167,13 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // it was briefly removed because it read as show or hide. A question deleted by mistake comes back with the Undo on the toast that follows.
         actions={
           <>
+            {onOpenSettings && (
+              <IconTip label="Settings">
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Question ${index + 1} settings`} onClick={(e) => { e.stopPropagation(); onOpenSettings(question.id) }}>
+                  <SlidersHorizontal size={16} aria-hidden />
+                </Button>
+              </IconTip>
+            )}
             {!locked && (
               <>
                 <IconTip label="Duplicate">
@@ -166,17 +202,18 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 </IconTip>
               </>
             )}
-            <IconTip label="Preview (coming soon)">
+            {!narrow && <IconTip label="Preview (coming soon)">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
                 <Eye size={16} aria-hidden />
               </Button>
-            </IconTip>
+            </IconTip>}
             {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
             {!overlay && (
               <IconTip label="Edit with AI" wrap>
                 <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
               </IconTip>
             )}
+            {narrow && !overlay && !locked && moveButtons}
           </>
         }
         meta={
@@ -240,6 +277,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         )}
         {question.stimulus && METHODS[method].aiModerator && (
           <StimulusCard
+            className="stimulus-card"
             thumbnail={question.stimulus.kind === 'image' || question.stimulus.youtube ? question.stimulus.url : undefined}
             thumbnailAlt={question.stimulus.name}
             icon={question.stimulus.kind === 'video' ? <VideoCamera size={24} aria-hidden /> : undefined}
@@ -286,34 +324,12 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         )}
       </QuestionEditorCard>
       {/* Move the question up or down one place: up at the top of the column beside the card, down at the bottom (Tamy, 2026-12-04). */}
-      {!overlay && !locked && (
+      {!overlay && !locked && !narrow && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between">
-          {([-1, 1] as const).map((direction) => {
-            const disabled = direction === -1 ? index === 0 : index === count - 1
-            const Arrow = direction === -1 ? ArrowUp : ArrowDown
-            return (
-              <IconTip key={direction} label={direction === -1 ? 'Move up' : 'Move down'}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={disabled}
-                  aria-label={`Move question ${index + 1} ${direction === -1 ? 'up' : 'down'}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
-                  }}
-                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
-                  className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50"
-                >
-                  <Arrow size={16} aria-hidden />
-                </Button>
-              </IconTip>
-            )
-          })}
+          {moveButtons}
         </div>
       )}
-      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className="right-10">
+      {!locked && !overlay && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={narrow ? 'right-0' : 'right-10'}>
           Add question
         </AddBelowButton>}
     </section>

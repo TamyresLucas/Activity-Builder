@@ -1,4 +1,4 @@
-import { Clock, Eye } from '@phosphor-icons/react'
+import { Clock, Eye, SlidersHorizontal } from '@phosphor-icons/react'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -22,6 +22,10 @@ interface Props {
   askAiPressed: boolean
   onSelect: () => void
   onPreview: () => void
+  /** The study's column is narrow: the card takes all of it and its buttons always show. */
+  narrow?: boolean
+  /** Small windows: opens the message's settings, as selecting the card doesn't there. */
+  onOpenSettings?: () => void
   onToggleAskAi: (pressed: boolean) => void
   /** Shows a plus button under the Ask AI toggle that adds a question right below this card. */
   onAddBelow?: () => void
@@ -46,7 +50,7 @@ interface Props {
 }
 
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
-export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true, onConfirmInferred, onRejectInferred }: Props) {
+export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, narrow, onOpenSettings, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true, onConfirmInferred, onRejectInferred }: Props) {
   const { hovered, hoverProps } = useHover(id)
   const proofread = useProofread()
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
@@ -62,7 +66,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
-      className="group/ask group/editor relative cursor-pointer pr-10"
+      className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
@@ -71,10 +75,10 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
     >
       {/* No padding on the card itself (it has its own): the body has it, so the feedback strip below can run edge to edge like a question card's. */}
       <Card tone={selected ? 'selected' : 'default'}>
-        <div className="flex flex-col gap-4 p-6">
+        <div className={`flex flex-col gap-4 ${narrow ? 'p-4' : 'p-6'}`}>
         {/* Tag row and header sit 8px apart, like a question card's tag row and question text. */}
         <div className="flex flex-col gap-2">
-        <div className="group/header flex items-center justify-between">
+        <div className="group/header flex flex-wrap items-center justify-between gap-2">
           {/* The tag takes the same accent look as a selected question's number tag. */}
           <div className="flex items-center gap-2">
             <Badge type="secondary" className={selected ? 'bg-accent-soft bg-none text-accent-soft-foreground' : undefined}>
@@ -100,7 +104,14 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           {/* Same reveal as a question's header actions; no duplicate or delete here. Ask AI sits in the card's top-right corner, as on the
               question cards (Tamy, 2026-12-18; it was beside the card); while it is on, the actions stay showing. */}
           <div className="flex items-center gap-1">
-            <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
+            {onOpenSettings && (
+              <IconTip label="Settings">
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`${label} settings`} onClick={(e) => { e.stopPropagation(); onOpenSettings() }}>
+                  <SlidersHorizontal size={16} aria-hidden />
+                </Button>
+              </IconTip>
+            )}
+            {!narrow && <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
               <Button
                 type="button"
                 variant="ghost"
@@ -111,7 +122,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
               >
                 <Eye size={16} aria-hidden />
               </Button>
-            </IconTip>
+            </IconTip>}
             <IconTip label="Edit with AI" wrap>
               <AskAiToggle
                 aria-label={`Edit the ${label.toLowerCase()} with AI`}
@@ -119,7 +130,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 pressed={askAiPressed}
                 onPressedChange={onToggleAskAi}
                 onClick={(e) => e.stopPropagation()}
-                className="opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+                className={narrow ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}
               />
             </IconTip>
           </div>
@@ -169,7 +180,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           </div>
         )}
       </Card>
-      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className="right-10">
+      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={narrow ? 'right-0' : 'right-10'}>
           Add question
         </AddBelowButton>}
     </section>

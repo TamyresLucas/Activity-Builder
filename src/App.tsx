@@ -622,7 +622,7 @@ export default function App() {
     if (!layout.drawer) setDrawerOpen(false)
     if (!layout.fullWidth) setLeftDrawer(false)
   }, [layout.drawer, layout.fullWidth])
-  // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the top bar's toggle does.
+  // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button and the top bar's toggle do.
   const rightOpen = layout.fullWidth ? drawerOpen : hasSettings || (layout.drawer ? drawerOpen : activityOpen)
   const showStudyTabs = () => {
     if (!layout.drawer) return setActivityOpen(true)
@@ -637,6 +637,12 @@ export default function App() {
     }
     setLeftDrawer(true)
     setDrawerOpen(false)
+  }
+  /** Small windows: a card's own Settings button, as selecting it doesn't open them (Tamy, 2026-12-29). */
+  const openSettings = (id: string) => {
+    select(id)
+    setLeftDrawer(false)
+    setDrawerOpen(true)
   }
   const closeSettings = () => {
     if (layout.fullWidth) setDrawerOpen(false)
@@ -1971,7 +1977,7 @@ export default function App() {
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className="flex min-w-0 flex-1 flex-col transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown)}>
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none" onClick={() => select(null)}>
-              <div className="min-w-[420px] px-8 pt-16 max-md:min-w-0 max-md:px-4 max-md:pt-8">
+              <div className="px-8 pt-16 has-[main[data-narrow]]:px-4 max-md:pt-8">
                 <Canvas
                   activity={view}
                   locked={locked}
@@ -1985,6 +1991,7 @@ export default function App() {
                   onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
                   onToggleAskAiMessage={toggleAskAi}
                   onPreview={showPreview}
+                  onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
                   onConfirmMessage={confirmMessage}
                   onRejectMessage={rejectMessage}
                 />

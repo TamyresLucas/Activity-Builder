@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -37,6 +37,8 @@ interface Props {
   onToggleAskAiMessage: (id: 'welcome' | 'goodbye', pressed: boolean) => void
   /** Opens the respondent preview. */
   onPreview: () => void
+  /** Small windows, where selecting a card doesn't open its settings: each card gets a Settings button. */
+  onOpenSettings?: (id: string) => void
   dispatch: (a: ActivityAction) => void
   onAddQuestion: (index?: number, kind?: QuestionKind) => void
   /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
@@ -58,6 +60,8 @@ interface SortableProps {
   onAddBelow: (index: number) => void
   count: number
   locked?: boolean
+  narrow?: boolean
+  onOpenSettings?: (id: string) => void
   proposedText?: string
   proposedOptions?: string[]
   reviewFocused?: boolean
@@ -80,7 +84,26 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+/** The study's column is too tight for the cards' wide layout: a phone, or a window whose panels leave it little room (Tamy, 2026-12-29). Measured on the column, as the window's width doesn't tell. Under the 538px three columns leave in a 1440px window, which keeps the wide layout. */
+const NARROW_BELOW = 520
+function useNarrow(ref: RefObject<HTMLElement | null>) {
+  const [narrow, setNarrow] = useState(false)
+  useLayoutEffect(() => {
+    // The parent, whose own width doesn't change with the padding the narrow layout drops.
+    const column = ref.current?.parentElement
+    if (!column) return
+    const measure = () => setNarrow(column.offsetWidth > 0 && column.offsetWidth < NARROW_BELOW)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(column)
+    return () => observer.disconnect()
+  }, [ref])
+  return narrow
+}
+
+export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+  const main = useRef<HTMLElement>(null)
+  const narrow = useNarrow(main)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.
@@ -112,8 +135,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
   // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
-    <main className="mx-auto flex w-full max-w-[840px] flex-col gap-10 pb-24" onClick={() => onSelect(null)}>
-      <div className="mr-10 -mb-4 max-w-200" onClick={(e) => e.stopPropagation()}>
+    <main ref={main} data-narrow={narrow ? '' : undefined} className="mx-auto flex w-full max-w-[840px] flex-col gap-10 pb-24" onClick={() => onSelect(null)}>
+      <div className={`-mb-4 max-w-200 ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -144,6 +167,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         selected={selectedId === 'welcome'}
         askAiPressed={askAiIds.includes('welcome')}
         onPreview={onPreview}
+        narrow={narrow}
         onToggleAskAi={(pressed) => onToggleAskAiMessage('welcome', pressed)}
         onAddBelow={locked ? undefined : () => onAddQuestion(0)}
         onSelect={() => onSelect('welcome')}
@@ -196,6 +220,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
                 onAddBelow={(i) => onAddQuestion(i + 1)}
                 count={activity.questions.length}
                 locked={locked}
+                narrow={narrow}
+                onOpenSettings={onOpenSettings}
               />
               </div>
               {/* The second half of a question the review splits, as a ghost card right below it until the review ends (Tamy, 2026-12-01). */}
@@ -209,6 +235,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
           {dragged ? (
             <QuestionItem
               overlay
+              narrow={narrow}
               question={dragged}
               method={activity.method}
               index={draggedIndex}
@@ -247,6 +274,8 @@ export function Canvas({ activity, selectedId, focusedId, proposal, onSelect, as
         selected={selectedId === 'goodbye'}
         askAiPressed={askAiIds.includes('goodbye')}
         onPreview={onPreview}
+        narrow={narrow}
+        onOpenSettings={onOpenSettings && (() => onOpenSettings('goodbye'))}
         onToggleAskAi={(pressed) => onToggleAskAiMessage('goodbye', pressed)}
         onSelect={() => onSelect('goodbye')}
         onTitleChange={(goodbyeTitle) => dispatch({ type: 'UPDATE_META', updates: { goodbyeTitle } })}

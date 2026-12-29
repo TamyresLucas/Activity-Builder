@@ -150,3 +150,88 @@
   color: var(--color-destructive-foreground);
   text-decoration: line-through;
 }
+
+/* Narrow cards (Canvas's data-narrow: a phone, or little room between the panels; Tamy, 2026-12-29). The design system's card keeps one line of tags and buttons, an option field on one line and a square
+   stimulus image, which run off a narrow card. Until its own components adapt (header, option editor, stimulus card). */
+[data-narrow] .group\/editor .p-6 {
+  padding: calc(var(--spacing) * 4);
+}
+[data-narrow] section .group\/header > .justify-between {
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 2);
+}
+[data-narrow] section .group\/header > .justify-between > div {
+  flex-wrap: wrap;
+  opacity: 1;
+}
+[data-narrow] section .group\/header > .justify-between > div + div {
+  gap: var(--spacing);
+}
+/* A touch screen has no hover: the selected card's options show their delete button. Adding is the card's Add choice. */
+[data-narrow] .group\/option > div:last-child:not(:first-child) {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-narrow] [data-active] .group\/option > div:last-child:not(:first-child) {
+  opacity: 1;
+  pointer-events: auto;
+}
+[data-narrow] .group\/option button[aria-label="Add option"] {
+  display: none;
+}
+/* The option's text wraps while it isn't edited; editing goes back to the one-line field, in the same height. A review's proposed options keep their own marks. */
+[data-narrow] [data-option-text] .relative:has(> input:not([aria-invalid])) {
+  min-height: calc(var(--spacing) * 7);
+}
+[data-narrow] [data-option-text] .relative:has(> input:not([aria-invalid]))::before {
+  content: var(--option-text) / "";
+  display: block;
+  overflow-wrap: anywhere;
+  @apply text-body-base text-surface-foreground;
+}
+[data-narrow] [data-option-text] .relative:has(> input:focus)::before,
+[data-narrow] [data-option-text] .relative:has(> input + div)::before {
+  visibility: hidden;
+}
+[data-narrow] [data-option-text] .relative > input:not([aria-invalid]) {
+  position: absolute;
+  inset: 0;
+}
+[data-narrow] [data-option-text] .relative > input:not([aria-invalid]):not(:focus) {
+  color: transparent;
+}
+[data-narrow] [data-option-text] .relative > input + div[aria-hidden]:not([data-draft-marks]) {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* What a review drops is crossed out here too; what it changes is drawn over the option by QuestionBody. */
+[data-narrow] [data-option-removed] [data-option-text] .relative::before,
+[data-narrow] [data-review-remove] [data-option-text] .relative::before {
+  color: var(--color-destructive-foreground);
+  text-decoration: line-through;
+}
+[data-narrow] [data-option-changed] [data-option-text] .relative::before {
+  visibility: hidden;
+}
+/* The stimulus: the whole image on top, the moderator's words and the delete button under it. */
+[data-narrow] .stimulus-card {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 0.5);
+}
+[data-narrow] .stimulus-card > div {
+  display: contents;
+}
+[data-narrow] .stimulus-card > div > span {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+}
+[data-narrow] .stimulus-card > div > span > img {
+  object-fit: contain;
+}
+[data-narrow] .stimulus-card > div > div {
+  padding-inline-start: calc(var(--spacing) * 3);
+}

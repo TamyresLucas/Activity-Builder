@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -95,8 +95,8 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
       return (
         <div className="flex flex-col gap-2">
           {options.map((text, i) => (
+            <div key={i} data-option-text="" style={optionText(text)}>
             <QuestionOptionEditor
-              key={i}
               kind={OPTION_KIND[kind]}
               rank={i + 1}
               label={text}
@@ -107,6 +107,7 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
               maxLength={MAX_OPTION_LENGTH}
               onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             />
+            </div>
           ))}
         </div>
       )
@@ -133,6 +134,9 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
   )
 }
 
+/** The option's text for index.css to wrap in a narrow card, where the design system's one-line field cuts it off (Tamy, 2026-12-29). Until the field wraps by itself. */
+const optionText = (text: string) => ({ '--option-text': JSON.stringify(text) }) as CSSProperties
+
 const OPTION_KIND = { 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
 
 interface OptionRowProps {
@@ -156,7 +160,8 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      data-option-text=""
+      style={{ transform: CSS.Transform.toString(transform), transition, ...optionText(label) }}
       // Same ghost as a dragged question card: the original slot becomes the placeholder while a copy follows the pointer.
       className={isDragging ? 'opacity-40' : undefined}
     >

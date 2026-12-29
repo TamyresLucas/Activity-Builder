@@ -13,7 +13,7 @@ import { QuestionTypeMenu } from './QuestionTypeMenu'
 export function GhostQuestionCard({ kind, text, options, method, tag = 'New question', before, id = 'question-ghost' }: { kind: QuestionKind; text: string; options?: string[]; method: ResearchMethod; /** The tag in place of the number (a changed question keeps its "Question N"). */ tag?: string; /** The question's current text: the new one reads as a diff from it. */ before?: string; id?: string }) {
   const question = { ...blankQuestion(kind), text, ...(options?.length ? { options } : {}) }
   return (
-    <section id={id} aria-label={`${tag}: ${text}`} className="relative flex items-stretch pr-10">
+    <section id={id} aria-label={`${tag}: ${text}`} className="relative flex items-stretch in-data-narrow:pr-0 pr-10">
       <Card padding="lg" tone="selected" className="pointer-events-none max-w-200 bg-background">
         <div className="flex items-center gap-2">
           <Tag variant="neutral">{tag}</Tag>
