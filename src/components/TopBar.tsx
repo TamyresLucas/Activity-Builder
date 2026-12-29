@@ -19,7 +19,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { ArrowLeft, CaretDown, Check, Eye, Plus, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Check, Eye, Plus, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -99,9 +99,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
               {/* Below lg only the folder shows, as a 40px tap target; the name stays in the button's label. */}
               <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:order-2" onClick={onBack}>
-                <ArrowLeft size={20} aria-hidden className="shrink-0 text-foreground md:hidden" />
-                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden max-md:hidden" />
-                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 md:group-hover:block md:group-focus-visible:block" />
+                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
+                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
                 <span className="hidden truncate lg:inline">{projectName}</span>
               </button>
             </TooltipTrigger>

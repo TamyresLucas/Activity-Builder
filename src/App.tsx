@@ -657,7 +657,7 @@ export default function App() {
   const drawerRef = useRef<HTMLDivElement>(null)
   const leftDrawerRef = useRef<HTMLDivElement>(null)
   const beforeDrawer = useRef<HTMLElement | null>(null)
-  const drawerShown = layout.drawer && rightOpen ? 'right' : layout.fullWidth && leftDrawer ? 'left' : null
+  const drawerShown = layout.drawer && rightOpen ? 'right' : layout.fullWidth && leftDrawer && chatInColumn ? 'left' : null
   // Focus goes into the drawer when what had it is put aside or is the top bar's toggle, never away from a text being edited on the canvas; closing gives it back.
   useLayoutEffect(() => {
     const active = document.activeElement as HTMLElement | null
@@ -732,22 +732,23 @@ export default function App() {
       setLeftView('chat')
       showLeft()
     } else if (!reviewOpen && leftBeforeReview.current !== null) {
-      setLeftView(leftBeforeReview.current)
+      // On a phone the chat stays, with what the review ended on.
+      if (!layout.fullWidth) setLeftView(leftBeforeReview.current)
       leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewOpen])
   /** A question's settings are in the drawer: the left panel steps aside, so the question stays in view beside them. Never during a review, which is answered in that panel's chat. */
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
-  const leftShown = layout.fullWidth ? leftDrawer : sideOpen && !leftAside
+  // On a phone the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29).
+  const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : sideOpen && !leftAside
   /** The right drawer fills the window: what is behind it can't be reached (the tabs above and the bar below still can). */
   const behindDrawer = layout.fullWidth && rightOpen
   /** On a phone, the tab Design shows as selected: a question's settings belong to Questions, where they are opened. */
-  const phoneView: PhoneView = leftDrawer ? (chatInColumn ? 'chat' : 'outline') : drawerOpen && !hasSettings ? 'details' : 'questions'
+  const phoneView: PhoneView = leftShown ? 'chat' : drawerOpen && !hasSettings ? 'details' : 'questions'
   const showPhoneView = (view: PhoneView) => {
-    setLeftDrawer(view === 'outline' || view === 'chat')
+    setLeftDrawer(view === 'chat')
     setDrawerOpen(view === 'details')
-    if (view === 'outline') setLeftView('outline')
     if (view === 'chat') openChat()
     // The study's details, not the selected question's settings.
     if (view === 'details') select(null)

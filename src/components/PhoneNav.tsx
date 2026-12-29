@@ -3,7 +3,7 @@ import { PencilSimpleLine, RocketLaunch } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
 
 /** Design's views on a phone, one filling the screen at a time. */
-export type PhoneView = 'questions' | 'outline' | 'chat' | 'details'
+export type PhoneView = 'questions' | 'chat' | 'details'
 
 /**
  * The builder's navigation on a phone has two levels (Tamy, 2026-12-29: "mobile first patterns only for mobile"; Outline, Ask AI and Details "are not in the same level of navigation as design and
@@ -20,13 +20,13 @@ export function PhoneNav({ stage, onChange }: { stage: Stage; onChange: (stage: 
   )
 }
 
-/** The second level: what Design shows, in tabs under the top bar that share the width. They stand in for the left rail and the top bar's panel buttons. */
+/** The second level: what Design shows, in tabs under the top bar that share the width. They stand in for the left rail and the top bar's panel buttons. No Outline on a phone (Tamy, 2026-12-29): the
+ * cards' own buttons move and add questions there. */
 export function PhoneTabs({ view, onChange }: { view: PhoneView; onChange: (view: PhoneView) => void }) {
   return (
     <Tabs value={view} onValueChange={(v) => onChange(v as PhoneView)} className="relative z-20 shrink-0 border-b border-border bg-surface px-2">
       <TabNavigation variant="underline" aria-label="Design views" className="flex h-12 w-full">
         <TabItem value="questions" className="min-w-0 flex-1 px-1">Questions</TabItem>
-        <TabItem value="outline" className="min-w-0 flex-1 px-1">Outline</TabItem>
         <TabItem value="chat" className="min-w-0 flex-1 px-1">Ask AI</TabItem>
         <TabItem value="details" className="min-w-0 flex-1 px-1">Details</TabItem>
       </TabNavigation>
