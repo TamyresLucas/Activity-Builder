@@ -77,7 +77,7 @@ import type { Finding } from './quality/types'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
-import { PhoneNav, type PhoneView } from './components/PhoneNav'
+import { PhoneNav, PhoneTabs, type PhoneView } from './components/PhoneNav'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
@@ -666,7 +666,7 @@ export default function App() {
       const drawer = drawerShown === 'left' ? leftDrawerRef.current : drawerRef.current
       if (!drawer || drawer.contains(active)) return
       if (!inDrawer) beforeDrawer.current = active
-      if (active?.closest('header, [inert], nav[aria-label="Left panel"], nav[aria-label="Study views"]')) drawer.focus({ preventScroll: true })
+      if (active?.closest('header, [inert], nav[aria-label="Left panel"]')) drawer.focus({ preventScroll: true })
     } else if (beforeDrawer.current) {
       if (!active || active === document.body || inDrawer) beforeDrawer.current.focus({ preventScroll: true })
       beforeDrawer.current = null
@@ -740,18 +740,22 @@ export default function App() {
   /** A question's settings are in the drawer: the left panel steps aside, so the question stays in view beside them. Never during a review, which is answered in that panel's chat. */
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
   const leftShown = layout.fullWidth ? leftDrawer : sideOpen && !leftAside
-  /** The right drawer fills the window: what is behind it can't be reached (the bar at the bottom still can). */
+  /** The right drawer fills the window: what is behind it can't be reached (the tabs above and the bar below still can). */
   const behindDrawer = layout.fullWidth && rightOpen
-  /** On a phone, the view the bar at the bottom shows as selected: a question's settings belong to Design, where they are opened. */
-  const phoneView: PhoneView = stage === 'launch' ? 'launch' : leftDrawer ? (chatInColumn ? 'chat' : 'outline') : drawerOpen && !hasSettings ? 'details' : 'design'
+  /** On a phone, the tab Design shows as selected: a question's settings belong to Questions, where they are opened. */
+  const phoneView: PhoneView = leftDrawer ? (chatInColumn ? 'chat' : 'outline') : drawerOpen && !hasSettings ? 'details' : 'questions'
   const showPhoneView = (view: PhoneView) => {
-    changeStage(view === 'launch' ? 'launch' : 'design')
     setLeftDrawer(view === 'outline' || view === 'chat')
     setDrawerOpen(view === 'details')
     if (view === 'outline') setLeftView('outline')
     if (view === 'chat') openChat()
     // The study's details, not the selected question's settings.
     if (view === 'details') select(null)
+  }
+  /** Coming back from Launch, Design is as it was left; tapped while it shows, it goes back to its questions. */
+  const showPhoneStage = (next: Stage) => {
+    if (next === 'design' && stage === 'design') showPhoneView('questions')
+    changeStage(next)
   }
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
@@ -1890,6 +1894,7 @@ export default function App() {
             stage={stage}
             onStageChange={changeStage}
           />
+          {!creating && layout.fullWidth && stage === 'design' && <PhoneTabs view={phoneView} onChange={showPhoneView} />}
           {creating ? (
             intake.messages.length === 0 && !intake.opened ? (
               <NewActivityScreen onStart={(text, file, mode) => void sendIntake(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
@@ -2074,7 +2079,7 @@ export default function App() {
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
-          {!creating && layout.fullWidth && <PhoneNav view={phoneView} onChange={showPhoneView} />}
+          {!creating && layout.fullWidth && <PhoneNav stage={stage} onChange={showPhoneStage} />}
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />

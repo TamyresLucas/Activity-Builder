@@ -80,7 +80,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
           Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
           Phone (below md): one row, the groups being `contents` so every control is an item of the header: back, study name (the whole name opens Switch study), status, Preview, Publish.
-          The stages and the panels are in the bar at the bottom (PhoneNav; Tamy, 2026-12-29). Not saved takes a second row when it shows. */}
+          The stages are in the bar at the bottom and Design's views in tabs under this bar (PhoneNav.tsx; Tamy, 2026-12-29). Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
         {!creating && (
           <Tooltip>

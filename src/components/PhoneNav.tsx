@@ -1,28 +1,35 @@
-import { NavRailItem } from '@discuss-ds/ui'
-import { ListNumbers, PencilSimpleLine, RocketLaunch, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
+import { NavRailItem, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
+import { PencilSimpleLine, RocketLaunch } from '@phosphor-icons/react'
+import type { Stage } from './TopBar'
 
-export type PhoneView = 'design' | 'outline' | 'chat' | 'details' | 'launch'
-
-const ITEMS = [
-  { view: 'design', label: 'Design', icon: <PencilSimpleLine /> },
-  { view: 'outline', label: 'Outline', icon: <ListNumbers /> },
-  { view: 'chat', label: 'Ask AI', icon: <Sparkle /> },
-  { view: 'details', label: 'Details', icon: <SlidersHorizontal /> },
-  { view: 'launch', label: 'Launch', icon: <RocketLaunch /> },
-] as const
+/** Design's views on a phone, one filling the screen at a time. */
+export type PhoneView = 'questions' | 'outline' | 'chat' | 'details'
 
 /**
- * The builder's navigation on a phone (Tamy, 2026-12-29: "mobile first patterns only for mobile"): a bar at the bottom, in the thumb's reach, with one view filling the screen at a time. It takes
- * the place of the top bar's stage tabs and panel buttons and of the left rail, whose items (the design system's NavRailItem) it is made of.
+ * The builder's navigation on a phone has two levels (Tamy, 2026-12-29: "mobile first patterns only for mobile"; Outline, Ask AI and Details "are not in the same level of navigation as design and
+ * launch"). This is the first: the study's stages, in a bar at the bottom, in the thumb's reach, made of the design system's NavRailItem. Design's own views are in PhoneTabs.
  */
-export function PhoneNav({ view, onChange }: { view: PhoneView; onChange: (view: PhoneView) => void }) {
+export function PhoneNav({ stage, onChange }: { stage: Stage; onChange: (stage: Stage) => void }) {
   return (
-    <nav aria-label="Study views" className="relative z-20 shrink-0 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+    <nav aria-label="Study stages" className="relative z-20 shrink-0 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
       <ul className="flex">
-        {ITEMS.map((item) => (
-          <NavRailItem key={item.view} icon={item.icon} label={item.label} selected={view === item.view} onClick={() => onChange(item.view)} />
-        ))}
+        <NavRailItem icon={<PencilSimpleLine />} label="Design" selected={stage === 'design'} onClick={() => onChange('design')} />
+        <NavRailItem icon={<RocketLaunch />} label="Launch" selected={stage === 'launch'} onClick={() => onChange('launch')} />
       </ul>
     </nav>
+  )
+}
+
+/** The second level: what Design shows, in tabs under the top bar that share the width. They stand in for the left rail and the top bar's panel buttons. */
+export function PhoneTabs({ view, onChange }: { view: PhoneView; onChange: (view: PhoneView) => void }) {
+  return (
+    <Tabs value={view} onValueChange={(v) => onChange(v as PhoneView)} className="relative z-20 shrink-0 border-b border-border bg-surface px-2">
+      <TabNavigation variant="underline" aria-label="Design views" className="flex h-12 w-full">
+        <TabItem value="questions" className="min-w-0 flex-1 px-1">Questions</TabItem>
+        <TabItem value="outline" className="min-w-0 flex-1 px-1">Outline</TabItem>
+        <TabItem value="chat" className="min-w-0 flex-1 px-1">Ask AI</TabItem>
+        <TabItem value="details" className="min-w-0 flex-1 px-1">Details</TabItem>
+      </TabNavigation>
+    </Tabs>
   )
 }

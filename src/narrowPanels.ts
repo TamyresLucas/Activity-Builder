@@ -31,7 +31,7 @@ const subscribe = (onChange: () => void) => {
   return () => window.removeEventListener('resize', onChange)
 }
 
-/** A phone (Tailwind's max-md): the builder shows one view at a time, picked in the bar at the bottom (PhoneNav). */
+/** A phone (Tailwind's max-md): the builder shows one view at a time (PhoneNav.tsx). */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)
