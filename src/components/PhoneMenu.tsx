@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
-import { ArrowLeft, List, PencilSimpleLine, RocketLaunch } from '@phosphor-icons/react'
+import { Button, Sheet, SheetBody, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
+import { ArrowLeft, List, PencilSimpleLine, RocketLaunch, X } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
 
 interface Props {
@@ -29,10 +29,15 @@ export function PhoneMenu({ studyName, stage, onStageChange, onBack }: Props) {
           <List size={20} aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" closeLabel="Close menu" className="w-80 max-w-[85vw]" aria-describedby={undefined}>
-        <SheetHeader className="pt-[max(1rem,env(safe-area-inset-top))]">
-          {/* It wraps: the top bar cuts a long name. */}
-          <SheetTitle className="break-words">{studyName}</SheetTitle>
+      <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
+        <SheetHeader className="flex-row items-start gap-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-3">
+          {/* Smaller and lighter than a sheet's title, and centred on the X, which is in the same row for that (Tamy, 2026-12-29). It wraps: the top bar cuts a long name. */}
+          <SheetTitle className="min-h-8 min-w-0 flex-1 content-center text-ui-label font-medium text-secondary-muted-foreground break-words">{studyName}</SheetTitle>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close menu">
+              <X size={16} aria-hidden />
+            </Button>
+          </SheetClose>
         </SheetHeader>
         <SheetBody className="gap-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {stage && (
