@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * Ask AI on a phone (Tamy, 2026-12-29): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen above the stages ("this one", not the chat's large box).
+ * Ask AI on a phone (Tamy, 2026-12-29): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen ("this one", not the chat's large box).
  * The design system's SelectionComment is that box only as a popover, so this is its look, the AskAiInput pill in the popover's frame, made of the system's Textarea and Buttons: AskAiInput has one line and no place for the icons and the tag. It shares the chat's draft and selected card.
  * It is written in where it is: only Send opens the chat, where the reply shows, and the history button, to read (Tamy, same day; a tap used to open it).
  * With a card selected, or once the text outgrows its line, the text goes above and the icons, the tag and Send in a row below it (Tamy, same day).
@@ -64,7 +64,7 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
     </span>
   )
   return (
-    <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="shrink-0 bg-background px-4 pt-2 pb-3 outline-none">
+    <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="shrink-0 bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none">
       <div ref={box} className={`border border-border bg-popover p-1.5 shadow-md ${file || stacked ? 'rounded-3xl' : 'rounded-full'}`}>
         {/* The file has its own row, so the text being written keeps its room. */}
         {file && <div className="flex pt-1 pb-2 pl-1">{tag('file', file.name, file.name, () => onFileChange(null))}</div>}

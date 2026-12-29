@@ -78,7 +78,6 @@ import type { Finding } from './quality/types'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
-import { PhoneNav } from './components/PhoneNav'
 import { PhoneAskAi } from './components/PhoneAskAi'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
@@ -764,7 +763,7 @@ export default function App() {
   }
   /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
   const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
-  /** Phones: the open assistant has the whole screen, without the top bar and the stages' bar (Tamy, 2026-12-29). */
+  /** Phones: the open assistant has the whole screen, without the top bar (Tamy, 2026-12-29). */
   const phoneChatOpen = layout.fullWidth && !creating && stage === 'design' && leftShown
   const phoneAskAi = useRef<HTMLDivElement>(null)
   /** Phones: the chat's message box shows only while the researcher writes (Tamy, 2026-12-29): opened by a tap, gone once the message is sent. */
@@ -794,7 +793,7 @@ export default function App() {
     flushSync(() => setLeftDrawer(false))
     phoneAskAi.current?.focus({ preventScroll: true })
   }
-  /** Coming back from Launch, Design is as it was left; tapped while it shows, it goes back to its questions. */
+  /** Coming back from Launch, Design is as it was left; picked in the menu while it shows, it goes back to its questions. */
   const showPhoneStage = (next: Stage) => {
     if (next === 'design' && stage === 'design') {
       setLeftDrawer(false)
@@ -1950,7 +1949,7 @@ export default function App() {
           // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
           // does not replay it, since this wrapper stays mounted.
           <div className="study-enter flex min-h-0 flex-1 flex-col">
-          {/* On a phone the open assistant takes the top bar's and the stages' bar's place (Tamy, 2026-12-29): its X brings them back. */}
+          {/* On a phone the open assistant takes the top bar's place (Tamy, 2026-12-29): its X brings it back. */}
           <div className={phoneChatOpen ? 'hidden' : 'contents'}>
           <TopBar
             activity={activity}
@@ -1974,7 +1973,7 @@ export default function App() {
             onPreview={showPreview}
             onPublish={() => requestPublish(activity.id)}
             stage={stage}
-            onStageChange={changeStage}
+            onStageChange={layout.fullWidth ? showPhoneStage : changeStage}
           />
           </div>
           {creating ? (
@@ -2178,7 +2177,6 @@ export default function App() {
               busy={chat.status !== 'idle'}
             />
           )}
-          {!creating && layout.fullWidth && !phoneChatOpen && <PhoneNav stage={stage} onChange={showPhoneStage} />}
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
@@ -2204,7 +2202,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*25+var(--phone-ask-ai,0px))]' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
+          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*9+var(--phone-ask-ai,0px))]' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2293,7 +2291,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport className={phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*21+var(--phone-ask-ai,0px))]' : 'max-md:bottom-16'} />
+        <ToastViewport className={phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai,0px))]' : 'max-md:bottom-16'} />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

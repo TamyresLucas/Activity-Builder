@@ -24,6 +24,7 @@ import { timeAgo } from '../lib'
 import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
 import { draftReasons, draftVersion, studyStatus } from '../studyStatus'
+import { PhoneMenu } from './PhoneMenu'
 import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
@@ -82,8 +83,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25), or the phone's safe area when it is wider. */}
       {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
           Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
-          Phone (below md): one row, the groups being `contents` so every control is an item of the header: back, study name (the whole name opens Switch study), status, study settings, Preview, Publish.
-          The stages are in the bar at the bottom and Design's views in tabs under this bar (PhoneNav.tsx; Tamy, 2026-12-29). Not saved takes a second row when it shows. */}
+          Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design and Launch, Return to projects), study name (the whole name opens Switch study), status, study settings, Preview, Publish.
+          Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
         {!creating && (
           <Tooltip>
@@ -95,13 +96,26 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
           </Tooltip>
         )}
+        {phone && (
+          <PhoneMenu
+            projectName={projectName}
+            studyName={(!creating && activity.name) || 'Untitled study'}
+            studyId={creating ? (draftId ?? NEW_ACTIVITY) : activity.id}
+            activities={activities}
+            onSwitch={onSwitchActivity}
+            onNew={() => onSwitchActivity(NEW_ACTIVITY)}
+            stage={creating ? undefined : stage}
+            onStageChange={onStageChange}
+            onBack={onBack}
+          />
+        )}
         <nav className="flex min-w-0 items-center gap-2 text-sm max-md:contents" aria-label="Breadcrumb">
           {/* "Back to project" shows as soon as the project name is hovered, with no delay (Tamy, 2026-11-23). */}
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
               {/* Below lg only the folder shows, as a 40px tap target; the name stays in the button's label. */}
-              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:order-2 max-md:-mx-2" onClick={onBack}>
+              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:hidden" onClick={onBack}>
                 <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
                 <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
                 <span className="hidden truncate lg:inline">{projectName}</span>
