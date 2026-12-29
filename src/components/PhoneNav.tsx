@@ -7,14 +7,15 @@ export type PhoneView = 'questions' | 'chat' | 'details'
 
 /**
  * The builder's navigation on a phone has two levels (Tamy, 2026-12-29: "mobile first patterns only for mobile"; Outline, Ask AI and Details "are not in the same level of navigation as design and
- * launch"). This is the first: the study's stages, in a bar at the bottom, in the thumb's reach, made of the design system's NavRailItem. Design's own views are in PhoneTabs.
+ * launch"). This is the first: the study's stages, in a bar at the bottom, in the thumb's reach, made of the design system's NavRailItem; the selected
+ * one's icon is filled. Design's own views are in PhoneTabs.
  */
 export function PhoneNav({ stage, onChange }: { stage: Stage; onChange: (stage: Stage) => void }) {
   return (
     <nav aria-label="Study stages" className="relative z-20 shrink-0 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
       <ul className="flex">
-        <NavRailItem icon={<PencilSimpleLine />} label="Design" selected={stage === 'design'} onClick={() => onChange('design')} />
-        <NavRailItem icon={<RocketLaunch />} label="Launch" selected={stage === 'launch'} onClick={() => onChange('launch')} />
+        <NavRailItem icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label="Design" selected={stage === 'design'} onClick={() => onChange('design')} />
+        <NavRailItem icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label="Launch" selected={stage === 'launch'} onClick={() => onChange('launch')} />
       </ul>
     </nav>
   )
