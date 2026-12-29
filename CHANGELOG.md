@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones the study's Summary, Settings and AI Moderator open from a settings icon button left of Preview, instead of a Details tab, and the status sits right beside the study's name.
 - Phones no longer show the Outline; the Add question button between the cards is always visible there, and the way back to the project is the folder icon again.
 - The phone builder's bottom bar holds only the study's stages, Design and Launch; Questions, Outline, Ask AI and Details are tabs inside Design.
 - On phones the builder has a navigation bar at the bottom (Design, Outline, Ask AI, Details, Launch), a one-row top bar with a back arrow, and Switch study opens from the bottom; tablets and desktop are unchanged.

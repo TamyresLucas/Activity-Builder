@@ -19,7 +19,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Check, Eye, Plus, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Check, Eye, Plus, FolderOpen, PaperPlaneTilt, SidebarSimple, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -43,6 +43,9 @@ interface Props {
   onToggleSide: () => void
   rightOpen: boolean
   onToggleRight: () => void
+  /** Phones: the study's details are showing, and how to open or close them (the settings button beside Preview; Tamy, 2026-12-29). */
+  detailsOpen: boolean
+  onToggleDetails: () => void
   /** Goes back (to the project the activity belongs to). */
   onBack?: () => void
   onExport: () => void
@@ -64,7 +67,7 @@ export const SAVE_FAILED = 'This browser refused to store your last change (its 
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, detailsOpen, onToggleDetails, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
   const [, tick] = useState(0)
   const phone = isPhone(useWindowWidth())
 
@@ -79,7 +82,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25), or the phone's safe area when it is wider. */}
       {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
           Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
-          Phone (below md): one row, the groups being `contents` so every control is an item of the header: back, study name (the whole name opens Switch study), status, Preview, Publish.
+          Phone (below md): one row, the groups being `contents` so every control is an item of the header: back, study name (the whole name opens Switch study), status, study settings, Preview, Publish.
           The stages are in the bar at the bottom and Design's views in tabs under this bar (PhoneNav.tsx; Tamy, 2026-12-29). Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
         {!creating && (
@@ -98,7 +101,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
               {/* Below lg only the folder shows, as a 40px tap target; the name stays in the button's label. */}
-              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:order-2" onClick={onBack}>
+              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:order-2 max-md:-mx-2" onClick={onBack}>
                 <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
                 <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
                 <span className="hidden truncate lg:inline">{projectName}</span>
@@ -109,7 +112,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           <span className="hidden shrink-0 text-muted-foreground lg:inline">/</span>
           {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is one item, all of it
               the button that opens Switch study (StudySwitcher). */}
-          <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:flex-1 max-md:basis-0 max-md:h-14">
+          <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:max-w-max max-md:flex-1 max-md:basis-0 max-md:h-14">
             {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
             <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
             {phone ? <StudySwitcher activities={activities} value={creating ? (draftId ?? NEW_ACTIVITY) : activity.id} onSwitch={onSwitchActivity} /> : (
@@ -135,9 +138,9 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             </DropdownMenu>
             )}
           </span>
-          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. On a phone: row 2, on the right. */}
+          {/* The study's status, between its name and the switch-study button (Tamy, 2026-12-14), as in the Overview's Status column. On a phone it sits right beside the caret (Tamy, 2026-12-29), and under 360px it gives the name its room. */}
           {!creating && (
-            <span className="shrink-0 md:order-2 max-md:order-3">
+            <span className="shrink-0 md:order-2 max-md:order-3 max-[359px]:hidden">
               <StudyStatusTag study={{ status: studyStatus(activity), draftReasons: draftReasons(activity) }} />
             </span>
           )}
@@ -178,6 +181,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
           {/* Preview is outline and Publish, on its right, the primary action (Tamy, 2026-12-14). */}
+          {phone && stage !== 'launch' && (
+            <Button className="order-4 ml-auto size-10 px-0 aria-pressed:bg-accent-soft" variant="outline" aria-label="Study settings" aria-pressed={detailsOpen} onClick={onToggleDetails}>
+              <SlidersHorizontal size={16} aria-hidden />
+            </Button>
+          )}
           {stage !== 'launch' && (
             <Button className="max-md:order-4 max-md:size-10 max-md:px-0" variant="outline" aria-label="Preview" onClick={onPreview}>
               <Eye size={16} /> <span className="hidden lg:inline">Preview</span>

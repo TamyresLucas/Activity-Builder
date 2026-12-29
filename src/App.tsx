@@ -746,13 +746,17 @@ export default function App() {
   const behindDrawer = layout.fullWidth && rightOpen
   /** On a phone, the tab Design shows as selected: a question's settings belong to Questions, where they are opened. */
   const phoneView: PhoneView = leftShown ? 'chat' : drawerOpen && !hasSettings ? 'details' : 'questions'
+  const beforeDetails = useRef<PhoneView>('questions')
   const showPhoneView = (view: PhoneView) => {
+    if (view === 'details') beforeDetails.current = phoneView
     setLeftDrawer(view === 'chat')
     setDrawerOpen(view === 'details')
     if (view === 'chat') openChat()
     // The study's details, not the selected question's settings.
     if (view === 'details') select(null)
   }
+  /** The study's details close back to the tab they were opened from. */
+  const closeDetails = () => showPhoneView(beforeDetails.current === 'chat' ? 'chat' : 'questions')
   /** Coming back from Launch, Design is as it was left; tapped while it shows, it goes back to its questions. */
   const showPhoneStage = (next: Stage) => {
     if (next === 'design' && stage === 'design') showPhoneView('questions')
@@ -1889,6 +1893,8 @@ export default function App() {
             onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
+            detailsOpen={phoneView === 'details'}
+            onToggleDetails={() => (phoneView === 'details' ? closeDetails() : showPhoneView('details'))}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
             onPublish={() => requestPublish(activity.id)}
@@ -2022,7 +2028,7 @@ export default function App() {
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
-                onClose={layout.drawer && !layout.fullWidth ? () => setDrawerOpen(false) : undefined}
+                onClose={!layout.drawer ? undefined : layout.fullWidth ? closeDetails : () => setDrawerOpen(false)}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}

@@ -2,7 +2,7 @@ import { NavRailItem, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { PencilSimpleLine, RocketLaunch } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
 
-/** Design's views on a phone, one filling the screen at a time. */
+/** Design's views on a phone, one filling the screen at a time. 'details' (the study's Summary, Settings and AI Moderator) has no tab: the top bar's settings button opens it, and no tab is selected meanwhile. */
 export type PhoneView = 'questions' | 'chat' | 'details'
 
 /**
@@ -28,7 +28,6 @@ export function PhoneTabs({ view, onChange }: { view: PhoneView; onChange: (view
       <TabNavigation variant="underline" aria-label="Design views" className="flex h-12 w-full">
         <TabItem value="questions" className="min-w-0 flex-1 px-1">Questions</TabItem>
         <TabItem value="chat" className="min-w-0 flex-1 px-1">Ask AI</TabItem>
-        <TabItem value="details" className="min-w-0 flex-1 px-1">Details</TabItem>
       </TabNavigation>
     </Tabs>
   )
