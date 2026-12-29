@@ -49,6 +49,7 @@ export function ChatStepper({
   picked,
   onSkip,
   skipLabel = 'Skip',
+  action,
   summaryCard,
 }: {
   title: ReactNode
@@ -64,6 +65,8 @@ export function ChatStepper({
   picked?: Record<string, string>
   /** Closes the steps without changing anything: a Skip button takes the caret's place in the header (the chat review, Tamy 2026-11-16). */
   onSkip?: () => void
+  /** A button before the X (a phone's review: Reply, which shows the message box). */
+  action?: ReactNode
   /** The Skip button's label. */
   skipLabel?: string
   /** Once resolved, show a collapsible card like the Summary's ("Research Goal"): white, bordered, the title as its label (the chat review's "Study review"; Tamy, 2026-12-01). The open steps keep the chat box's header. */
@@ -153,7 +156,9 @@ export function ChatStepper({
   return (
     <ChatChoices
       title={header(
-        onSkip ? (
+        <span className="flex shrink-0 items-center gap-1">
+        {action}
+        {onSkip ? (
           // The chat review: the X closes it, changing nothing, and frees the canvas (it replaces the caret; Tamy, 2026-11-16). An X icon button, named by its label and tooltip (Tamy, 2026-12-01).
           <Tooltip>
             <TooltipTrigger asChild>
@@ -165,7 +170,8 @@ export function ChatStepper({
           </Tooltip>
         ) : (
           caret
-        ),
+        )}
+        </span>,
       )}
     >
       {open && (

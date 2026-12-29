@@ -1,5 +1,5 @@
 import { OpeningMessage, isOpeningText } from './OpeningMessage'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { chatPlaceholder } from '../askAiQuotes'
 import { probeNote } from '../suggestions'
 import { AskAiInput,
@@ -25,7 +25,7 @@ import { AskAiInput,
   QuoteChip,
   ChatMarkdown,
 } from '@discuss-ds/ui'
-import { CheckCircle, Copy, Lightbulb, Minus, Warning, X } from '@phosphor-icons/react'
+import { ChatCircle, CheckCircle, Copy, Lightbulb, Minus, Warning, X } from '@phosphor-icons/react'
 import { BRIEF_STEP_LABELS, type BriefStepField, type ChatBlock, type ChatMessage, type ChatStatus, type MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { ASK_AI_WIDTH } from './SlidePanel'
@@ -95,6 +95,9 @@ interface Props {
   onClose?: () => void
   /** On a phone during a review the chat has half the screen (Tamy, 2026-12-29): no header, as the review's card has its own title and X. */
   half?: boolean
+  /** Phones: the message box shows only once the researcher taps to write, and goes once the message is sent (Tamy, 2026-12-29). Not given on wider windows, where it always shows. */
+  writing?: boolean
+  onWritingChange?: (writing: boolean) => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
   /** Scrolls to a question without selecting it, so the chat stays open (the stepper's steps). */
@@ -139,7 +142,7 @@ interface Props {
 /** A suggestion that rewords one text shown on a card: a question's text, the welcome, goodbye or research goal. */
 const onCard = (key: string) => /^q:[^:]+:text$/.test(key) || key === 'welcome' || key === 'goodbye' || key === 'goal'
 
-function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, onClose }: { changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string, improved?: string) => void; onClose?: () => void }) {
+function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, onClose, action }: { action?: ReactNode; changes: SuggestedChange[]; busy: boolean; onApply?: (ids: string[]) => void; onAnswer?: (id: string, apply: boolean) => void; onShow?: (key: string, improved?: string) => void; onClose?: () => void }) {
   // The suggestions as they were when the review opened: an applied one stays, showing "Applied" (Tamy, 2026-12-01), though it is no longer waiting.
   const [changes] = useState(waiting)
   const [answered, setAnswered] = useState<Record<string, string>>({})
@@ -179,6 +182,7 @@ function SuggestionsCard({ changes: waiting, busy, onApply, onAnswer, onShow, on
       }
       picked={answered}
       onSkip={onClose}
+      action={action}
       skipLabel="Close review"
     />
   )
@@ -191,7 +195,7 @@ export const isOpenReview = (m: ChatMessage) => m.role === 'ai' && !m.resolved &
  * A review's findings as steps (Tamy, 2026-11-16): one step per question, however many notes it has, with one recommendation that covers them all (the notes joined), and one per question to
  * add. A question is named by its number only, and is shown and highlighted on the canvas while its step is open. The answers are Apply (Tamy, 2026-12-01; it was Accept, Zolin 2026-11-17) or Dismiss, and an applied step shows "Applied".
  */
-function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip, onStep }: { message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview']; /** The step now shown, so a message typed meanwhile is a reply to it. */ onStep?: (id: string) => void }) {
+function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onSkip, onStep, action }: { action?: ReactNode; message: ChatMessage; busy: boolean; onShowQuestion?: Props['onShowQuestion']; onAnswer?: Props['onAnswerReview']; onResolve?: Props['onResolveReview']; onSkip?: Props['onSkipReview']; /** The step now shown, so a message typed meanwhile is a reply to it. */ onStep?: (id: string) => void }) {
   /** The findings answered so far (each acted on when answered). */
   const [answered, setAnswered] = useState<Record<string, string>>({})
   /** The step on screen. */
@@ -304,6 +308,7 @@ function ReviewStepper({ message, busy, onShowQuestion, onResolve, onAnswer, onS
           // Every finding answered: review mode ends by itself (Tamy, 2026-12-01).
           if (items.every((i) => i.id in next)) window.setTimeout(() => onResolve?.(message.id, next), ANSWER_PAUSE_MS)
         }}
+        action={action}
         onSkip={() => (Object.keys(answered).length ? onResolve?.(message.id, answered) : onSkip?.(message.id))}
         skipLabel="Close review"
       />
@@ -384,7 +389,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, writing = true, onWritingChange, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -397,7 +402,8 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
   useEffect(() => {
     const el = log.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages, status])
+    // `writing`: a phone's message box takes more room when it shows, and must not cover the last message.
+  }, [messages, status, writing])
 
   // Switching or starting a conversation while the AI is working would send its reply to the wrong one.
   const busy = status !== 'idle'
@@ -448,26 +454,33 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
   }
   const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
+  // A phone's review has no message box until Reply is tapped (again hides it).
+  const reply = half ? (
+    <Button type="button" variant="ghost" size="icon-sm" className={writing ? 'bg-accent-soft' : undefined} aria-label="Reply to this step" aria-pressed={writing} onClick={() => onWritingChange?.(!writing)}>
+      <ChatCircle size={16} aria-hidden />
+    </Button>
+  ) : undefined
   // The review waiting for answers (the AI review, or the suggested improvements in review mode), one step at a time.
   const reviewSteps = openReview ? (
-    <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} />
+    <ReviewStepper key={openReview.id} message={openReview} busy={busy} onShowQuestion={onShowQuestion} onResolve={onResolveReview} onAnswer={onAnswerReview} onSkip={onSkipReview} onStep={(id) => (reviewStep.current = id)} action={reply} />
   ) : reviewingSuggestions ? (
-    <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} />
+    <SuggestionsCard changes={suggestions ?? []} busy={busy} onApply={onApplySuggestions} onAnswer={onAnswerSuggestion} onShow={onShowSuggestion} onClose={onCloseSuggestions} action={reply} />
   ) : undefined
   const send = (v: string) => {
     onSend(v, file, openReview && reviewStep.current ? { messageId: openReview.id, stepId: reviewStep.current } : undefined)
     onDraftChange('')
     setFile(null)
+    onWritingChange?.(false)
   }
-  // A phone's review, in half the screen (Tamy, 2026-12-29): only the step and a one-line reply box. The step's text scrolls between its title, with the X, and its answers, so those always show; its label is only read aloud, as the card above names it.
+  // A phone's review, in half the screen (Tamy, 2026-12-29): only the step, and a one-line reply box once Reply is tapped. The step's text scrolls between its title, with the X, and its answers, so those always show; its label is only read aloud, as the card above names it.
   if (half)
     return (
       <aside ref={panel} className="flex h-full shrink-0 flex-col gap-2 bg-background px-4 pt-3 pb-2" style={{ width: ASK_AI_WIDTH }} aria-label="AI assistant">
         <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-xs *:h-full [&_.review-step]:min-h-0 [&_.review-step]:flex-1 [&_.review-step]:overflow-y-auto [&_.review-step]:py-2 [&_.review-step>p:first-child:not(:last-child)]:sr-only [&>div>div]:px-4 [&>div>div:first-child]:py-2 [&>div>div:last-child]:border-b-0 [&>div>div:last-child]:py-2">
           {reviewSteps}
         </div>
-        <AskAiInput className="shrink-0 pl-3" value={draft} onValueChange={onDraftChange} onSubmit={send} disabled={status !== 'idle'} placeholder="Ask for a different change…" aria-label="Message the AI assistant" />
-        {status !== 'idle' ? <AIMiniAvatar status={status} label={statusText} /> : <AiDisclaimer />}
+        {writing && <AskAiInput autoFocus className="shrink-0 pl-3" value={draft} onValueChange={onDraftChange} onSubmit={send} disabled={status !== 'idle'} placeholder="Ask for a different change…" aria-label="Message the AI assistant" />}
+        {status !== 'idle' ? <AIMiniAvatar status={status} label={statusText} /> : writing && <AiDisclaimer />}
       </aside>
     )
   return (
@@ -615,7 +628,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
         )}
         {status !== 'idle' && <AIMiniAvatar status={status} label={statusText} />}
       </div>
-      <div className="sticky bottom-0 bg-background px-4 pb-6">
+      <div className={`sticky bottom-0 bg-background px-4 ${writing ? 'pb-6' : 'pt-2 pb-3'}`}>
         <input
           ref={picker}
           type="file"
@@ -629,7 +642,23 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
             if (picked) void readIntakeFile(picked).then(setFile)
           }}
         />
-        <div className="flex flex-col gap-1">
+        {/* At rest on a phone: one line to tap, so the conversation has the screen. */}
+        {!writing && (
+          <AskAiInput
+            className="pl-3"
+            value={draft}
+            onValueChange={(v) => {
+              onDraftChange(v)
+              onWritingChange?.(true)
+            }}
+            onClick={() => onWritingChange?.(true)}
+            onSubmit={send}
+            disabled={status !== 'idle'}
+            placeholder={chatPlaceholder(quotes)}
+            aria-label="Message the AI assistant"
+          />
+        )}
+        {writing && <div className="flex flex-col gap-1">
         {/* Review study above the chat box (Tamy, 2026-12-01; it was in the header from 2026-11-25), hidden in review mode, while a review or the suggested improvements wait for
             answers in the box (Tamy, 2026-12-01), and disabled while the AI is answering. The default size, as the Outline's Add Question button. */}
         {onReviewStudy && !openReview && !reviewingSuggestions && !reviewAsked && (
@@ -664,7 +693,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
           disabled={status !== 'idle'}
         />
         <AiDisclaimer />
-        </div>
+        </div>}
       </div>
       </div>
       </div>

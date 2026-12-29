@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones the open AI assistant hides the top bar, and its message box shows only when the researcher taps to write (in a review, with the new Reply button), going back to one line once the message is sent.
 - On phones a study review takes the lower half of the screen, and the upper half shows only the card each step is about (a question, the research goal, a question's guidance …), so the suggested wording is seen before Apply or Dismiss.
 - On phones Ask AI is a one-line box at the bottom of Design that opens the chat over the screen, with an X to close it; a card's Ask AI button selects that card in the box, one at a time, so the next request is about it only.
 - In the builder's left rail the selected item's icon (Outline or Ask AI) is filled.

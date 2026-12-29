@@ -730,6 +730,8 @@ export default function App() {
   // the review ends.
   const leftBeforeReview = useRef<'outline' | 'chat' | null>(null)
   useEffect(() => {
+    // A review starts, and leaves the chat, with no message box on a phone.
+    setPhoneWriting(false)
     if (chatLayout !== 'sidebar') return
     if (reviewOpen && leftBeforeReview.current === null) {
       leftBeforeReview.current = leftView
@@ -762,14 +764,23 @@ export default function App() {
   /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
   const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
   const phoneAskAi = useRef<HTMLDivElement>(null)
-  const openPhoneChat = (then: 'write' | 'send') => {
-    flushSync(openChat)
+  /** Phones: the chat's message box shows only while the researcher writes (Tamy, 2026-12-29): opened by a tap, gone once the message is sent. */
+  const [phoneWriting, setPhoneWriting] = useState(false)
+  const writeInPhoneChat = (writing: boolean) => {
+    flushSync(() => setPhoneWriting(writing))
     const panel = leftDrawerRef.current
-    if (then === 'send') panel?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
-    const box = panel?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message the AI assistant"]:not(:disabled)')
+    const box = writing && panel?.querySelector<HTMLTextAreaElement | HTMLInputElement>('[aria-label="Message the AI assistant"]:not(:disabled)')
     if (!box) return panel?.focus({ preventScroll: true })
     box.focus({ preventScroll: true })
     box.setSelectionRange(box.value.length, box.value.length)
+  }
+  const openPhoneChat = (then: 'write' | 'send') => {
+    flushSync(() => {
+      openChat()
+      setPhoneWriting(true)
+    })
+    if (then === 'send') return leftDrawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
+    writeInPhoneChat(true)
   }
   /** Its X shows what was under it again. The keyboard's place is kept, without opening a phone's on-screen one. */
   const closePhoneChat = () => {
@@ -1833,6 +1844,8 @@ export default function App() {
           onCollapse={closeChat}
           onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
           half={phoneReview}
+          writing={layout.fullWidth && chatInColumn ? phoneWriting : undefined}
+          onWritingChange={layout.fullWidth && chatInColumn ? writeInPhoneChat : undefined}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
           onSend={(typed, file, step) => {
@@ -1928,6 +1941,8 @@ export default function App() {
           // Opening a study (or a new one) from the Overview eases the builder in instead of swapping it in one frame (Tamy, 2026-12-01); switching studies inside the builder
           // does not replay it, since this wrapper stays mounted.
           <div className="study-enter flex min-h-0 flex-1 flex-col">
+          {/* On a phone the open assistant takes the top bar's place too (Tamy, 2026-12-29): its X brings it back. */}
+          <div className={layout.fullWidth && leftShown && !creating && stage === 'design' ? 'hidden' : 'contents'}>
           <TopBar
             activity={activity}
             saveFailed={saveFailed}
@@ -1952,6 +1967,7 @@ export default function App() {
             stage={stage}
             onStageChange={changeStage}
           />
+          </div>
           {creating ? (
             intake.messages.length === 0 && !intake.opened ? (
               <NewActivityScreen onStart={(text, file, mode) => void sendIntake(text, file, mode)} onOpenChat={intake.open} onCreateBlank={createBlank} studyNames={projectStudyNames} />
