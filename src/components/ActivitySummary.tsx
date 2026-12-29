@@ -248,8 +248,8 @@ export function HealthStats() {
   )
 }
 
-/** The study's numbers: at the top of the Summary, or in the phone's menu (Tamy, 2026-12-29), where a card is too narrow for the completion time's full label (`short`). */
-export function StudyStats({ activity, short }: { activity: Activity; short?: boolean }) {
+/** The study's numbers, at the top of the Summary. A phone shows them in its menu (`StudyStatsRow`). */
+export function StudyStats({ activity }: { activity: Activity }) {
   const minutes = estimateMinutes(activity)
   return (
     <div className="flex flex-col gap-3">
@@ -257,7 +257,7 @@ export function StudyStats({ activity, short }: { activity: Activity; short?: bo
         {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
         <StatCard variant="default" label="Questions" value={activity.questions.length} />
         {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
-        <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label={short ? 'Completion time' : 'Expected completion time'} value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
+        <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Expected completion time" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
       </div>
       {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
       <div className="grid grid-cols-2 gap-3">
@@ -265,6 +265,36 @@ export function StudyStats({ activity, short }: { activity: Activity; short?: bo
         <StatCard variant="default" label="Closed-ends" value={activity.questions.filter((q) => q.kind !== 'open-end').length} />
       </div>
     </div>
+  )
+}
+
+/** The same numbers in the phone's menu: one card, each number above its label (Tamy, 2026-12-29, from a reference). */
+export function StudyStatsRow({ activity }: { activity: Activity }) {
+  const minutes = estimateMinutes(activity)
+  const long = minutes > RECOMMENDED_MAX_MINUTES
+  const openEnds = activity.questions.filter((q) => q.kind === 'open-end').length
+  const stats = [
+    { label: 'Questions', value: activity.questions.length },
+    { label: 'Minutes', value: minutes, warn: long },
+    { label: 'Open-ends', value: openEnds },
+    { label: 'Closed-ends', value: activity.questions.length - openEnds },
+  ]
+  return (
+    <Card>
+      {/* Under 350px the four don't fit in a row: two by two. */}
+      <dl className="grid grid-cols-2 gap-x-1 gap-y-3 px-2 py-3 min-[350px]:flex min-[350px]:justify-between">
+        {stats.map((s) => (
+          // The label comes first for screen readers and shows under the number.
+          <div key={s.label} className="flex flex-col-reverse justify-end gap-1">
+            <dt className="whitespace-nowrap text-ui-caption text-secondary-muted-foreground">{s.label}</dt>
+            <dd className={`flex items-center gap-1 text-body-section ${s.warn ? 'text-warning-foreground' : 'text-surface-foreground'}`}>
+              {s.value}
+              {s.warn && <Warning size={16} role="img" aria-label="Longer than recommended" />}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
   )
 }
 

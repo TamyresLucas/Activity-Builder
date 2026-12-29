@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu the study's numbers are one card in a row, each number above its label (Questions, Minutes, Open-ends, Closed-ends).
 - On phones AI Moderator is a section at the end of Settings instead of a tab, so the settings panel has no tabs and is titled Settings.
 - On phones the research goal, audience profile and learning objectives are above the Welcome card, and the study's numbers (questions, completion time, open-ends, closed-ends) are in the menu; the settings button opens Settings and AI Moderator, with no Summary tab.
 - On phones the questions and settings scroll under the Ask AI box, with a shadow at the bottom of the screen, instead of being cut off above it.
