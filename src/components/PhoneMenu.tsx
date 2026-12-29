@@ -20,9 +20,9 @@ interface Props {
 }
 
 /** A row a thumb can hit (48px); the design system's are 32px, for a mouse. */
-const ROW = 'h-auto min-h-12 gap-3 py-2 text-body-base'
-/** Rows with a line between them. */
-const LIST = 'flex flex-col divide-y divide-border px-2 [&>li]:py-1'
+const ROW = 'h-auto min-h-14 gap-3 rounded-none px-4 py-2 text-body-base -outline-offset-2'
+/** Rows with a line between them, both from one edge of the panel to the other (Tamy, 2026-12-29). */
+const LIST = 'flex flex-col divide-y divide-border'
 
 /** A row's text: its name, an optional second line, and the arrow of a row that goes somewhere. */
 function RowLabel({ name, detail, arrow }: { name: ReactNode; detail?: string; arrow?: boolean }) {
@@ -79,7 +79,7 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
           )}
         </SheetHeader>
         {page === 'studies' ? (
-          <SheetBody className="px-0 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <SheetBody className="px-0 pt-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <ul aria-label="Studies" className={LIST}>
               {activities.map((a) => (
                 <SidebarNavItem
@@ -100,12 +100,12 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
         ) : (
           <SheetBody className="gap-0 px-0 py-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Band />
-            <nav aria-label="Study" className="py-2">
+            <nav aria-label="Study">
               <ul className={LIST}>
                 <SidebarNavItem
                   autoFocus={page === 'back'}
                   aria-label={`${studyName}, show all studies`}
-                  className={`${ROW} min-h-14 font-semibold text-surface-foreground`}
+                  className={`${ROW} min-h-16 font-semibold text-surface-foreground`}
                   icon={<ClipboardText weight="fill" />}
                   label={<RowLabel name={studyName} detail={projectName} arrow />}
                   onClick={() => setPage('studies')}
@@ -114,15 +114,16 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
             </nav>
             <Band />
             {stage && (
-              <nav aria-label="Builder" className="pt-4 pb-2">
-                <p className="px-4 pb-1 text-body-small text-secondary-muted-foreground">Builder</p>
+              <nav aria-label="Builder" className="pt-4">
+                <p className="px-4 pb-2 text-body-small text-secondary-muted-foreground">Builder</p>
                 <ul className={LIST}>
                   <SidebarNavItem className={ROW} icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label={<RowLabel name="Design" arrow />} selected={stage === 'design'} onClick={pick(() => onStageChange('design'))} />
                   <SidebarNavItem className={ROW} icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label={<RowLabel name="Launch" arrow />} selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
                 </ul>
               </nav>
             )}
-            <ul className={`${LIST} ${stage ? 'border-t border-border' : ''} py-2`}>
+            {stage && <Band />}
+            <ul className={`${LIST} border-b border-border`}>
               <SidebarNavItem className={ROW} icon={<FolderOpen />} label={<RowLabel name="Return to projects" arrow />} onClick={pick(() => onBack?.())} />
             </ul>
           </SheetBody>
