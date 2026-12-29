@@ -12,7 +12,7 @@ export const AskAiContext = createContext<{ ids: string[]; toggle: (id: string, 
 export const ASK_AI_TEXT_IDS = { goal: 'goal', audience: 'audience', objectives: 'objectives', background: 'background' } as const
 export const contextAskAiId = (questionId: string) => `context:${questionId}`
 
-/** The Ask AI toggle on a text card's label line: shown while the card is hovered or focused, or while it is on, as on the canvas's cards. */
+/** The Ask AI toggle on a text card's label line: shown while the card is hovered or focused, or while it is on, as on the canvas's cards. Always on a phone, which has no hover. */
 export function CardAskAi({ id, label }: { id: string; label: string }) {
   const ask = useContext(AskAiContext)
   if (!ask) return null
@@ -25,7 +25,7 @@ export function CardAskAi({ id, label }: { id: string; label: string }) {
         onPressedChange={(pressed) => ask.toggle(id, pressed)}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
-        className="opacity-0 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
+        className="opacity-0 max-md:opacity-100 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100"
       />
     </IconTip>
   )

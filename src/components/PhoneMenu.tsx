@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Sheet, SheetBody, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
 import { ArrowLeft, List, PencilSimpleLine, RocketLaunch, X } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
@@ -7,6 +7,8 @@ interface Props {
   studyName: string
   /** The stage showing; none while a study is being set up, which has no stages yet. */
   stage?: Stage
+  /** The study's numbers, under its name (Tamy, 2026-12-29: moved here from the Summary, which a phone doesn't have). */
+  stats?: ReactNode
   onStageChange: (stage: Stage) => void
   onBack?: () => void
 }
@@ -16,7 +18,7 @@ interface Props {
  * Launch, the selected one's icon filled, and Return to projects, a ghost button. A sheet from the left in the style of the project page's own menu on small screens (`NavigationSheet`).
  * No study switcher on a phone (Tamy, same day): another study is opened from its project's page.
  */
-export function PhoneMenu({ studyName, stage, onStageChange, onBack }: Props) {
+export function PhoneMenu({ studyName, stage, stats, onStageChange, onBack }: Props) {
   const [open, setOpen] = useState(false)
   const pick = (then: () => void) => () => {
     setOpen(false)
@@ -40,6 +42,7 @@ export function PhoneMenu({ studyName, stage, onStageChange, onBack }: Props) {
           </SheetClose>
         </SheetHeader>
         <SheetBody className="gap-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {stats}
           {stage && (
             <nav aria-label="Builder">
               <ul className="flex flex-col gap-0.5">

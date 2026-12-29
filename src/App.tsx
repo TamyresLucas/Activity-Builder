@@ -16,7 +16,7 @@ import { activityReducer, type ActivityAction } from './state/activityReducer'
 import { coverageKey } from './ai/wording'
 import { cohortsOf } from './projectAudiences'
 import { fixableOn } from './quality/aiNotes'
-import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type Question, type QuestionField, type QuestionKind, type SuggestedChange } from './types'
+import { MIN_QUESTION_LENGTH, objectivesOf, type Activity, type BriefField, type ActivityOptions, type LearningObjective, type Question, type QuestionField, type QuestionKind, type SuggestedChange } from './types'
 import type { IntakeFile } from './ai/intake'
 import { BRIEF_STEP_LABELS, briefStepName, useGeminiChat, type ChatBlock, type ChatMessage, type MissingInputs, type BriefStepField } from './ai/useGeminiChat'
 import { defaultContext, type Proposal } from './ai/intake'
@@ -81,6 +81,7 @@ import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel
 import { Canvas } from './components/Canvas'
 import { PhoneAskAi } from './components/PhoneAskAi'
 import { LaunchPanel } from './components/LaunchPanel'
+import { ActivitySummary } from './components/ActivitySummary'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
@@ -852,6 +853,14 @@ export default function App() {
         else el.focus()
       }, 400)
     const q = (selector: string) => () => document.querySelector<HTMLElement>(selector)
+    // On a phone the study's texts are above the Welcome card.
+    if (layout.fullWidth && (f.target === 'goal' || f.target === 'audience' || f.target === 'objectives')) {
+      setSelectedId(null)
+      setDrawerOpen(false)
+      setLeftDrawer(false)
+      later(q(`main button[aria-label^="${f.target === 'goal' ? 'Research goal' : f.target === 'audience' ? 'Audience profile' : 'Learning objectives'}:"]`))
+      return
+    }
     if (f.target === 'goal') {
       setSelectedId(null)
       showStudyTabs()
@@ -1943,6 +1952,18 @@ export default function App() {
         />
   )
 
+  /** The study's texts (goal, audience, objectives): in the right column's Summary, or above the Welcome card on a phone (Tamy, 2026-12-29). */
+  const briefProps = {
+    onGoalChange: (goal: string) => dispatch({ type: 'UPDATE_META', updates: { goal } }),
+    onAudienceChange: (audienceDescription: string) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } }),
+    onObjectivesChange: (learningObjectives: LearningObjective[]) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } }),
+    onConfirmBrief: confirmBrief,
+    onRejectBrief: rejectBrief,
+    viewLanguage: translatingTo ?? viewLanguage ?? activity.options.language,
+    translatingTo,
+    translateError,
+    onViewLanguageChange: (language: string) => void changeViewLanguage(language),
+  }
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -2096,6 +2117,11 @@ export default function App() {
               <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8">
                 <Canvas
                   activity={view}
+                  intro={layout.fullWidth ? (
+                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
+                      <ActivitySummary noStats activity={activity} {...briefProps} />
+                    </AskAiContext.Provider>
+                  ) : undefined}
                   locked={locked}
                   selectedId={selectedId}
                   focusedId={reviewFocus}
@@ -2126,11 +2152,8 @@ export default function App() {
                 only={phoneReview ? reviewField : null}
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
-                onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
-                onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
-                onObjectivesChange={(learningObjectives) => dispatch({ type: 'UPDATE_META', updates: { learningObjectives } })}
-                onConfirmBrief={confirmBrief}
-                onRejectBrief={rejectBrief}
+                {...briefProps}
+                noSummary={layout.fullWidth}
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
                 onRejectResearchType={rejectResearchType}
@@ -2147,10 +2170,6 @@ export default function App() {
                 onOptionsChange={(options, inferredOptions) => dispatch({ type: 'UPDATE_META', updates: { options, inferredOptions } })}
                 onConfirmInferred={confirmInferredOption}
                 onRejectInferred={rejectInferredOption}
-                viewLanguage={translatingTo ?? viewLanguage ?? activity.options.language}
-                translatingTo={translatingTo}
-                translateError={translateError}
-                onViewLanguageChange={(language) => void changeViewLanguage(language)}
               />
             )}
             {selectedId === 'goodbye' && (

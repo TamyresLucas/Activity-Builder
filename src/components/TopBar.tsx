@@ -18,6 +18,7 @@ import { timeAgo } from '../lib'
 import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
 import { draftReasons, draftVersion, studyStatus } from '../studyStatus'
+import { StudyStats } from './ActivitySummary'
 import { PhoneMenu } from './PhoneMenu'
 import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -94,6 +95,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           <PhoneMenu
             studyName={(!creating && activity.name) || 'Untitled study'}
             stage={creating ? undefined : stage}
+            stats={creating ? undefined : <StudyStats activity={activity} short />}
             onStageChange={onStageChange}
             onBack={onBack}
           />

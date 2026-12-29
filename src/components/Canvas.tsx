@@ -1,5 +1,5 @@
 import { NarrowContext } from '../narrow'
-import { Fragment, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -24,6 +24,8 @@ import type { ReviewProposal } from '../reviewProposal'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
+  /** On a phone, what shows between the study's name and the Welcome card: its goal, audience and objectives. */
+  intro?: ReactNode
   activity: Activity
   selectedId: string | null
   /** A question shown as selected without its settings open: the one a review step in the chat is about. */
@@ -104,7 +106,7 @@ function useNarrow(ref: RefObject<HTMLElement | null>) {
   return narrow
 }
 
-export function Canvas({ activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const main = useRef<HTMLElement>(null)
   const narrow = useNarrow(main)
   const [draggingId, setDraggingId] = useState<string | null>(null)
@@ -160,6 +162,9 @@ export function Canvas({ activity, selectedId, focusedId, proposal, only, onSele
         />
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
+
+      {/* On a phone, the study's research goal, audience profile and learning objectives (Tamy, 2026-12-29). A click in them is theirs: it doesn't clear the selection. */}
+      {intro && !single && <div onClick={(e) => e.stopPropagation()}>{intro}</div>}
 
       {shows('welcome') && <MessageCard
         id="welcome"

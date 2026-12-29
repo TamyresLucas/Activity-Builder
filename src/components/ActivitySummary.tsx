@@ -24,6 +24,8 @@ import { MAX_OBJECTIVES, MIN_OBJECTIVES, MIN_OBJECTIVE_LENGTH, objectivesOf, typ
 interface Props {
   /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */
   only?: BriefStepField | null
+  /** Without the numbers: on a phone the cards are above the Welcome card and the numbers in the menu (Tamy, 2026-12-29). */
+  noStats?: boolean
   activity: Activity
   onGoalChange: (goal: string) => void
   /** The audience profile is a text of the researcher's own for now (decided 2026-11-02): the project's audience profiles do not exist yet. */
@@ -246,11 +248,31 @@ export function HealthStats() {
   )
 }
 
+/** The study's numbers: at the top of the Summary, or in the phone's menu (Tamy, 2026-12-29), where a card is too narrow for the completion time's full label (`short`). */
+export function StudyStats({ activity, short }: { activity: Activity; short?: boolean }) {
+  const minutes = estimateMinutes(activity)
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3">
+        {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
+        <StatCard variant="default" label="Questions" value={activity.questions.length} />
+        {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
+        <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label={short ? 'Completion time' : 'Expected completion time'} value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
+      </div>
+      {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard variant="default" label="Open-ends" value={activity.questions.filter((q) => q.kind === 'open-end').length} />
+        <StatCard variant="default" label="Closed-ends" value={activity.questions.filter((q) => q.kind !== 'open-end').length} />
+      </div>
+    </div>
+  )
+}
+
 /** The Summary tab of the left panel: the language, the activity's numbers, and the research goal and audience profile (always editable). */
 /** The language dropdown at the top of the Summary, to look at a translation. Hidden for now (2026-11-02); the code stays so it can come back. */
 const SHOW_LANGUAGE_SWITCH = false
 
-export function ActivitySummary({ only, activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivitySummary({ only, noStats, activity, onGoalChange, onAudienceChange, onObjectivesChange, onConfirmBrief, onRejectBrief, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const { improvements, revert, keep, reject } = useImprovements()
   const briefTag = (field: BriefField) => {
     // Off in the builder for now, except for a study imported from a file: there the tags say what the file did not have (2026-11-20).
@@ -261,7 +283,6 @@ export function ActivitySummary({ only, activity, onGoalChange, onAudienceChange
     if (improved) return <InferredTag improved={[improved]} onConfirm={() => keep(key)} onReject={(wanted) => reject(key, wanted)} onRevert={() => revert(key)} />
     return activity.inferred?.includes(field) ? <InferredTag onConfirm={onConfirmBrief && (() => onConfirmBrief(field))} onReject={onRejectBrief && ((wanted) => onRejectBrief(field, wanted))} /> : null
   }
-  const minutes = estimateMinutes(activity)
   const quality = useQuality()
   const { report } = quality
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
@@ -288,18 +309,8 @@ export function ActivitySummary({ only, activity, onGoalChange, onAudienceChange
         </Field>
       )}
       {translatingTo && <AIMiniAvatar status="thinking" label={`Translating to ${LANGUAGES.find((l) => l.value === translatingTo)?.label ?? translatingTo}...`} />}
-      {!only && <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
-          <StatCard variant="default" label="Questions" value={activity.questions.length} />
-          {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
-          <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Expected completion time" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
-        </div>
-        {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard variant="default" label="Open-ends" value={activity.questions.filter((q) => q.kind === 'open-end').length} />
-          <StatCard variant="default" label="Closed-ends" value={activity.questions.filter((q) => q.kind !== 'open-end').length} />
-        </div>
+      {!only && <div className="flex flex-col gap-3 empty:hidden">
+        {!noStats && <StudyStats activity={activity} />}
         {/* What the checks say about the activity as a whole (its completion time, too many open-ended questions, the question limit, a research type its method cannot do), under the numbers they are about. */}
         {/* With Optimize off they are steps of the chat review instead (Tamy, 2026-12-01: "this should be a note in the review"). */}
         {FEATURES.qualityCheck && listedActivity.length > 0 && (
