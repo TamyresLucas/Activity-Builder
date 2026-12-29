@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- Adopted @discuss-ds/ui 0.63.5 to 0.65.1: question cards fit narrow columns with the design system's own wrapping and stacking (a question's image also goes on top on desktop when its card is under 400px wide), side panel titles line up with the X, and the small avatars and copyable IDs are the design system's.
 - In the project page's menu on phones and tablets, the organization's name and logo are smaller, and the name lighter, like the study's name in the builder's menu.
 - In the project page's menu on phones and tablets, the logo and Discuss line up with the X.
 - In the phone menu, the study's name is smaller and lighter, and lined up with the X.

@@ -32,7 +32,7 @@ export function PhoneMenu({ studyName, stage, onStageChange, onBack }: Props) {
       <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
         <SheetHeader className="flex-row items-start gap-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-3">
           {/* Smaller and lighter than a sheet's title, and centred on the X, which is in the same row for that (Tamy, 2026-12-29). It wraps: the top bar cuts a long name. */}
-          <SheetTitle className="min-h-8 min-w-0 flex-1 content-center text-ui-label font-medium text-secondary-muted-foreground break-words">{studyName}</SheetTitle>
+          <SheetTitle className="min-w-0 flex-1 text-ui-label font-medium text-secondary-muted-foreground break-words">{studyName}</SheetTitle>
           <SheetClose asChild>
             <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close menu">
               <X size={16} aria-hidden />

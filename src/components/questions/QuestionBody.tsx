@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button, FileUploadItem, FileUploadZone, InlineEdit, OpenEndAnswer, QuestionOption, QuestionOptionEditor, RadioGroup, RatingScale, DiffText } from '@discuss-ds/ui'
 import { Check, FileText, Image, Link, VideoCamera } from '@phosphor-icons/react'
 import { METHODS } from '../../methods'
+import { useNarrowCard } from '../../narrow'
 import { markProps, useProofread } from '../../proofread'
 import { listRows, type ListRow } from '../../wordDiff'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, taskInstructions, type Question, type QuestionKind, type ResearchMethod } from '../../types'
@@ -26,6 +27,7 @@ interface Props {
 /** Renders the respondent-facing answer area for each question kind. */
 export function QuestionBody({ question, method, onChange, preview, locked, proposedOptions }: Props) {
   const proofread = useProofread()
+  const narrow = useNarrowCard()
   const { kind, options } = question
   // Typos, repeated punctuation, placeholders and sentence case are underlined in each answer option while it is not being edited.
   const markFor = (i: number) => markProps(proofread, `o:${question.id}:${i}`, options[i], (next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) }), !locked)
@@ -95,8 +97,10 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
       return (
         <div className="flex flex-col gap-2">
           {options.map((text, i) => (
-            <div key={i} data-option-text="" style={optionText(text)}>
             <QuestionOptionEditor
+              key={i}
+              // In a narrow card the text wraps until it is edited (Tamy, 2026-12-29).
+              wrap={narrow}
               kind={OPTION_KIND[kind]}
               rank={i + 1}
               label={text}
@@ -107,7 +111,6 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
               maxLength={MAX_OPTION_LENGTH}
               onLabelChange={(next) => onChange({ options: options.map((o, j) => (j === i ? next : o)) })}
             />
-            </div>
           ))}
         </div>
       )
@@ -134,9 +137,6 @@ export function QuestionBody({ question, method, onChange, preview, locked, prop
   )
 }
 
-/** The option's text for index.css to wrap in a narrow card, where the design system's one-line field cuts it off (Tamy, 2026-12-29). Until the field wraps by itself. */
-const optionText = (text: string) => ({ '--option-text': JSON.stringify(text) }) as CSSProperties
-
 const OPTION_KIND = { 'select-one': 'radio', 'select-multiple': 'checkbox' } as const
 
 interface OptionRowProps {
@@ -156,16 +156,17 @@ interface OptionRowProps {
 
 /** One answer option of a choice question, reorderable by its grip with the mouse or the keyboard. */
 function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled, marks, onMarkApply, onMarkDismiss }: OptionRowProps) {
+  const narrow = useNarrowCard()
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
       ref={setNodeRef}
-      data-option-text=""
-      style={{ transform: CSS.Transform.toString(transform), transition, ...optionText(label) }}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       // Same ghost as a dragged question card: the original slot becomes the placeholder while a copy follows the pointer.
       className={isDragging ? 'opacity-40' : undefined}
     >
       <QuestionOptionEditor
+        wrap={narrow}
         kind={OPTION_KIND[kind]}
         rank={position}
         label={label}
@@ -223,6 +224,7 @@ const newOptionId = () => `option-${nextOptionId++}`
  * Each row keeps its own id as options move, so the copy that follows the pointer lands on the option's new place when it is dropped.
  */
 function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind: keyof typeof OPTION_KIND; options: string[]; onChange: (options: string[]) => void; markFor: (index: number) => ReturnType<typeof markProps>; proposed?: ListRow[] }) {
+  const narrow = useNarrowCard()
   // A review step's proposed options, by current option: changed (its diff shows in its own card), removed, and the new ones that follow it (index -1: before the first).
   const changeTo = new Map<number, string>()
   const removed = new Set<number>()
@@ -239,7 +241,7 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
   const addedRows = (after: number) =>
     (addedAfter.get(after) ?? []).map((text, k) => (
       <div key={`added-${after}-${k}`} data-option-added="">
-        <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={after + 2 + k} label={text} locked placeholder="" placeholderTone="regular" onLabelChange={() => undefined} />
+        <QuestionOptionEditor wrap={narrow} kind={OPTION_KIND[kind]} rank={after + 2 + k} label={text} locked placeholder="" placeholderTone="regular" onLabelChange={() => undefined} />
       </div>
     ))
   const [dragging, setDragging] = useState<string | null>(null)
@@ -317,7 +319,7 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
       <DragOverlay>
         {draggedIndex >= 0 ? (
           <div className="pointer-events-none cursor-grabbing">
-            <QuestionOptionEditor kind={OPTION_KIND[kind]} rank={draggedIndex + 1} label={options[draggedIndex]} lifted />
+            <QuestionOptionEditor wrap={narrow} kind={OPTION_KIND[kind]} rank={draggedIndex + 1} label={options[draggedIndex]} lifted />
           </div>
         ) : null}
       </DragOverlay>

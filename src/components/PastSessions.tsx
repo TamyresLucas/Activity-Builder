@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -41,7 +41,7 @@ import {
   TooltipTrigger,
   type DataTableColumnDef,
 } from '@discuss-ds/ui'
-import { CaretDown, Check, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
+import { CaretDown, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 import { SessionTable, type SessionFilter } from './SessionTable'
 
@@ -494,10 +494,10 @@ const More = ({ names, count, onClick }: { names: string[]; count: number; onCli
   </Tooltip>
 )
 
-/** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. The classes stand in for the design system's `size="sm"` until that release is adopted. */
+/** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. */
 const Person = ({ name, src }: { name: string; src?: string }) => (
   <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface p-0.5 pr-2.5">
-    <Avatar className="size-6 rounded-full text-ui-caption" src={src} name={name} aria-hidden="true" />
+    <Avatar size="sm" className="rounded-full" src={src} name={name} aria-hidden="true" />
     {name}
   </span>
 )
@@ -664,40 +664,13 @@ const PeopleList = ({ people, guests = 0 }: { people: string[]; guests?: number 
 
 const guestCount = (guests: number) => `${guests} guest${guests === 1 ? '' : 's'}`
 
-/**
- * The ID in a badge with a ghost button that copies it (Tamy, 2026-12-24); once copied, the badge is green with a check for two seconds. Stands in for the design system's Badge `copyValue` until that release
- * is adopted.
- */
-function CopyId({ id, label }: { id: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(id)
-    } catch {
-      return
-    }
-    setCopied(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), 2000)
-  }
-  return (
-    <Badge type="secondary" className={`relative gap-1 pr-0.5 ${copied ? 'bg-success-soft bg-none text-success-soft-foreground' : ''}`}>
-      {id}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className={`size-5 rounded-xs text-ui-caption ${copied ? 'text-success-soft-foreground hover:bg-transparent hover:text-success-soft-foreground' : ''}`}
-        aria-label={label}
-        onClick={() => void copy()}
-      >
-        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      </Button>
-      <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>
-    </Badge>
-  )
-}
+/** Once copied, the badge is green for as long as its check shows (Tamy, 2026-12-24): the design system's Badge shows only the check, and fills its status text while it does. */
+const COPIED = 'has-[[role=status]:not(:empty)]:bg-success-soft has-[[role=status]:not(:empty)]:bg-none has-[[role=status]:not(:empty)]:text-success-soft-foreground [&:has([role=status]:not(:empty))_button]:bg-transparent [&:has([role=status]:not(:empty))_button]:text-success-soft-foreground'
+
+/** The ID in a badge with a button that copies it (Tamy, 2026-12-24). */
+const CopyId = ({ id, label }: { id: string; label: string }) => (
+  <Badge type="secondary" copyValue={id} copyLabel={label} className={COPIED}>{id}</Badge>
+)
 
 /** `labelHidden`: only screen readers get the label, when what is under it already says it. */
 const Detail = ({ label, labelHidden, children }: { label: string; labelHidden?: boolean; children: ReactNode }) => (

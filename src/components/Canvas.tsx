@@ -1,3 +1,4 @@
+import { NarrowContext } from '../narrow'
 import { Fragment, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import {
   DndContext,
@@ -142,6 +143,7 @@ export function Canvas({ activity, selectedId, focusedId, proposal, only, onSele
   // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
+    <NarrowContext value={narrow}>
     <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
       <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
@@ -293,5 +295,6 @@ export function Canvas({ activity, selectedId, focusedId, proposal, only, onSele
         proofread={!locked}
       />}
     </main>
+    </NarrowContext>
   )
 }
