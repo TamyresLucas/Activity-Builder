@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
-import { ArrowLeft, CaretRight, ClipboardText, FolderOpen, List, PencilSimpleLine, Plus, RocketLaunch } from '@phosphor-icons/react'
+import { ArrowLeft, CaretRight, ClipboardText, List, PencilSimpleLine, Plus, RocketLaunch } from '@phosphor-icons/react'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS } from '../types'
 import type { Stage } from './TopBar'
@@ -124,7 +124,7 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
             )}
             {stage && <Band />}
             <ul className={`${LIST} border-b border-border`}>
-              <SidebarNavItem className={ROW} icon={<FolderOpen />} label={<RowLabel name="Return to projects" arrow />} onClick={pick(() => onBack?.())} />
+              <SidebarNavItem className={ROW} icon={<ArrowLeft />} label="Return to projects" onClick={pick(() => onBack?.())} />
             </ul>
           </SheetBody>
         )}

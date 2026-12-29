@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu, Return to projects has a left arrow in place of the folder and no arrow at its right.
 - The phone menu's rows and the lines between them run from one edge of the panel to the other.
 - On phones the Ask AI box has no outer frame, which leaves more room for the questions; an attached file shows inside the box.
 - The phone menu is laid out as a mobile menu: the study and its project first, then a Builder section and Return to projects, each a full-width row with an icon and an arrow.
