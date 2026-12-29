@@ -407,7 +407,7 @@ export function ActivitySettings(props: Props) {
 }
 
 /** The AI moderator settings (the AI Moderator tab of the left panel): the voice. */
-export function AiModeratorSettings({ only, ...props }: Props & { /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */ only?: string | null }) {
+export function AiModeratorSettings({ only, section, ...props }: Props & { /** A section of Settings instead of a tab (phones; Tamy, 2026-12-29): it has its own heading, and Voice is a label under it. */ section?: boolean; /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */ only?: string | null }) {
   const { options, set } = useOptionEditing(props)
   const config = METHODS[props.activity.method].options
   const [playingId, setPlayingId] = useState<string | null>(null)
@@ -424,10 +424,11 @@ export function AiModeratorSettings({ only, ...props }: Props & { /** Only this 
   }
   const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
   return (
-    <div className="flex flex-col gap-8" aria-label="AI moderator settings" role="group">
+    <div className={`flex flex-col ${section ? 'gap-4' : 'gap-8'}`} aria-label="AI moderator settings" role="group">
+        {section && heading('AI Moderator')}
         {config.interviewer && !only && (
           <section className="flex flex-col gap-3">
-            {heading('Voice')}
+            {section ? <p className="text-sm font-medium text-surface-foreground">Voice</p> : heading('Voice')}
             <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>
               {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
               <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">

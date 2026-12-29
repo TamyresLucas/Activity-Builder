@@ -37,22 +37,22 @@ interface Props {
   onClose?: () => void
   /** A phone's review step about one of the study's texts: only its card shows (Tamy, 2026-12-29). */
   only?: BriefStepField | null
-  /** On a phone the Summary's cards are above the Welcome card and its numbers in the menu, so there is no Summary tab (Tamy, 2026-12-29). */
-  noSummary?: boolean
+  /** On a phone the Summary's cards are above the Welcome card and its numbers in the menu, and AI Moderator is a section of Settings, so there are no tabs: the panel is Settings (Tamy, 2026-12-29). */
+  phone?: boolean
 }
 
 /**
  * The activity panel (on the right): the study type's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tabRequest, onClose, only, noSummary, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ tabRequest, onClose, only, phone, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const [tab, setTab] = useState<Tab>('summary')
   useEffect(() => {
     if (tabRequest) setTab(tabRequest.tab)
   }, [tabRequest])
   const hasModerator = METHODS[activity.method].options.interviewer
   // Falls back to the summary when the activity switches to a method without an AI moderator.
-  const shown: Tab = only === 'background' ? 'moderator' : only ? 'summary' : (tab === 'moderator' && !hasModerator) || (tab === 'summary' && noSummary) ? (noSummary ? 'settings' : 'summary') : tab
+  const shown: Tab = only === 'background' ? 'moderator' : only ? 'summary' : phone ? 'settings' : tab === 'moderator' && !hasModerator ? 'summary' : tab
 
   return (
     <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px))] ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
@@ -60,7 +60,7 @@ export function ActivityPanel({ tabRequest, onClose, only, noSummary, activity, 
 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-section text-surface-foreground">
             {/* Sentence case, as in the design: "AI interview". */}
-            {RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
+            {phone ? 'Settings' : RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
         </h2>
           {onClose && (
             <Button variant="ghost" size="icon" aria-label="Close side panel" onClick={onClose}>
@@ -68,13 +68,13 @@ export function ActivityPanel({ tabRequest, onClose, only, noSummary, activity, 
             </Button>
           )}
         </div>
-        <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
+        {!phone && <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
           <TabNavigation aria-label="Study sections">
-            {!noSummary && <TabItem value="summary">Summary</TabItem>}
+            <TabItem value="summary">Summary</TabItem>
             <TabItem value="settings">Settings</TabItem>
             {hasModerator && <TabItem value="moderator">AI Moderator</TabItem>}
           </TabNavigation>
-        </Tabs>
+        </Tabs>}
       </div>}
       {shown === 'summary' && (
         <ActivitySummary
@@ -94,7 +94,7 @@ export function ActivityPanel({ tabRequest, onClose, only, noSummary, activity, 
       {shown === 'settings' && (
         <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} onRejectResearchType={onRejectResearchType} />
       )}
-      {shown === 'moderator' && <AiModeratorSettings only={only} activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
+      {(shown === 'moderator' || (phone && shown === 'settings' && hasModerator)) && <AiModeratorSettings section={shown === 'settings'} only={only} activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
     </aside>
   )
 }

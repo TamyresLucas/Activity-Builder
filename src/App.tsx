@@ -2153,7 +2153,7 @@ export default function App() {
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 {...briefProps}
-                noSummary={layout.fullWidth}
+                phone={layout.fullWidth}
                 onResearchTypeChange={changeResearchType}
                 onConfirmResearchType={confirmResearchType}
                 onRejectResearchType={rejectResearchType}
