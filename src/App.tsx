@@ -77,6 +77,7 @@ import type { Finding } from './quality/types'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
+import { PhoneNav, type PhoneView } from './components/PhoneNav'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivityPanel } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
@@ -622,7 +623,7 @@ export default function App() {
     if (!layout.drawer) setDrawerOpen(false)
     if (!layout.fullWidth) setLeftDrawer(false)
   }, [layout.drawer, layout.fullWidth])
-  // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button and the top bar's toggle do.
+  // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button does.
   const rightOpen = layout.fullWidth ? drawerOpen : hasSettings || (layout.drawer ? drawerOpen : activityOpen)
   const showStudyTabs = () => {
     if (!layout.drawer) return setActivityOpen(true)
@@ -665,7 +666,7 @@ export default function App() {
       const drawer = drawerShown === 'left' ? leftDrawerRef.current : drawerRef.current
       if (!drawer || drawer.contains(active)) return
       if (!inDrawer) beforeDrawer.current = active
-      if (active?.closest('header, [inert], nav[aria-label="Left panel"]')) drawer.focus({ preventScroll: true })
+      if (active?.closest('header, [inert], nav[aria-label="Left panel"], nav[aria-label="Study views"]')) drawer.focus({ preventScroll: true })
     } else if (beforeDrawer.current) {
       if (!active || active === document.body || inDrawer) beforeDrawer.current.focus({ preventScroll: true })
       beforeDrawer.current = null
@@ -739,8 +740,19 @@ export default function App() {
   /** A question's settings are in the drawer: the left panel steps aside, so the question stays in view beside them. Never during a review, which is answered in that panel's chat. */
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
   const leftShown = layout.fullWidth ? leftDrawer : sideOpen && !leftAside
-  /** The right drawer fills the window: what is behind it can't be reached (behind the left one, the rail still can). */
+  /** The right drawer fills the window: what is behind it can't be reached (the bar at the bottom still can). */
   const behindDrawer = layout.fullWidth && rightOpen
+  /** On a phone, the view the bar at the bottom shows as selected: a question's settings belong to Design, where they are opened. */
+  const phoneView: PhoneView = stage === 'launch' ? 'launch' : leftDrawer ? (chatInColumn ? 'chat' : 'outline') : drawerOpen && !hasSettings ? 'details' : 'design'
+  const showPhoneView = (view: PhoneView) => {
+    changeStage(view === 'launch' ? 'launch' : 'design')
+    setLeftDrawer(view === 'outline' || view === 'chat')
+    setDrawerOpen(view === 'details')
+    if (view === 'outline') setLeftView('outline')
+    if (view === 'chat') openChat()
+    // The study's details, not the selected question's settings.
+    if (view === 'details') select(null)
+  }
   /** The question the open review step is about: highlighted on the canvas like a selected card, with its settings left closed (Tamy, 2026-11-16). */
   const [reviewFocus, setReviewFocus] = useState<string | null>(null)
 
@@ -1768,7 +1780,6 @@ export default function App() {
           layout={chatLayout}
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
-          drawer={layout.fullWidth}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
           onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
           onSend={(typed, file, step) => {
@@ -1847,7 +1858,7 @@ export default function App() {
         <ProofreadContext.Provider value={proofread}>
         <ReviewProposalContext.Provider value={reviewProposal}>
         <TranslationSyncContext.Provider value={translationSync}>
-        <div className="relative flex h-screen max-lg:h-dvh flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': layout.fullWidth ? 'calc(100vw - 4rem)' : `${chatWidth}px`, '--left-panel-width': layout.fullWidth ? 'calc(100vw - 4rem)' : PANEL_WIDTH, '--right-panel-width': layout.fullWidth ? '100vw' : PANEL_WIDTH } as React.CSSProperties}>
+        <div className="relative flex h-screen max-lg:h-dvh flex-col overflow-clip bg-background text-foreground" style={{ '--ask-ai-width': layout.fullWidth ? '100vw' : `${chatWidth}px`, '--left-panel-width': layout.fullWidth ? '100vw' : PANEL_WIDTH, '--right-panel-width': layout.fullWidth ? '100vw' : PANEL_WIDTH } as React.CSSProperties}>
           {overview ? (
             <ProjectOverview activities={activities} project={project} onNewInterview={() => openActivity(NEW_ACTIVITY)} onEdit={openActivity} onRename={renameActivity} onComplete={completeActivity} onSetDraft={draftActivity} onPublish={requestPublish} onPreview={(id) => { const a = activityById(id); if (a) openRespondentPreview(a) }} onCopyLink={(id) => { const a = activityById(id); return a ? copyRespondentLink(a) : Promise.reject(new Error('No study')) }} onDuplicate={duplicateActivity} onDelete={(id) => {
               removeDraftChat(id)
@@ -1921,7 +1932,7 @@ export default function App() {
           ) : (
           <div className="relative flex min-h-0 flex-1">
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden. */}
-            <NavRail aria-label="Left panel" className="bg-surface" inert={behindDrawer}>
+            {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
               <NavRailItem icon={<List />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
                 icon={<Sparkle />}
@@ -1930,9 +1941,9 @@ export default function App() {
                 selected={chatLayout === 'sidebar' && leftShown && leftView === 'chat'}
                 onClick={openChat}
               />
-            </NavRail>
+            </NavRail>}
             <div ref={leftPanelRef} className="flex shrink-0" inert={behindDrawer}>
-            <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing}>
+            <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing || layout.fullWidth}>
               {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
@@ -1942,7 +1953,6 @@ export default function App() {
                 onSelect={(id) => !reviewOpen && scrollTo(id)}
                 onMove={(id, toIndex) => dispatch({ type: 'MOVE_QUESTION', id, toIndex })}
                 onAddQuestion={addQuestion}
-                onClose={layout.fullWidth ? () => setLeftDrawer(false) : undefined}
                 onApplySuggestions={(ids) => dispatch({ type: 'APPLY_SUGGESTIONS', ...(ids ? { ids } : {}) })}
                 onDismissSuggestion={(id) => dispatch({ type: 'DISMISS_SUGGESTIONS', ids: [id] })}
                 onFixText={fixText}
@@ -2000,13 +2010,13 @@ export default function App() {
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
-            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} drawer={layout.drawer}>
+            <SlidePanel ref={drawerRef} open={rightOpen} side="right" width={RIGHT_PANEL_WIDTH} resizing={layout.fullWidth} drawer={layout.drawer}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
             {!hasSettings && (
               <ActivityPanel
                 tabRequest={tabRequest}
-                onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
+                onClose={layout.drawer && !layout.fullWidth ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 onGoalChange={(goal) => dispatch({ type: 'UPDATE_META', updates: { goal } })}
                 onAudienceChange={(audienceDescription) => dispatch({ type: 'UPDATE_META', updates: { audienceDescription, audienceSelection: undefined } })}
@@ -2064,6 +2074,7 @@ export default function App() {
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
           </div>
           )}
+          {!creating && layout.fullWidth && <PhoneNav view={phoneView} onChange={showPhoneView} />}
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
@@ -2089,7 +2100,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className="fixed bottom-4 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
+          <div role="status" aria-live="polite" className="fixed bottom-4 max-md:bottom-20 left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg">
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2178,7 +2189,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport />
+        <ToastViewport className="max-md:bottom-16" />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

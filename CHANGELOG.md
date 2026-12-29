@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones the builder has a navigation bar at the bottom (Design, Outline, Ask AI, Details, Launch), a one-row top bar with a back arrow, and Switch study opens from the bottom; tablets and desktop are unchanged.
 - Question cards fit phones and narrow windows: buttons, long answers and stimulus images are no longer cut off, and on phones each question has a Settings button.
 - In narrow windows the builder's side panels open as drawers over the study instead of squeezing it: the right one first, then both, one at a time, on phones; wide windows stay as they were.
 

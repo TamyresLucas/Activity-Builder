@@ -5,7 +5,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Badge, Button, QuestionNavItem, SearchBar, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
-import { ChatCircleDots, CheckCircle, Clipboard, Plus, Sparkle, X } from '@phosphor-icons/react'
+import { ChatCircleDots, CheckCircle, Clipboard, Plus, Sparkle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { applyEdits, canApply, noteTypeOf, NOTE_TYPES, notesFor, targetLabel, typoNotes, type ChatRecommendation, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { proofreadItems, useProofread } from '../proofread'
@@ -20,8 +20,6 @@ interface Props {
   onSelect: (id: string) => void
   onMove: (id: string, toIndex: number) => void
   onAddQuestion: () => void
-  /** The panel is a drawer over the study (small windows): it has a close button. */
-  onClose?: () => void
   /** A translation is being edited: rows can't be reordered and questions can't be added. */
   locked?: boolean
   /** The suggested improvements waiting in the study: apply the ones named (all when none are), or drop one. */
@@ -52,7 +50,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, onClose, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview, noteRequest }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview, noteRequest }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
@@ -212,11 +210,6 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
                 <CheckCircle size={16} aria-hidden /> {applyingAll ? 'Applying…' : 'Apply all'}
               </Button>
             )}
-        {onClose && (
-          <Button variant="ghost" size="icon" aria-label="Close outline" onClick={onClose}>
-            <X size={18} aria-hidden />
-          </Button>
-        )}
       </div>
       {tab === 'outline' && FEATURES.outlineSearch && <SearchBar placeholder="Search..." value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} />}
       </div>
