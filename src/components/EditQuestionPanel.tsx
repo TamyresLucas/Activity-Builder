@@ -121,7 +121,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-8 overflow-y-auto p-5">
+      <div className="flex flex-1 flex-col gap-8 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-5 pb-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai-room,0px))]">
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">General</h3>
           {/* The type is shown and changed only from its tag on the question card (2026-11-13: people looked for it in two places; 2026-11-16: the line here went too). */}

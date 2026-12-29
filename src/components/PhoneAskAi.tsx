@@ -25,6 +25,7 @@ interface Props {
  * Ask AI on a phone (Tamy, 2026-12-29): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen ("this one", not the chat's large box).
  * The design system's SelectionComment is that box only as a popover, whose outer frame is left out here to save space (Tamy, same day), so this is its look, the AskAiInput pill, made of the system's Textarea and Buttons: AskAiInput has one line and no place for the icons and the tag. It shares the chat's draft and selected card.
  * It is written in where it is: only Send opens the chat, where the reply shows, and the history button, to read (Tamy, same day; a tap used to open it).
+ * It floats over the study, which scrolls under it, with a shadow rising from the bottom of the screen between the two (Tamy, same day; it used to cut the study off).
  * With a card selected or a file attached, or once the text outgrows its line, the text goes above and the icons, the tag and Send in a row below it (Tamy, same day).
  */
 export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, file, onFileChange, busy, onOpen }: Props) {
@@ -39,16 +40,21 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
     if (!el || stacked) return
     if (draft && el.scrollHeight > el.clientHeight + 1) setLongAt(draft.length)
   }, [draft, stacked])
-  // Notices and toasts sit above the box, however tall it is (`--phone-ask-ai`, read in App.tsx).
+  // Notices and toasts sit above the box, however tall it is (`--phone-ask-ai`, read in App.tsx); what scrolls under it ends with room for it (`--phone-ask-ai-room`).
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
     const root = document.documentElement
-    const observer = new ResizeObserver(() => root.style.setProperty('--phone-ask-ai', `${el.offsetHeight}px`))
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--phone-ask-ai', `${el.offsetHeight}px`)
+      // Its height and the space below it, plus 8px, so the last card doesn't touch it. Not its place on the screen, which moves while the page eases in.
+      root.style.setProperty('--phone-ask-ai-room', `${el.offsetHeight + parseFloat(getComputedStyle(el.parentElement!).paddingBottom) + 8}px`)
+    })
     observer.observe(el)
     return () => {
       observer.disconnect()
       root.style.removeProperty('--phone-ask-ai')
+      root.style.removeProperty('--phone-ask-ai-room')
     }
   }, [])
   const filled = draft.trim() !== ''
@@ -64,7 +70,7 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
     </span>
   )
   return (
-    <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="shrink-0 bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none">
+    <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="phone-ask-ai pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none">
       <input
         ref={picker}
         type="file"
@@ -80,7 +86,7 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
           The same text area in both, so the on-screen keyboard stays open when the box changes. */}
       <form
         ref={box}
-        className={`grid items-center border border-border bg-surface p-1.5 shadow-md focus-within:border-input-accent ${stacked ? 'grid-cols-[minmax(0,1fr)_auto] rounded-2xl' : 'grid-cols-[auto_minmax(0,1fr)_auto] rounded-full'}`}
+        className={`pointer-events-auto grid items-center border border-border bg-surface p-1.5 shadow-md focus-within:border-input-accent ${stacked ? 'grid-cols-[minmax(0,1fr)_auto] rounded-2xl' : 'grid-cols-[auto_minmax(0,1fr)_auto] rounded-full'}`}
         onSubmit={(e) => {
           e.preventDefault()
           send()

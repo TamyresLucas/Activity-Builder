@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones the questions and settings scroll under the Ask AI box, with a shadow at the bottom of the screen, instead of being cut off above it.
 - **Deployed** deploy-2026-12-29: 348a8ef to https://activity-builder-blush.vercel.app, 32 commits since the last deploy tag.
 - Opening a study from its project shows loading placeholders where the panels and cards will be, and double-clicking the chat's edge resets its width, or widens it fully when it is already at the default. The design handoff answers QUAL-2894's questions and says how the builder adapts to smaller windows.
 - Adopted @discuss-ds/ui 0.63.5 to 0.65.1: question cards fit narrow columns with the design system's own wrapping and stacking (a question's image also goes on top on desktop when its card is under 400px wide), side panel titles line up with the X, and the small avatars and copyable IDs are the design system's.

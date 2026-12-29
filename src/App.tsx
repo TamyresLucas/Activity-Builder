@@ -2092,8 +2092,8 @@ export default function App() {
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
-            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto outline-none" onClick={() => select(null)}>
-              <div className="px-8 pt-16 has-[main[data-narrow]]:px-4 max-md:pt-8">
+            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-y-auto outline-none" onClick={() => select(null)}>
+              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8">
                 <Canvas
                   activity={view}
                   locked={locked}
