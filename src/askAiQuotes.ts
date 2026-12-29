@@ -28,6 +28,14 @@ export function quoteLabel(activity: Activity, id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** The name alone of an item picked with Ask AI, from its quote label: "Question 2", "Research goal", "Question 3 guidance" (the tag in a phone's Ask AI box; Tamy, 2026-12-29). */
+export function quoteName(label: string): string {
+  const guidance = /^the guidance .* of question (\d+)$/i.exec(label)
+  if (guidance) return `Question ${guidance[1]} guidance`
+  const name = label.replace(/ \(“[\s\S]*$/, '').replace(/^the /i, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 /**
  * The message the chat gets for the quotes attached with Ask AI and what was typed: each item it is about, with its comment, then the typed text. One item without a comment reads as the
  * old prefix did ("Question 2 (“…”): make it shorter"), which the chat's tools already read.
