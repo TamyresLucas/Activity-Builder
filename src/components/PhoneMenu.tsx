@@ -36,16 +36,15 @@ export function PhoneMenu({ studyName, stage, onStageChange, onBack }: Props) {
         </SheetHeader>
         <SheetBody className="gap-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {stage && (
-            <nav aria-label="Builder" className="flex flex-col gap-1">
-              <p className="px-2 text-ui-caption text-secondary-muted-foreground">Builder</p>
+            <nav aria-label="Builder">
               <ul className="flex flex-col gap-0.5">
                 <SidebarNavItem icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label="Design" selected={stage === 'design'} onClick={pick(() => onStageChange('design'))} />
                 <SidebarNavItem icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label="Launch" selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
               </ul>
             </nav>
           )}
-          {/* Its arrow lines up with the rows' icons. */}
-          <Button variant="ghost" className="shrink-0 self-start px-2" onClick={pick(() => onBack?.())}>
+          {/* At the bottom of the menu (Tamy, 2026-12-29); its arrow lines up with the rows' icons. */}
+          <Button variant="ghost" className="mt-auto shrink-0 self-start px-2" onClick={pick(() => onBack?.())}>
             <ArrowLeft size={16} aria-hidden /> Return to projects
           </Button>
         </SheetBody>

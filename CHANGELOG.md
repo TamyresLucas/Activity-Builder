@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu, Return to projects is at the bottom and the Builder caption is gone.
 - The phone menu looks like the project page's menu: plain rows for Design and Launch, Return to projects as a ghost button, and only the study's name at the top.
 - On phones there is no study switcher: the menu's title is the open study's name, with its project under it, and other studies are opened from the project's page.
 - In the phone menu, Return to projects has a left arrow in place of the folder and no arrow at its right.
