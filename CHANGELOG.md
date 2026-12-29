@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu the open study has a right arrow that shows all the studies; picking one closes the menu and opens that study in Design.
 - On phones the study's name in the top bar is plain text with more room: studies are switched only in the menu.
 - On phones a menu button replaces the project's folder and the Design and Launch bar: it opens the study (tap it to pick another), Design and Launch, and Return to projects.
 - On phones, with a card selected or a longer text, the Ask AI box puts the text above at full width and the buttons, the card's tag and Send in a row below it.
