@@ -75,6 +75,7 @@ import { groupByComponent } from './components/FeedbackList'
 import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
+import { BuilderLoading, LOADING_MS } from './components/BuilderLoading'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, PANEL_WIDTH, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -95,7 +96,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { SIDE_PANEL, panelLayout, useWindowWidth, widestChat } from './narrowPanels'
+import { SIDE_PANEL, doubleClickWidth, panelLayout, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -406,6 +407,13 @@ export default function App() {
   const [creating, setCreating] = useState(true)
   // The project's Overview page comes first (Tamy, 2026-11-26): New AI Interview leads to the New study screen, Edit opens an interview, the top bar's "Back to project" returns here.
   const [overview, setOverview] = useState(true)
+  /** A study is opening from its project's page: placeholders show in place of the builder's panels (Tamy, 2026-12-29). */
+  const [loadingStudy, setLoadingStudy] = useState(false)
+  useEffect(() => {
+    if (!loadingStudy) return
+    const timer = setTimeout(() => setLoadingStudy(false), LOADING_MS)
+    return () => clearTimeout(timer)
+  }, [loadingStudy])
   /** Opens an activity in the builder, or the New study screen for `NEW_ACTIVITY`. */
   const openActivity = (id: string) => {
     // The chat of a study still in it is kept, so its Draft row opens it again; one left while it builds is not (the build replaces the row).
@@ -415,6 +423,7 @@ export default function App() {
     if (building) leaveBuild()
     const resumed = id === NEW_ACTIVITY ? undefined : draftChat(id)
     setOverview(false)
+    setLoadingStudy(overview && id !== NEW_ACTIVITY && !resumed)
     setSelectedId(null)
     setDrawerOpen(false)
     setLeftDrawer(false)
@@ -600,7 +609,12 @@ export default function App() {
     e.preventDefault()
     setResizing(true)
     const left = leftPanelRef.current?.getBoundingClientRect().left ?? 0
-    const move = (ev: PointerEvent) => resizeAskAi(ev.clientX - left)
+    // A click's small slip is not a drag, so a double-click finds the width it started from.
+    let dragging = false
+    const move = (ev: PointerEvent) => {
+      dragging ||= Math.abs(ev.clientX - e.clientX) > 3
+      if (dragging) resizeAskAi(ev.clientX - left)
+    }
     const up = () => {
       setResizing(false)
       window.removeEventListener('pointermove', move)
@@ -2016,7 +2030,7 @@ export default function App() {
           ) : stage === 'launch' ? (
             <LaunchPanel activity={activity} />
           ) : (
-          <div className="relative flex min-h-0 flex-1">
+          <div className="relative flex min-h-0 flex-1" aria-busy={loadingStudy || undefined}>
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden.
                 The selected one's icon is filled (Tamy, 2026-12-29). */}
             {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
@@ -2029,6 +2043,9 @@ export default function App() {
                 onClick={openChat}
               />
             </NavRail>}
+            {loadingStudy ? (
+              <BuilderLoading left={leftShown && !layout.fullWidth ? (chatInColumn ? chatWidth : SIDE_PANEL) : 0} right={rightOpen && !layout.drawer ? SIDE_PANEL : 0} />
+            ) : (<>
             <div ref={leftPanelRef} className="flex shrink-0" inert={behindDrawer}>
             <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" width={chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} resizing={resizing || layout.fullWidth} half={phoneReview ? 'bottom' : undefined}>
               {chatInColumn ? renderChat() : (
@@ -2061,6 +2078,8 @@ export default function App() {
                 aria-valuenow={chatWidth}
                 tabIndex={0}
                 onPointerDown={startResize}
+                // For people who can't drag (Tamy, 2026-12-29; QUAL-2894): back to the default width first, then the widest.
+                onDoubleClick={() => resizeAskAi(doubleClickWidth(chatWidth, maxChat))}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowRight') resizeAskAi(Math.min(maxChat, chatWidth + 16))
                   if (e.key === 'ArrowLeft') resizeAskAi(chatWidth - 16)
@@ -2162,6 +2181,7 @@ export default function App() {
             </SlidePanel>
             {/* A floating or full-screen chat sits over the page (the top bar stays); the sidebar chat is in the column above. */}
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
+            </>)}
           </div>
           )}
           {phoneAskAiShown && (

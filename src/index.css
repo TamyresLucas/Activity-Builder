@@ -202,3 +202,16 @@
   color: transparent !important;
   text-decoration: none !important;
 }
+
+/* The builder's loading placeholders (BuilderLoading.tsx) breathe while a study opens; still with reduced motion. */
+@keyframes loading-pulse {
+  50% { opacity: 0.5; }
+}
+.builder-loading {
+  animation: loading-pulse 1.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .builder-loading {
+    animation: none;
+  }
+}

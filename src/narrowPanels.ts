@@ -26,6 +26,9 @@ export function panelLayout(windowWidth: number, leftWidth: number): PanelLayout
 /** The widest the chat can be in this window with the study still keeping MIN_STUDY, up to `max`. */
 export const widestChat = (windowWidth: number, max: number) => Math.max(SIDE_PANEL, Math.min(max, windowWidth - RAIL - MIN_STUDY))
 
+/** A double-click on the chat's edge: back to its default width when it is wider, else the widest this window allows. */
+export const doubleClickWidth = (width: number, widest: number) => (width > SIDE_PANEL ? SIDE_PANEL : widest)
+
 const subscribe = (onChange: () => void) => {
   window.addEventListener('resize', onChange)
   return () => window.removeEventListener('resize', onChange)

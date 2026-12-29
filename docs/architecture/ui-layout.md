@@ -68,3 +68,7 @@ When a screenshot or design from another product is given as a reference (or any
 5. **A recipe or snowflake** that stays in the app (product-specific, one use) says why in its doc comment, so `/ds-triage` can read it.
 
 A `PreToolUse` hook (`.claude/hooks/ds-primitives-first.mjs`, in `.claude/settings.json`) reminds Claude of this when it creates a new `.tsx` file under `src/` or writes a hand-styled `<button>`, `<input>`, `<select>` or `<textarea>`. It adds context only: it never blocks the edit.
+
+**Loading placeholders (Tamy, 2026-12-29; QUAL-2894; `BuilderLoading.tsx`):** opening a study from its project's page shows placeholders in the side panels' and the cards' places, at the same widths, until the study arrives; the top bar and the rail stay. The prototype has no server, so they show for 0.8s (`LOADING_MS`). Not for a new study, a draft chat that reopens, or switching studies inside the builder.
+
+**Double-click on the chat's edge (same day; `doubleClickWidth` in `src/narrowPanels.ts`):** wider than the default 419px, it goes back to it; at the default, to the widest the window allows. For people who can't drag.
