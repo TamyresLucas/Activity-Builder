@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Sheet, SheetBody, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
-import { ArrowLeft, List, PencilSimpleLine, RocketLaunch, X } from '@phosphor-icons/react'
+import { ArrowLeft, List, PencilSimpleLine, RocketLaunch, SlidersHorizontal, X } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
 
 interface Props {
@@ -10,16 +10,21 @@ interface Props {
   /** The study's numbers, under its name (Tamy, 2026-12-29: moved here from the Summary, which a phone doesn't have). */
   stats?: ReactNode
   onStageChange: (stage: Stage) => void
+  /** The study's settings, a row under Design (Tamy, 2026-12-29: moved here from the top bar): whether they show, and how to open them. */
+  settingsOpen?: boolean
+  onOpenSettings: () => void
   onBack?: () => void
 }
 
 /**
- * The builder's menu on a phone (Tamy, 2026-12-29), in place of the project's folder button and the bar of stages at the bottom: titled with the open study's name, the builder's stages, Design and
+ * The builder's menu on a phone (Tamy, 2026-12-29), in place of the project's folder button and the bar of stages at the bottom: titled with the open study's name, Design, Settings and
  * Launch, the selected one's icon filled, and Return to projects, a ghost button. A sheet from the left in the style of the project page's own menu on small screens (`NavigationSheet`).
  * No study switcher on a phone (Tamy, same day): another study is opened from its project's page.
  */
-export function PhoneMenu({ studyName, stage, stats, onStageChange, onBack }: Props) {
+export function PhoneMenu({ studyName, stage, stats, onStageChange, settingsOpen, onOpenSettings, onBack }: Props) {
   const [open, setOpen] = useState(false)
+  const settings = stage === 'design' && !!settingsOpen
+  const design = stage === 'design' && !settings
   const pick = (then: () => void) => () => {
     setOpen(false)
     then()
@@ -46,7 +51,8 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, onBack }: Pr
           {stage && (
             <nav aria-label="Builder">
               <ul className="flex flex-col gap-0.5">
-                <SidebarNavItem icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label="Design" selected={stage === 'design'} onClick={pick(() => onStageChange('design'))} />
+                <SidebarNavItem icon={<PencilSimpleLine weight={design ? 'fill' : 'regular'} />} label="Design" selected={design} onClick={pick(() => onStageChange('design'))} />
+                <SidebarNavItem icon={<SlidersHorizontal weight={settings ? 'fill' : 'regular'} />} label="Settings" selected={settings} onClick={pick(onOpenSettings)} />
                 <SidebarNavItem icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label="Launch" selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
               </ul>
             </nav>

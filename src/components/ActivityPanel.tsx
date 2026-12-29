@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, TabItem, TabNavigation, Tabs } from '@discuss-ds/ui'
 import { X } from '@phosphor-icons/react'
 import { ActivitySummary } from './ActivitySummary'
+import { PhoneSettings } from './PhoneSettings'
 import { ActivitySettings, AiModeratorSettings } from './ActivitySettingsPanel'
 import type { BriefStepField } from '../ai/useGeminiChat'
 import { METHODS } from '../methods'
@@ -37,7 +38,7 @@ interface Props {
   onClose?: () => void
   /** A phone's review step about one of the study's texts: only its card shows (Tamy, 2026-12-29). */
   only?: BriefStepField | null
-  /** On a phone the Summary's cards are above the Welcome card and its numbers in the menu, and AI Moderator is a section of Settings, so there are no tabs: the panel is Settings (Tamy, 2026-12-29). */
+  /** On a phone the Summary's cards are above the Welcome card and its numbers in the menu, so the panel is only Settings, in a phone's own layout (`PhoneSettings`; Tamy, 2026-12-29). */
   phone?: boolean
 }
 
@@ -55,12 +56,15 @@ export function ActivityPanel({ tabRequest, onClose, only, phone, activity, onGo
   const shown: Tab = only === 'background' ? 'moderator' : only ? 'summary' : phone ? 'settings' : tab === 'moderator' && !hasModerator ? 'summary' : tab
 
   return (
-    <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px))] ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
-      {!only && <div className="flex flex-col gap-4">
+    <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px))] ${only ? 'bg-background pt-8' : phone ? 'bg-background' : 'border-l border-border bg-surface'}`} aria-label="Study">
+      {phone && !only && (
+        <PhoneSettings key={activity.id} onClose={onClose} activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />
+      )}
+      {!phone && !only && <div className="flex flex-col gap-4">
 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-section text-surface-foreground">
             {/* Sentence case, as in the design: "AI interview". */}
-            {phone ? 'Settings' : RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
+            {RESEARCH_METHOD_LABELS[activity.method].replace(/ ([A-Z])/g, (_, c: string) => ` ${c.toLowerCase()}`)}
         </h2>
           {onClose && (
             <Button variant="ghost" size="icon" aria-label="Close side panel" onClick={onClose}>
@@ -68,13 +72,13 @@ export function ActivityPanel({ tabRequest, onClose, only, phone, activity, onGo
             </Button>
           )}
         </div>
-        {!phone && <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
+        <Tabs value={shown} onValueChange={(v) => setTab(v as Tab)}>
           <TabNavigation aria-label="Study sections">
             <TabItem value="summary">Summary</TabItem>
             <TabItem value="settings">Settings</TabItem>
             {hasModerator && <TabItem value="moderator">AI Moderator</TabItem>}
           </TabNavigation>
-        </Tabs>}
+        </Tabs>
       </div>}
       {shown === 'summary' && (
         <ActivitySummary
@@ -91,10 +95,10 @@ export function ActivityPanel({ tabRequest, onClose, only, phone, activity, onGo
           onViewLanguageChange={onViewLanguageChange}
         />
       )}
-      {shown === 'settings' && (
+      {!phone && shown === 'settings' && (
         <ActivitySettings activity={activity} onChange={onOptionsChange} onConfirmInferred={onConfirmInferred} onRejectInferred={onRejectInferred} onResearchTypeChange={onResearchTypeChange} onConfirmResearchType={onConfirmResearchType} onRejectResearchType={onRejectResearchType} />
       )}
-      {(shown === 'moderator' || (phone && shown === 'settings' && hasModerator)) && <AiModeratorSettings section={shown === 'settings'} only={only} activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
+      {shown === 'moderator' && <AiModeratorSettings only={only} activity={activity} onChange={onOptionsChange} onBackgroundChange={onBackgroundChange} onConfirmBackground={onConfirmBackground} onRejectBackground={onRejectBackground} />}
     </aside>
   )
 }

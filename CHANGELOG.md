@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- On phones Settings is in the menu, under Design, instead of a button in the top bar, and the settings are grouped in cards (Interview end, Consent and language, During the interview, Devices, AI Moderator), with the background context on its own screen.
 - In the phone menu the labels under the study's numbers are smaller.
 - In the phone menu the labels under the study's numbers are regular weight.
 - In the phone menu the study's numbers are in smaller text.

@@ -771,10 +771,11 @@ export default function App() {
   const phoneReview = leftShown && layout.fullWidth && reviewOpen
   /** Phones: the study's details (Summary, Settings, AI Moderator) are showing, opened by the top bar's settings button; not a question's settings, which its card opens. */
   const phoneDetails = layout.fullWidth && drawerOpen && !hasSettings && !leftShown
-  const togglePhoneDetails = () => {
+  const showPhoneSettings = () => {
+    setStage('design')
     setLeftDrawer(false)
-    setDrawerOpen(!phoneDetails)
-    if (!phoneDetails) select(null)
+    setDrawerOpen(true)
+    select(null)
   }
   /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
   const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
@@ -2002,8 +2003,8 @@ export default function App() {
             onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
-            detailsOpen={phoneDetails}
-            onToggleDetails={togglePhoneDetails}
+            settingsOpen={phoneDetails}
+            onOpenSettings={showPhoneSettings}
             onExport={() => exportActivity(activity)}
             onPreview={showPreview}
             onPublish={() => requestPublish(activity.id)}

@@ -36,10 +36,10 @@ import { InferredTag } from './InferredTag'
 import { fileCardLabel } from '../ai/attachedFile'
 
 /** The project's consent forms on the platform, where they are added (Tamy, 2026-12-01). */
-const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentforms'
+export const CONSENT_FORMS_URL = 'https://app.discuss.io/project/890117/view#consentforms'
 
 /** Languages offered by the Autotranslate setting. UI only for now (Tamy, 2026-12-04): picking one does not translate the study, and the summary has no language switch (`FEATURES.otherLanguages` stays off). */
-const UI_LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Japanese', 'Korean', 'Chinese (Simplified)']
+export const UI_LANGUAGES = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Japanese', 'Korean', 'Chinese (Simplified)']
 import { TextCard } from './ActivitySummary'
 import { METHODS } from '../methods'
 import { addCustomResearchType, rankResearchTypes, researchTypeChoices, researchTypeInfo, type ResearchTypeId } from '../researchTypes'
@@ -48,7 +48,7 @@ import { readIntakeFile } from '../lib'
 import { BACKGROUND_MAX_CHARS } from '../background'
 import type { Activity, ActivityOptions } from '../types'
 
-interface Props {
+export interface SettingsProps {
   activity: Activity
   /** The new options, and which of them are still Inferred (the ones the researcher just changed are no longer). */
   onChange: (options: ActivityOptions, inferredOptions: (keyof ActivityOptions)[] | undefined) => void
@@ -68,7 +68,7 @@ interface Props {
 }
 
 /** Changing an option makes it the researcher's own, so its Inferred tag goes. */
-function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInferred }: Pick<Props, 'activity' | 'onChange' | 'onConfirmInferred' | 'onRejectInferred'>) {
+export function useOptionEditing({ activity, onChange, onConfirmInferred, onRejectInferred }: Pick<SettingsProps, 'activity' | 'onChange' | 'onConfirmInferred' | 'onRejectInferred'>) {
   const { options } = activity
   const inferred = new Set(activity.inferredOptions)
   const set = (patch: Partial<ActivityOptions>) => {
@@ -87,7 +87,7 @@ const NEW_TYPE = '__new__'
 const heading = (text: string) => <h3 className="text-base font-semibold text-surface-foreground">{text}</h3>
 
 /** The activity-level settings (the Settings tab of the left panel). Which sections show depends on the study type. */
-export function ActivitySettings(props: Props) {
+export function ActivitySettings(props: SettingsProps) {
   const { activity } = props
   const { method } = activity
   const config = METHODS[method].options
@@ -406,10 +406,8 @@ export function ActivitySettings(props: Props) {
   )
 }
 
-/** The AI moderator settings (the AI Moderator tab of the left panel): the voice. */
-export function AiModeratorSettings({ only, section, ...props }: Props & { /** A section of Settings instead of a tab (phones; Tamy, 2026-12-29): it has its own heading, and Voice is a label under it. */ section?: boolean; /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */ only?: string | null }) {
-  const { options, set } = useOptionEditing(props)
-  const config = METHODS[props.activity.method].options
+/** The voice's list: the closed field is the voice profile itself, its name and characteristics. */
+export function VoiceSelect({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
   const [playingId, setPlayingId] = useState<string | null>(null)
   // Leaving the tab stops any preview that is still speaking.
   useEffect(() => () => stopPreview(), [])
@@ -422,38 +420,46 @@ export function AiModeratorSettings({ only, section, ...props }: Props & { /** A
       playPreview(v, () => setPlayingId((id) => (id === v.value ? null : id)))
     }
   }
-  const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
+  const voice = VOICES.find((v) => v.value === value) ?? VOICES[0]
   return (
-    <div className={`flex flex-col ${section ? 'gap-4' : 'gap-8'}`} aria-label="AI moderator settings" role="group">
-        {section && heading('AI Moderator')}
+    <Select value={value} onValueChange={onChange}>
+      {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
+      <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">
+        <SelectValue>
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
+              <span className="truncate text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
+            </span>
+          </span>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {VOICES.map((v) => (
+          // The checkmark sits on the right; on hover the play button takes its place.
+          <SelectItem key={v.value} value={v.value} className="group/voice pr-14 pl-3 [&>span:first-child]:right-4 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
+            <span className="flex flex-col">
+              <span>{v.name}</span>
+              <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
+            </span>
+            <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} inMenu />
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** The AI moderator settings (the AI Moderator tab of the left panel): the voice. */
+export function AiModeratorSettings({ only, ...props }: SettingsProps & { /** Only this text's card (a phone's review step; Tamy, 2026-12-29). */ only?: string | null }) {
+  const { options, set } = useOptionEditing(props)
+  const config = METHODS[props.activity.method].options
+  return (
+    <div className="flex flex-col gap-8" aria-label="AI moderator settings" role="group">
         {config.interviewer && !only && (
           <section className="flex flex-col gap-3">
-            {section ? <p className="text-sm font-medium text-surface-foreground">Voice</p> : heading('Voice')}
-            <Select value={options.voice} onValueChange={(v) => set({ voice: v })}>
-              {/* The trigger is the voice profile itself: name and characteristics. Only the rows in the menu have a play button. */}
-              <SelectTrigger aria-label="AI moderator voice" className="h-auto py-2">
-                <SelectValue>
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-medium text-surface-foreground">{voice.name}</span>
-                      <span className="truncate text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
-                    </span>
-                  </span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {VOICES.map((v) => (
-                  // The checkmark sits on the right; on hover the play button takes its place.
-                  <SelectItem key={v.value} value={v.value} className="group/voice pr-14 pl-3 [&>span:first-child]:right-4 [&>span:first-child]:left-auto hover:[&>span:first-child]:opacity-0">
-                    <span className="flex flex-col">
-                      <span>{v.name}</span>
-                      <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
-                    </span>
-                    <PlayButton voice={v} playing={playingId === v.value} onPlay={() => togglePlay(v)} inMenu />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {heading('Voice')}
+            <VoiceSelect value={options.voice} onChange={(voice) => set({ voice })} />
           </section>
         )}
         {props.onBackgroundChange && <BackgroundContext activity={props.activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />}
@@ -514,7 +520,7 @@ function BackgroundFile({ name, type, text, onRemove }: { name: string; type: st
 }
 
 /** A card for what the AI should know about the whole study (the way the questions' Context for AI works for one question), with the documents uploaded for it listed below. */
-function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activity: Activity; onChange: NonNullable<Props['onBackgroundChange']>; onConfirm?: () => void; onReject?: (wanted: string) => void }) {
+export function BackgroundContext({ activity, onChange, onConfirm, onReject }: { activity: Activity; onChange: NonNullable<SettingsProps['onBackgroundChange']>; onConfirm?: () => void; onReject?: (wanted: string) => void }) {
   const input = useRef<HTMLInputElement>(null)
   // A text written here is kept as a document of its own (like Claude's “Add text content”).
   const [writing, setWriting] = useState(false)
