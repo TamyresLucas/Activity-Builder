@@ -1943,11 +1943,12 @@ export default function App() {
             <LaunchPanel activity={activity} />
           ) : (
           <div className="relative flex min-h-0 flex-1">
-            {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden. */}
+            {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden.
+                The selected one's icon is filled (Tamy, 2026-12-29). */}
             {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
-              <NavRailItem icon={<List />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
+              <NavRailItem icon={<List weight={leftShown && leftView === 'outline' ? 'fill' : 'regular'} />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
-                icon={<Sparkle />}
+                icon={<Sparkle weight={chatLayout === 'sidebar' && leftShown && leftView === 'chat' ? 'fill' : 'regular'} />}
                 label="Ask AI"
                 // Selected only while the chat is in the left panel: a floating or full-screen chat is its own window, and the panel still shows the Outline.
                 selected={chatLayout === 'sidebar' && leftShown && leftView === 'chat'}
