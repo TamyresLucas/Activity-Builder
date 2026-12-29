@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu the labels under the study's numbers are smaller.
 - In the phone menu the labels under the study's numbers are regular weight.
 - In the phone menu the study's numbers are in smaller text.
 - In the phone menu the study's numbers are one card in a row, each number above its label (Questions, Minutes, Open-ends, Closed-ends).
