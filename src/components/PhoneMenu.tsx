@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
+import { useState, type ReactNode } from 'react'
+import { Button, Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
 import { ArrowLeft, CaretRight, ClipboardText, FolderOpen, List, PencilSimpleLine, Plus, RocketLaunch } from '@phosphor-icons/react'
 import type { ActivityListItem } from '../state/useActivity'
 import { RESEARCH_METHOD_LABELS } from '../types'
@@ -19,13 +19,32 @@ interface Props {
   onBack?: () => void
 }
 
-/** A row a thumb can hit (44px); the design system's are 32px, for a mouse. */
-const ROW = 'h-auto min-h-11 py-2 text-body-base'
+/** A row a thumb can hit (48px); the design system's are 32px, for a mouse. */
+const ROW = 'h-auto min-h-12 gap-3 py-2 text-body-base'
+/** Rows with a line between them. */
+const LIST = 'flex flex-col divide-y divide-border px-2 [&>li]:py-1'
+
+/** A row's text: its name, an optional second line, and the arrow of a row that goes somewhere. */
+function RowLabel({ name, detail, arrow }: { name: ReactNode; detail?: string; arrow?: boolean }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{name}</span>
+        {detail && <span className="truncate text-ui-caption font-normal text-secondary-muted-foreground">{detail}</span>}
+      </span>
+      {arrow && <CaretRight size={16} aria-hidden className="shrink-0" />}
+    </span>
+  )
+}
+
+/** The band between two parts of the menu. */
+const Band = () => <div aria-hidden className="h-2 shrink-0 bg-background" />
 
 /**
  * The builder's menu on a phone (Tamy, 2026-12-29), in place of the project's folder button and the bar of stages at the bottom: the open study, whose right arrow opens all the studies; the
  * builder's stages, Design and Launch, the selected one's icon filled; and Return to projects. A sheet from the left, as the project page's own menu on small screens (`NavigationSheet`).
- * Picking a study closes the menu on that study's Design, also from Launch (Tamy, same day).
+ * Laid out as the reference Tamy gave (same day), in the design system's look: the study first, as a profile is, then captioned sections of rows with an icon, an arrow and a line between them, and the way
+ * out as the last row. Picking a study closes the menu on that study's Design, also from Launch (Tamy, same day).
  */
 export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitch, onNew, stage, onStageChange, onBack }: Props) {
   const [open, setOpenState] = useState(false)
@@ -56,24 +75,19 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
               <SheetTitle className="truncate">Studies</SheetTitle>
             </div>
           ) : (
-            <SheetTitle className="truncate">{projectName}</SheetTitle>
+            <SheetTitle>Menu</SheetTitle>
           )}
         </SheetHeader>
         {page === 'studies' ? (
-          <SheetBody className="py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <ul aria-label="Studies" className="flex flex-col gap-1">
+          <SheetBody className="px-0 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <ul aria-label="Studies" className={LIST}>
               {activities.map((a) => (
                 <SidebarNavItem
                   key={a.id}
                   className={ROW}
                   selected={a.id === studyId}
                   icon={<ClipboardText weight={a.id === studyId ? 'fill' : 'regular'} />}
-                  label={
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{a.name || 'Untitled study'}</span>
-                      <span className="truncate text-ui-caption font-normal text-secondary-muted-foreground">{RESEARCH_METHOD_LABELS[a.method]}</span>
-                    </span>
-                  }
+                  label={<RowLabel name={a.name || 'Untitled study'} detail={RESEARCH_METHOD_LABELS[a.method]} />}
                   onClick={pick(() => {
                     if (a.id !== studyId) onSwitch(a.id)
                     onStageChange('design')
@@ -84,42 +98,34 @@ export function PhoneMenu({ projectName, studyName, studyId, activities, onSwitc
             </ul>
           </SheetBody>
         ) : (
-        <>
-        <SheetBody className="gap-6 py-4">
-          <nav aria-label="Study" className="flex flex-col gap-1">
-            <p className="px-2 text-ui-caption text-secondary-muted-foreground">Study</p>
-            <ul>
-              <SidebarNavItem
-                autoFocus={page === 'back'}
-                aria-label={`${studyName}, show all studies`}
-                className={`${ROW} bg-secondary font-semibold text-surface-foreground`}
-                icon={<ClipboardText weight="fill" />}
-                label={
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate">{studyName}</span>
-                    <CaretRight size={16} aria-hidden className="shrink-0" />
-                  </span>
-                }
-                onClick={() => setPage('studies')}
-              />
-            </ul>
-          </nav>
-          {stage && (
-            <nav aria-label="Builder" className="flex flex-col gap-1">
-              <p className="px-2 text-ui-caption text-secondary-muted-foreground">Builder</p>
-              <ul className="flex flex-col gap-1">
-                <SidebarNavItem className={ROW} icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label="Design" selected={stage === 'design'} onClick={pick(() => onStageChange('design'))} />
-                <SidebarNavItem className={ROW} icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label="Launch" selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
+          <SheetBody className="gap-0 px-0 py-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <Band />
+            <nav aria-label="Study" className="py-2">
+              <ul className={LIST}>
+                <SidebarNavItem
+                  autoFocus={page === 'back'}
+                  aria-label={`${studyName}, show all studies`}
+                  className={`${ROW} min-h-14 font-semibold text-surface-foreground`}
+                  icon={<ClipboardText weight="fill" />}
+                  label={<RowLabel name={studyName} detail={projectName} arrow />}
+                  onClick={() => setPage('studies')}
+                />
               </ul>
             </nav>
-          )}
-        </SheetBody>
-        <SheetFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button variant="outline" className="h-11 w-full" onClick={pick(() => onBack?.())}>
-            <FolderOpen size={16} aria-hidden /> Return to projects
-          </Button>
-        </SheetFooter>
-        </>
+            <Band />
+            {stage && (
+              <nav aria-label="Builder" className="pt-4 pb-2">
+                <p className="px-4 pb-1 text-body-small text-secondary-muted-foreground">Builder</p>
+                <ul className={LIST}>
+                  <SidebarNavItem className={ROW} icon={<PencilSimpleLine weight={stage === 'design' ? 'fill' : 'regular'} />} label={<RowLabel name="Design" arrow />} selected={stage === 'design'} onClick={pick(() => onStageChange('design'))} />
+                  <SidebarNavItem className={ROW} icon={<RocketLaunch weight={stage === 'launch' ? 'fill' : 'regular'} />} label={<RowLabel name="Launch" arrow />} selected={stage === 'launch'} onClick={pick(() => onStageChange('launch'))} />
+                </ul>
+              </nav>
+            )}
+            <ul className={`${LIST} ${stage ? 'border-t border-border' : ''} py-2`}>
+              <SidebarNavItem className={ROW} icon={<FolderOpen />} label={<RowLabel name="Return to projects" arrow />} onClick={pick(() => onBack?.())} />
+            </ul>
+          </SheetBody>
         )}
       </SheetContent>
     </Sheet>
