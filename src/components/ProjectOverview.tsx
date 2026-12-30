@@ -203,11 +203,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
     .sort((a, b) => (sortBy ? (responseCounts(a)[sortBy.column] - responseCounts(b)[sortBy.column]) * (sortBy.dir === 'asc' ? 1 : -1) : 0))
   return (
     <div className="flex min-h-0 flex-1">
-      {/* From 1024px; below it the rail and the project navigation are in the top bar's menu (mobile and tablet, Tamy 2026-12-22). */}
+      {/* From 768px; below it the rail and the project navigation are in the top bar's menu (phones only, Tamy 2026-12-30; it was tablets too). */}
       <NavRail
         aria-label="Organization"
         hierarchy="primary"
-        className="max-lg:hidden bg-surface"
+        className="max-md:hidden bg-surface"
         header={<OrgMonogram aria-label="Discuss">D</OrgMonogram>}
         footer={
           <>
@@ -225,10 +225,10 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
       <div className="flex min-w-0 flex-1 flex-col">
       <OverviewTopBar project={project} />
       <div className="flex min-h-0 flex-1">
-      {/* Hidden below lg (it was md; Tamy 2026-12-22: on a tablet it squeezed the page), where the top bar's menu holds it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
+      {/* Hidden below md (Tamy 2026-12-30: only on phones; it was below lg), where the top bar's menu holds it. The project navigation is the design system's floating card (Tamy, 2026-12-18; it was a full-height
           column that turned into a rail): expanded, a card of rows; collapsed, a card of icon squares with tooltips that opens over the page while the mouse is on it.
           Its own Collapse / Expand control is at its top (Tamy, 2026-12-18: the top bar's toggle went). */}
-      <div className="hidden shrink-0 items-start py-6 pl-4 lg:flex">
+      <div className="hidden shrink-0 items-start py-6 pl-4 md:flex">
         <ProjectSidebar aria-label="Project" variant="floating" collapsed={!sidebarOpen} onCollapsedChange={(collapsed) => setSidebarOpen(!collapsed)}>
           {PROJECT_ITEMS.map((item) => <SidebarNavItem key={item.label} {...item} />)}
         </ProjectSidebar>
@@ -236,7 +236,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
       <main className="no-scrollbar relative @container min-w-0 flex-1 overflow-y-auto" aria-label="Overview">
         {/* The left column is 200px wider at most (Tamy, 2026-12-02: 1013px, was 813px); the right column is 395px, and narrower with the page (36% of it, 240px at
-            least) so the left one keeps the larger share. Two columns whenever the project navigation shows, one once it is in the menu (below lg; Tamy, 2026-12-23).
+            least) so the left one keeps the larger share. Two columns from lg, one below it: the project navigation beside the page (from md) leaves no room for two.
             In one column on touch (phones and tablets only) the two columns are `contents`, so the cards can change places: Project Members first and Services last (Tamy, 2026-12-23); `reading-flow` keeps the
             keyboard order the same as the one on screen, where the browser supports it. */}
         <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_clamp(15rem,36cqi,395px)]">
@@ -264,7 +264,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </>
               }
             >
-              {/* The studies are a table while the project navigation sits beside the page, and cards once it is hidden (below lg) and the table no longer fits this card (844px and its border; Tamy, 2026-12-23);
+              {/* The studies are a table from lg, and cards below it when the table no longer fits this card (844px and its border; Tamy, 2026-12-23);
                   the cards are two per row, and one per row when this card is under 544px. Beside the navigation, a table that doesn't fit scrolls sideways. Every column always shows in the table
                   (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…". */}
               <div className="@container">
@@ -568,14 +568,14 @@ function OverviewTopBar({ project }: { project: string }) {
 
 /** One section of the page: a surface card with a title (no icon: Tamy, 2026-11-26), optional actions at the right, then its content. */
 /**
- * The navigation below 1024px (mobile and tablet, Tamy 2026-12-22): a menu button at the top bar's left that opens the organization rail's and the project
+ * The navigation below 768px (phones only, Tamy 2026-12-30): a menu button at the top bar's left that opens the organization rail's and the project
  * navigation's items in a sheet from the left, Organization first (Tamy, 2026-12-23). An app recipe, not a design-system component: it holds the platform's own menu (design-system `Sheet` and `SidebarNavItem`).
  */
 function NavigationSheet() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="shrink-0 lg:hidden" aria-label="Open navigation">
+        <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Open navigation">
           <List size={20} aria-hidden />
         </Button>
       </SheetTrigger>
