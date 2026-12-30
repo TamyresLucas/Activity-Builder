@@ -136,19 +136,19 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
               </ul>
             </nav>
           )}
-          {/* At the bottom of the menu, each with a line above it from edge to edge (Tamy, 2026-12-29): Settings, whose chevron says it opens another view and which is never the selected row, and Return to
-              projects, whose arrow lines up with the rows' icons. */}
+          {/* At the bottom of the menu, each with a line above it from edge to edge (Tamy, 2026-12-29): Return to projects, whose arrow lines up with the rows' icons, and under it (Tamy, 2026-12-30)
+              Settings, whose chevron says it opens another view and which is never the selected row. */}
           <div className="-mx-2 mt-auto flex shrink-0 flex-col">
-            {settings && (
-              <ul className="border-t border-border p-2">
-                <OpensRow id="settings" icon={<SlidersHorizontal />} label="Settings" onOpen={show} />
-              </ul>
-            )}
             <div className="border-t border-border p-2">
               <Button variant="ghost" className="px-2" onClick={pick(() => onBack?.())}>
                 <ArrowLeft size={16} aria-hidden /> Return to projects
               </Button>
             </div>
+            {settings && (
+              <ul className="border-t border-border p-2">
+                <OpensRow id="settings" icon={<SlidersHorizontal />} label="Settings" onOpen={show} />
+              </ul>
+            )}
           </div>
           </>)}
           </div>
