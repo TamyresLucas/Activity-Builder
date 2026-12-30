@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_SIDE_PANEL, MIN_OUTLINE, MIN_STUDY, MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, panelWidths, widestChat } from './narrowPanels'
+import { barTight, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_STUDY, MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, panelWidths, widestChat } from './narrowPanels'
 
 describe('panelLayout', () => {
   it('keeps the right column beside the study while every column fits', () => {
@@ -42,6 +42,19 @@ describe('panelWidths', () => {
   })
   it('lets the Outline be narrower than its default', () => {
     expect(panelWidths(1280, { ...asDragged, outline: MIN_OUTLINE }).outline).toBe(264)
+  })
+})
+
+describe('barTight', () => {
+  it('moves the toggles out once the name is cut off, on tablet widths only', () => {
+    expect(barTight(826, false, 12, 0)).toBe(true)
+    expect(barTight(826, false, 0, 0)).toBe(false)
+    expect(barTight(1024, false, 12, 0)).toBe(false)
+    expect(barTight(767, false, 12, 0)).toBe(false)
+  })
+  it('brings them back only when their room is free again', () => {
+    expect(barTight(840, true, 0, 107)).toBe(true)
+    expect(barTight(860, true, 0, 116)).toBe(false)
   })
 })
 

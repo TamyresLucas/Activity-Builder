@@ -77,6 +77,7 @@ import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { BuilderLoading, LOADING_MS } from './components/BuilderLoading'
 import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
+import { PanelToggle } from './components/PanelToggle'
 import { ResizeEdge } from './components/ResizeEdge'
 import { useStoredWidth } from './storedWidth'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
@@ -100,7 +101,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
+import { EXPAND_COLUMN, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -742,6 +743,11 @@ export default function App() {
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
   // On a phone the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29).
   const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : sideOpen && !leftAside
+  const toggleLeft = () => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))
+  /** The top bar cuts the study's name off: the panels' buttons are in the rail and in the right panel, or, with that hidden, alone in a slim column at the right (Tamy, 2026-12-30). */
+  const [barTight, setBarTight] = useState(false)
+  /** The slim column stays under an open drawer, so the study doesn't move when it opens. */
+  const expandColumn = barTight && !layout.fullWidth && (layout.drawer || !rightOpen)
   /** The right drawer fills the window: what is behind it can't be reached (the chat over it, the top bar and what is below still can). */
   const behindDrawer = layout.fullWidth && rightOpen && !leftShown
   /** Phones: a review is answered in a chat that covers the lower half of the screen, with what its step is about above it (Tamy, 2026-12-29). */
@@ -1983,9 +1989,11 @@ export default function App() {
               setOverview(true)
             }}
             sideOpen={leftShown}
-            onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
+            onToggleSide={toggleLeft}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
+            tight={barTight}
+            onTightChange={setBarTight}
             settings={(nav) => (
               // Picking the background context for the AI goes back to the study, where the Ask AI box shows it.
               <AskAiContext.Provider
@@ -2053,6 +2061,7 @@ export default function App() {
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden.
                 The selected one's icon is filled (Tamy, 2026-12-29). */}
             {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
+              {barTight && <PanelToggle side="left" open={leftShown} onToggle={toggleLeft} className="shrink-0" />}
               {/* A bullet list that stays regular when selected, unlike Ask AI's icon (Tamy, 2026-12-30). */}
               <NavRailItem icon={<ListBullets weight="regular" />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
@@ -2105,7 +2114,7 @@ export default function App() {
 
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
-            <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
+            <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right - (expandColumn ? EXPAND_COLUMN : 0) : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none" onClick={() => select(null)}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
               <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8" style={{ minWidth: layout.fullWidth ? undefined : MIN_STUDY_CONTENT }}>
@@ -2149,6 +2158,7 @@ export default function App() {
                 tabRequest={tabRequest}
                 only={phoneReview ? reviewField : null}
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
+                onCollapse={barTight && !layout.fullWidth ? toggleRight : undefined}
                 activity={activity}
                 {...briefProps}
                 onResearchTypeChange={changeResearchType}
@@ -2183,6 +2193,11 @@ export default function App() {
             )}
             </AskAiContext.Provider>
             </SlidePanel>
+            {expandColumn && (
+              <div className="flex w-14 shrink-0 justify-center border-l border-border bg-surface pt-3" inert={rightOpen}>
+                <PanelToggle side="right" open={false} onToggle={toggleRight} keepFocus={!layout.drawer} />
+              </div>
+            )}
             {/* A floating or full-screen chat sits over the page (the top bar stays); the sidebar chat is in the column above. */}
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
             </>)}

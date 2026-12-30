@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore, type RefObject } from 'react'
 
 /** The left rail's width, px. */
 const RAIL = 64
@@ -66,5 +66,37 @@ const subscribe = (onChange: () => void) => {
 
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
+
+/** Tablet widths (Tailwind's md to lg): the top bar shows the project as a folder, without its name. */
+const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
+/** What the two panel toggles take in the top bar with their gaps, px. */
+export const TOGGLES_ROOM = 108
+/** The slim column at the right with the right panel's Show button, px (`w-14`). */
+export const EXPAND_COLUMN = 56
+
+/**
+ * Whether the top bar is too narrow for the study's whole name with the panel toggles in it (Tamy, 2026-12-30: they move beside the panels then). `cut` is how much of the name is cut off and
+ * `spare` the bar's empty room, as it is laid out now. With the toggles out (`tight`) their room has to be free again, and a little more, before they come back, so the bar never flips to and fro.
+ */
+export const barTight = (windowWidth: number, tight: boolean, cut: number, spare: number) => isTablet(windowWidth) && (cut > 0 || (tight && spare < TOGGLES_ROOM + 8))
+
+/** Measures the top bar after each render and says when `barTight` changes. */
+export function useBarTight({ on, tight, onChange, name, tabs, actions }: { on: boolean; tight: boolean; onChange: (tight: boolean) => void; name: RefObject<HTMLElement | null>; tabs: RefObject<HTMLElement | null>; actions: RefObject<HTMLElement | null> }) {
+  const windowWidth = useWindowWidth()
+  useLayoutEffect(() => {
+    const measure = () => {
+      const [n, t, a] = [name.current, tabs.current, actions.current]
+      const next = on && !!n && !!t && !!a && barTight(windowWidth, tight, n.scrollWidth - n.clientWidth, a.getBoundingClientRect().left - t.getBoundingClientRect().right - 16)
+      if (next !== tight) onChange(next)
+    }
+    measure()
+    // The name is wider or narrower once its font has loaded.
+    let current = true
+    void document.fonts?.ready.then(() => current && measure())
+    return () => {
+      current = false
+    }
+  })
+}
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)

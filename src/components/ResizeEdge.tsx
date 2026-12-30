@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { focusToggle } from './PanelToggle'
 import { COLLAPSE_PAST, doubleClickWidth } from '../narrowPanels'
 
 /**
@@ -13,8 +14,8 @@ export function ResizeEdge({ label, side, width, min, max, onResize, onCollapse,
   min: number
   max: number
   onResize: (width: number) => void
-  /** Hides the panel; the top bar's buttons show it again. */ onCollapse: () => void
-  /** The label of the top bar's button that shows it again: it takes the focus after the keyboard collapses the panel. */ reopen: string
+  /** Hides the panel; its button shows it again. */ onCollapse: () => void
+  /** The label of the button that shows it again: it takes the focus after the keyboard collapses the panel. */ reopen: string
   /** The panel follows the pointer without its slide animation meanwhile. */ onDragging: (dragging: boolean) => void
   className?: string
 }) {
@@ -68,7 +69,7 @@ export function ResizeEdge({ label, side, width, min, max, onResize, onCollapse,
         if (!wider && width <= min) {
           if (e.repeat) return
           onCollapse()
-          requestAnimationFrame(() => document.querySelector<HTMLElement>(`header button[aria-label="${reopen}"]`)?.focus())
+          focusToggle(reopen)
         } else resize(width + (wider ? 16 : -16))
       }}
       className={`z-10 w-1 shrink-0 cursor-col-resize touch-none transition-colors hover:bg-border focus-visible:bg-accent-foreground focus-visible:outline-none ${held ? 'bg-accent-foreground' : ''} ${className}`}

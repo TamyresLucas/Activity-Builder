@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Button,
   DropdownMenu,
@@ -13,12 +13,13 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, SidebarSimple, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
-import { isPhone, useWindowWidth } from '../narrowPanels'
+import { isPhone, useBarTight, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
 import { draftReasons, draftVersion, studyStatus } from '../studyStatus'
 import { StudyStatsRow } from './ActivitySummary'
+import { PanelToggle } from './PanelToggle'
 import { PhoneMenu, type SettingsNav } from './PhoneMenu'
 import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
@@ -39,6 +40,9 @@ interface Props {
   onToggleSide: () => void
   rightOpen: boolean
   onToggleRight: () => void
+  /** The bar has no room for the study's whole name: the two panel buttons are beside the panels instead (Tamy, 2026-12-30). The bar measures it. */
+  tight: boolean
+  onTightChange: (tight: boolean) => void
   /** Phones: the study's settings, a view of the menu (Tamy, 2026-12-29). */
   settings: (nav: SettingsNav) => ReactNode
   /** Goes back (to the project the activity belongs to). */
@@ -62,9 +66,14 @@ export const SAVE_FAILED = 'This browser refused to store your last change (its 
 /** The breadcrumb menu's id for the "New activity" start screen. */
 export const NEW_ACTIVITY = 'new'
 
-export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, settings, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
+export function TopBar({ activity, activities, onSwitchActivity, creating, draftId, projectName, sideOpen, onToggleSide, rightOpen, onToggleRight, tight, onTightChange, settings, onBack, onPreview, onPublish, stage, onStageChange, saveFailed }: Props) {
   const [, tick] = useState(0)
   const phone = isPhone(useWindowWidth())
+  const nameRef = useRef<HTMLSpanElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  // Only Design has panels.
+  useBarTight({ on: !creating && stage === 'design', tight, onChange: onTightChange, name: nameRef, tabs: tabsRef, actions: actionsRef })
 
   // Keep "Edited x min ago" fresh.
   useEffect(() => {
@@ -80,16 +89,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design, Settings and Launch, Return to projects), study name (plain text: there is no study switcher on a phone; Tamy, 2026-12-29), status, Preview, Publish.
           Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
-        {!creating && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button className="shrink-0 max-md:hidden" variant="ghost" size="icon" aria-label={sideOpen ? 'Hide outline' : 'Show outline'} aria-pressed={sideOpen} onClick={onToggleSide}>
-                <SidebarSimple size={20} aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{sideOpen ? 'Hide outline' : 'Show outline'}</TooltipContent>
-          </Tooltip>
-        )}
+        {!creating && !tight && <PanelToggle side="left" open={sideOpen} onToggle={onToggleSide} className="shrink-0 max-md:hidden" />}
         {phone && (
           <PhoneMenu
             studyName={(!creating && activity.name) || 'Untitled study'}
@@ -118,7 +118,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is the name alone. */}
           <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:max-w-max max-md:flex-1 max-md:basis-0 max-md:h-14">
             {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
-            <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
+            <span ref={nameRef} className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
             {!phone && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -156,7 +156,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
 
       {!creating && (
         // Design is where the activity is built, and where every blocker is shown; Launch is out of scope here, so its page is blank.
-        <Tabs value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch max-md:hidden">
+        <Tabs ref={tabsRef} value={stage} onValueChange={(v) => onStageChange(v as Stage)} className="shrink-0 self-stretch max-md:hidden">
           <TabNavigation variant="underline" aria-label="Study stages" className="h-16">
             <TabItem value="design">Design</TabItem>
             <TabItem value="launch">Launch</TabItem>
@@ -165,7 +165,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       )}
 
       {!creating && (
-        <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:max-lg:ml-auto md:max-lg:shrink-0 lg:flex-1">
+        <div ref={actionsRef} className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:max-lg:ml-auto md:max-lg:shrink-0 lg:flex-1">
           {/* The edited time shows at every width but a phone's (Tamy, 2026-12-30; it was hidden below lg); below lg Preview and Publish are icons, so the study name keeps the room. */}
           {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
           {saveFailed ? (
@@ -191,14 +191,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             </Button>
           )}
           {stage !== 'launch' && <PublishButton className="max-md:order-5 max-lg:size-10 max-lg:px-0" activity={activity} onPublish={onPublish} />}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button className="max-md:hidden" variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>
-                <SidebarSimple size={20} mirrored aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{rightOpen ? 'Hide side panel' : 'Show side panel'}</TooltipContent>
-          </Tooltip>
+          {!tight && <PanelToggle side="right" open={rightOpen} onToggle={onToggleRight} className="max-md:hidden" />}
         </div>
       )}
 
