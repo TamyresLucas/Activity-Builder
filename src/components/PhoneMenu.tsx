@@ -20,6 +20,18 @@ interface View {
   top: number
 }
 
+/**
+ * A view comes in with a short slide and a fade, from the right when it opens and from the left going back, and its title fades with it (Tamy, 2026-12-29: "smooth transition"), as the New study
+ * steps do (`step-slide-*` in index.css), quicker for a menu. Reduced motion only fades. Played on the elements, not with a key, so the settings keep their state from one view to the next.
+ */
+function slideIn(content: HTMLElement | null, title: HTMLElement | null, from: 'right' | 'left') {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const timing = { duration: still ? 150 : 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+  for (const el of [content, title]) el?.getAnimations().forEach((a) => a.cancel())
+  content?.animate([{ opacity: 0, transform: still ? 'none' : `translateX(${from === 'right' ? 48 : -48}px)` }, { opacity: 1, transform: 'none' }], timing)
+  title?.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+}
+
 /** A row that opens another view: the menu's own row with a chevron, under a line from edge to edge. */
 export function OpensRow({ id, icon, label, onOpen }: { id: string; icon: ReactNode; label: string; onOpen: (id: string, title: string) => void }) {
   return (
@@ -61,18 +73,22 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
   const view = views.at(-1)
   const body = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const title = useRef<HTMLSpanElement>(null)
   /** A view opens at its top with the focus on its back arrow; going back returns to the row that opened it, where it was. */
-  const show = (id: string, title: string) => {
+  const show = (id: string, name: string) => {
     const top = body.current?.scrollTop ?? 0
-    flushSync(() => setViews([...views, { id, title, top }]))
+    flushSync(() => setViews([...views, { id, title: name, top }]))
     body.current?.scrollTo({ top: 0, behavior: 'instant' })
     back.current?.focus({ preventScroll: true })
+    slideIn(content.current, title.current, 'right')
   }
   const goBack = () => {
     if (!view) return
     flushSync(() => setViews(views.slice(0, -1)))
     body.current?.scrollTo({ top: view.top, behavior: 'instant' })
     body.current?.querySelector<HTMLElement>(`[data-opens="${view.id}"]`)?.focus({ preventScroll: true })
+    slideIn(content.current, title.current, 'left')
   }
   const pick = (then: () => void) => () => {
     setOpen(false)
@@ -100,14 +116,15 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
               <ArrowLeft size={16} aria-hidden />
             </Button>
           )}
-          <SheetTitle className={`min-w-0 flex-1 text-ui-label font-medium break-words ${view ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>{view ? view.title : studyName}</SheetTitle>
+          <SheetTitle className={`min-w-0 flex-1 text-ui-label font-medium break-words ${view ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}><span ref={title} className="block">{view ? view.title : studyName}</span></SheetTitle>
           <SheetClose asChild>
             <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close menu">
               <X size={16} aria-hidden />
             </Button>
           </SheetClose>
         </SheetHeader>
-        <SheetBody ref={body} className={`pb-[env(safe-area-inset-bottom)] ${view ? 'px-0 pt-0' : 'gap-6'}`}>
+        <SheetBody ref={body} className={`overflow-x-hidden pb-[env(safe-area-inset-bottom)] ${view ? 'px-0 pt-0' : ''}`}>
+          <div ref={content} className={`flex shrink-0 grow flex-col ${view ? '' : 'gap-6'}`}>
           {/* The settings take the place of everything in the menu, the back arrow in the header brings it back (Tamy, 2026-12-29). */}
           {view ? settings?.({ view: views.length > 1 ? view.id : undefined, onOpen: show, closeMenu: () => setOpen(false) }) : (<>
           {stats}
@@ -134,6 +151,7 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
             </div>
           </div>
           </>)}
+          </div>
         </SheetBody>
       </SheetContent>
     </Sheet>
