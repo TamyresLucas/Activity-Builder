@@ -186,11 +186,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
           {/* Preview is outline and Publish, on its right, the primary action (Tamy, 2026-12-14). */}
           {stage !== 'launch' && (
-            <Button className="max-md:order-4 max-md:ml-auto max-md:size-10 max-md:px-0" variant="outline" aria-label="Preview" onClick={onPreview}>
+            <Button className="max-md:order-4 max-md:ml-auto max-lg:size-10 max-lg:px-0" variant="outline" aria-label="Preview" onClick={onPreview}>
               <Eye size={16} /> <span className="hidden lg:inline">Preview</span>
             </Button>
           )}
-          {stage !== 'launch' && <PublishButton className="max-md:order-5 max-md:size-10 max-md:px-0" activity={activity} onPublish={onPublish} />}
+          {stage !== 'launch' && <PublishButton className="max-md:order-5 max-lg:size-10 max-lg:px-0" activity={activity} onPublish={onPublish} />}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button className="max-md:hidden" variant="ghost" size="icon" aria-label={rightOpen ? 'Hide side panel' : 'Show side panel'} aria-pressed={rightOpen} onClick={onToggleRight}>

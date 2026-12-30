@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- Preview and Publish are square when they show only their icon (windows under 1024px).
 - The Outline and the right panel can be resized by dragging their edge (or with the arrow keys or a double-click), each with a minimum width; dragged below it, a panel (the AI assistant's too) collapses, and the top bar's buttons bring it back. The widths are remembered.
 - Background context says what it is for in an info icon's tooltip too, and the icon sits 8px from the title on every card that has one.
 - In the Summary, what each card is for (research goal, audience profile, learning objectives) is in the tooltip of an info icon beside its title, on hover, focus or tap, instead of a line under the title.
