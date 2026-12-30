@@ -79,11 +79,10 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
   return (
     <header className="relative flex shrink-0 items-center gap-4 border-b border-border bg-surface pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] max-md:flex-wrap max-md:gap-x-2 max-md:gap-y-0 md:h-16">
       {/* 12px sides, so the left collapse button lines up with the rail's icons below it (both centred 32px from the edge; Tamy, 2026-11-25), or the phone's safe area when it is wider. */}
-      {/* Desktop (lg): the left and right groups share the space equally (so the tabs stay in the middle) and can shrink: a long name is cut with … instead of running under the tabs.
-          Tablet (md to lg): the study name gets the room, the tabs follow it and the actions are pushed right.
+      {/* From md up, the left and right groups share the space equally, so Design and Launch are always in the middle of the bar (Tamy, 2026-12-30; below lg they followed the name), and can shrink: a long name is cut with … instead of running under the tabs.
           Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design, Settings and Launch, Return to projects), study name (plain text: there is no study switcher on a phone; Tamy, 2026-12-29), status, Preview, Publish.
           Not saved takes a second row when it shows. */}
-      <div className="flex min-w-0 items-center gap-4 max-md:contents lg:flex-1">
+      <div className="flex min-w-0 items-center gap-4 max-md:contents md:flex-1">
         {!creating && !ownToggles && <PanelToggle side="left" open={sideOpen} onToggle={onToggleSide} className="shrink-0 max-md:hidden" />}
         {phone && (
           <PhoneMenu
@@ -161,7 +160,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
       )}
 
       {!creating && (
-        <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:max-lg:ml-auto md:max-lg:shrink-0 lg:flex-1">
+        <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:flex-1 lg:max-xl:gap-2">
           {/* The edited time shows at every width but a phone's (Tamy, 2026-12-30; it was hidden below lg); below lg Preview and Publish are icons, so the study name keeps the room. */}
           {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
           {saveFailed ? (
@@ -176,7 +175,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               <TooltipContent className="max-w-xs">{SAVE_FAILED}</TooltipContent>
             </Tooltip>
           ) : (
-            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground md:inline">Edited {timeAgo(activity.updatedAt)}</span>
+            stage !== 'launch' && <span className="mr-2 hidden min-w-0 truncate text-sm max-xl:mr-0 lg:max-xl:-ml-1 text-secondary-muted-foreground md:inline">Edited {timeAgo(activity.updatedAt)}</span>
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* Preview is on Design only (the Launch page has none either; Tamy, 2026-12-30). */}

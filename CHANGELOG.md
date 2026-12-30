@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- Design and Launch are always in the middle of the top bar, from 768px up (below 1024px they followed the study's name).
 - The Launch page no longer has a Preview button: a study is previewed from Design.
 - In windows from 768 to 1023px wide, the builder's side panels are floating cards like the project page's navigation: Outline and Ask AI on the left, Summary, Settings and AI Moderator on the right, each collapsing to a small card of icons. A question's settings no longer cover the question after the left panel was reopened by hand.
 - On the project page, the organization's side bar and the project navigation stay from 768px up; only phones get the menu button instead.
