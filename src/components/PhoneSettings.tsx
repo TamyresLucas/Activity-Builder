@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Button, DatePicker, Field, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '@discuss-ds/ui'
-import { CalendarX, CaretRight, Devices, FileText, Info, Microphone, VideoCamera } from '@phosphor-icons/react'
+import { CalendarX, Devices, FileText, Info, Microphone, VideoCamera } from '@phosphor-icons/react'
 import { OpensRow, type SettingsNav } from './PhoneMenu'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, PROJECT_CONSENT_FORMS } from '../options'
@@ -50,7 +50,7 @@ interface Translate {
 export const NO_TRANSLATION: Translate = { on: false, from: 'English', into: 'Spanish' }
 
 /**
- * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), in the menu's place: a list of sections, each opened in its turn in place of the list (Tamy, same day), with switches at the right of its rows, and the background context, a long text with its files, opened from AI Moderator. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
+ * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), in the menu's place: a list of sections, each opened in its turn in place of the list (Tamy, same day), with switches at the right of its rows and the background context in full under the voice. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
  * The study type list and the written-in languages, off by their feature flags, aren't here.
  */
 export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...props }: SettingsProps & { view?: string; onOpen: SettingsNav['onOpen']; translate: Translate; onTranslateChange: (translate: Translate) => void }) {
@@ -61,15 +61,6 @@ export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...p
   const [endOn, setEndOn] = useState(!!options.endDate)
   useEffect(() => setEndOn(!!options.endDate), [activity.id, options.endDate])
 
-  if (view === 'background' && props.onBackgroundChange) {
-    return (
-      <div className="p-2">
-        <BackgroundContext activity={activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />
-      </div>
-    )
-  }
-
-  const sources = (activity.backgroundFiles?.length ?? 0) + (activity.attachedFiles?.length ?? 0)
   const sections: { id: string; title: string; icon: ReactNode; shows: boolean; content: ReactNode }[] = [
     {
       id: 'general',
@@ -204,15 +195,9 @@ export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...p
             <VoiceSelect value={options.voice} onChange={(voice) => set({ voice })} />
           </div>
           {props.onBackgroundChange && (
-            <button data-opens="background" type="button" onClick={() => onOpen('background', 'Background context')} className="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-accent-soft">
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-ui-label text-surface-foreground">Background context</span>
-                <span className="truncate text-body-small text-secondary-muted-foreground">
-                  {[activity.backgroundContext?.trim() ? 'Added' : 'Not added', sources ? `${sources} ${sources === 1 ? 'source' : 'sources'}` : ''].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <CaretRight size={16} className="shrink-0 text-secondary-muted-foreground" aria-hidden />
-            </button>
+            <div className="px-4 py-4">
+              <BackgroundContext activity={activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />
+            </div>
           )}
         </>
       ),

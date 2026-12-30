@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu, AI Moderator shows the background context in full under the voice, instead of a row that opened it on its own.
 - In the phone menu, Settings and its sections slide and fade in, from the right when opened and from the left when going back; with reduced motion they only fade.
 - In the phone menu, Settings lists its sections (Interview end, Consent and language, During the interview, Devices, AI Moderator), and each opens in place of the list, with a back arrow.
 - In the phone menu, Settings takes the place of what the menu shows, with a back arrow to it, instead of expanding under its row.
