@@ -1,7 +1,19 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Button, Sheet, SheetBody, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SidebarNavItem } from '@discuss-ds/ui'
 import { ArrowLeft, CaretRight, List, PencilSimpleLine, RocketLaunch, SlidersHorizontal, X } from '@phosphor-icons/react'
 import type { Stage } from './TopBar'
+
+/** What the settings need from the menu they are in. */
+export interface SettingsNav {
+  /** Showing the background context, a view of its own, and how to open it. */
+  background: boolean
+  onOpenBackground: () => void
+  closeMenu: () => void
+}
+
+/** What the panel shows: its rows, the settings, or the settings' background context. */
+type View = 'menu' | 'settings' | 'background'
 
 interface Props {
   studyName: string
@@ -10,8 +22,8 @@ interface Props {
   /** The study's numbers, under its name (Tamy, 2026-12-29: moved here from the Summary, which a phone doesn't have). */
   stats?: ReactNode
   onStageChange: (stage: Stage) => void
-  /** The study's settings, shown inside the menu when their row at the bottom is opened (Tamy, 2026-12-29); given how to close the menu. */
-  settings?: (closeMenu: () => void) => ReactNode
+  /** The study's settings, which take the menu's place when their row is picked (Tamy, 2026-12-29). */
+  settings?: (nav: SettingsNav) => ReactNode
   onBack?: () => void
 }
 
@@ -22,8 +34,20 @@ interface Props {
  */
 export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, onBack }: Props) {
   const [open, setOpen] = useState(false)
-  const [expanded, setExpanded] = useState(false)
-  const settingsId = useId()
+  const [view, setView] = useState<View>('menu')
+  const body = useRef<HTMLDivElement>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  /** Where the settings were scrolled to when the background context opened. */
+  const settingsTop = useRef(0)
+  /** A view opens at its top with the focus on its back arrow; going back returns to the row that opened it. */
+  const show = (next: View) => {
+    const from = view
+    if (next === 'background') settingsTop.current = body.current?.scrollTop ?? 0
+    flushSync(() => setView(next))
+    const returning = next === 'menu' || from === 'background'
+    body.current?.scrollTo({ top: returning && next === 'settings' ? settingsTop.current : 0, behavior: 'instant' })
+    ;(returning ? body.current?.querySelector<HTMLElement>(`[data-opens="${from}"]`) : back.current)?.focus({ preventScroll: true })
+  }
   const pick = (then: () => void) => () => {
     setOpen(false)
     then()
@@ -33,8 +57,8 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        // It opens with its settings closed.
-        if (next) setExpanded(false)
+        // It opens on its rows.
+        if (next) setView('menu')
       }}
     >
       <SheetTrigger asChild>
@@ -45,14 +69,21 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
       <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
         <SheetHeader className="flex-row items-start gap-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-3">
           {/* Smaller and lighter than a sheet's title, and centred on the X, which is in the same row for that (Tamy, 2026-12-29). It wraps: the top bar cuts a long name. */}
-          <SheetTitle className="min-w-0 flex-1 text-ui-label font-medium text-secondary-muted-foreground break-words">{studyName}</SheetTitle>
+          {view !== 'menu' && (
+            <Button ref={back} variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={view === 'settings' ? 'Back to menu' : 'Back to settings'} onClick={() => show(view === 'settings' ? 'menu' : 'settings')}>
+              <ArrowLeft size={16} aria-hidden />
+            </Button>
+          )}
+          <SheetTitle className={`min-w-0 flex-1 text-ui-label font-medium break-words ${view === 'menu' ? 'text-secondary-muted-foreground' : 'text-surface-foreground'}`}>{view === 'menu' ? studyName : view === 'settings' ? 'Settings' : 'AI Moderator'}</SheetTitle>
           <SheetClose asChild>
             <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close menu">
               <X size={16} aria-hidden />
             </Button>
           </SheetClose>
         </SheetHeader>
-        <SheetBody className="gap-6 pb-[env(safe-area-inset-bottom)]">
+        <SheetBody ref={body} className={`pb-[env(safe-area-inset-bottom)] ${view === 'menu' ? 'gap-6' : 'px-0 pt-0'}`}>
+          {/* The settings take the place of everything in the menu, the back arrow in the header brings it back (Tamy, 2026-12-29). */}
+          {view !== 'menu' ? settings?.({ background: view === 'background', onOpenBackground: () => show('background'), closeMenu: () => setOpen(false) }) : (<>
           {stats}
           {stage && (
             <nav aria-label="Builder">
@@ -62,38 +93,31 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
               </ul>
             </nav>
           )}
-          {/* At the bottom of the menu, each with a line above it from edge to edge (Tamy, 2026-12-29): Settings, an option that opens in place and not a page of the menu (never the selected row), and Return to
-              projects, whose arrow lines up with the rows' icons. Open, the settings take the room between the rows above and Return to projects, and scroll in it. */}
-          <div className={`-mx-2 mt-auto flex flex-col ${expanded ? 'min-h-70 flex-1' : 'shrink-0'}`}>
+          {/* At the bottom of the menu, each with a line above it from edge to edge (Tamy, 2026-12-29): Settings, whose chevron says it opens another view and which is never the selected row, and Return to
+              projects, whose arrow lines up with the rows' icons. */}
+          <div className="-mx-2 mt-auto flex shrink-0 flex-col">
             {settings && (
-              <>
-                <ul className="shrink-0 border-t border-border p-2">
-                  <SidebarNavItem
-                    icon={<SlidersHorizontal />}
-                    label={
-                      <span className="flex items-center justify-between gap-2">
-                        Settings
-                        <CaretRight size={16} className={`transition-transform motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`} aria-hidden />
-                      </span>
-                    }
-                    aria-expanded={expanded}
-                    aria-controls={expanded ? settingsId : undefined}
-                    onClick={() => setExpanded(!expanded)}
-                  />
-                </ul>
-                {expanded && (
-                  <div id={settingsId} className="min-h-0 flex-1 overflow-y-auto border-t border-border bg-background">
-                    {settings(() => setOpen(false))}
-                  </div>
-                )}
-              </>
+              <ul className="border-t border-border p-2">
+                <SidebarNavItem
+                  data-opens="settings"
+                  icon={<SlidersHorizontal />}
+                  label={
+                    <span className="flex items-center justify-between gap-2">
+                      Settings
+                      <CaretRight size={16} aria-hidden />
+                    </span>
+                  }
+                  onClick={() => show('settings')}
+                />
+              </ul>
             )}
-            <div className="shrink-0 border-t border-border p-2">
+            <div className="border-t border-border p-2">
               <Button variant="ghost" className="px-2" onClick={pick(() => onBack?.())}>
                 <ArrowLeft size={16} aria-hidden /> Return to projects
               </Button>
             </div>
           </div>
+          </>)}
         </SheetBody>
       </SheetContent>
     </Sheet>

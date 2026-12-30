@@ -1,17 +1,17 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Button, DatePicker, Field, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '@discuss-ds/ui'
-import { ArrowLeft, CaretRight } from '@phosphor-icons/react'
+import { CaretRight } from '@phosphor-icons/react'
 import { METHODS } from '../methods'
 import { ACTIVITY_LABELS, PROJECT_CONSENT_FORMS } from '../options'
 import { BackgroundContext, CONSENT_FORMS_URL, UI_LANGUAGES, VoiceSelect, monthAhead, useOptionEditing, type SettingsProps } from './ActivitySettingsPanel'
 
-/** A group of settings: its name above its rows, which reach both edges of the menu with a line between them. */
+/** A group of settings: its name above its rows, with a line between them from edge to edge of the menu. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h3 id={id} className="px-4 text-ui-label text-secondary-muted-foreground">{title}</h3>
-      <div className="flex flex-col divide-y divide-border border-y border-border bg-surface">{children}</div>
+    <section aria-labelledby={id} className="flex flex-col border-b border-border pt-6 first:pt-4 last:border-b-0">
+      <h3 id={id} className="px-4 pb-1 text-ui-label text-secondary-muted-foreground">{title}</h3>
+      <div className="flex flex-col divide-y divide-border">{children}</div>
     </section>
   )
 }
@@ -60,11 +60,11 @@ interface Translate {
 export const NO_TRANSLATION: Translate = { on: false, from: 'English', into: 'Spanish' }
 
 /**
- * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), opened in place inside the menu: groups of rows, switches at the right, and the
+ * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), in the menu's place: groups of rows, switches at the right, and the
  * background context, a long text with its files, on a view of its own. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
  * The study type list and the written-in languages, off by their feature flags, aren't here.
  */
-export function PhoneSettings({ translate, onTranslateChange, ...props }: SettingsProps & { translate: Translate; onTranslateChange: (translate: Translate) => void }) {
+export function PhoneSettings({ background, onOpenBackground, translate, onTranslateChange, ...props }: SettingsProps & { background: boolean; onOpenBackground: () => void; translate: Translate; onTranslateChange: (translate: Translate) => void }) {
   const { activity } = props
   const config = METHODS[activity.method].options
   const aiInterview = METHODS[activity.method].aiModerator
@@ -72,31 +72,9 @@ export function PhoneSettings({ translate, onTranslateChange, ...props }: Settin
   const [endOn, setEndOn] = useState(!!options.endDate)
   useEffect(() => setEndOn(!!options.endDate), [activity.id, options.endDate])
 
-  // The background context's screen: it opens at its top, and going back returns to the row it was opened from.
-  const [background, setBackground] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const backgroundRow = useRef<HTMLButtonElement>(null)
-  const back = useRef<HTMLButtonElement>(null)
-  const listTop = useRef(0)
-  const showBackground = (show: boolean) => {
-    const panel = root.current?.parentElement
-    if (show) listTop.current = panel?.scrollTop ?? 0
-    setBackground(show)
-    requestAnimationFrame(() => {
-      panel?.scrollTo({ top: show ? 0 : listTop.current, behavior: 'instant' })
-      ;(show ? back : backgroundRow).current?.focus({ preventScroll: true })
-    })
-  }
-
   if (background && props.onBackgroundChange) {
     return (
-      <div ref={root} className="flex flex-col gap-2 p-2">
-        <div className="flex items-center gap-1">
-          <Button ref={back} variant="ghost" size="icon-sm" aria-label="Back to settings" onClick={() => showBackground(false)}>
-            <ArrowLeft size={16} aria-hidden />
-          </Button>
-          <p className="text-ui-label text-surface-foreground">AI Moderator</p>
-        </div>
+      <div className="p-2">
         <BackgroundContext activity={activity} onChange={props.onBackgroundChange} onConfirm={props.onConfirmBackground} onReject={props.onRejectBackground} />
       </div>
     )
@@ -104,7 +82,7 @@ export function PhoneSettings({ translate, onTranslateChange, ...props }: Settin
 
   const sources = (activity.backgroundFiles?.length ?? 0) + (activity.attachedFiles?.length ?? 0)
   return (
-    <div ref={root} className="flex flex-col gap-6 py-4" role="group" aria-label="Study settings">
+    <div className="flex flex-col" role="group" aria-label="Study settings">
       {config.activityLabel && (
         <Group title="General">
           <div className="px-4 py-3">
@@ -203,7 +181,7 @@ export function PhoneSettings({ translate, onTranslateChange, ...props }: Settin
             <VoiceSelect value={options.voice} onChange={(voice) => set({ voice })} />
           </div>
           {props.onBackgroundChange && (
-            <button ref={backgroundRow} type="button" onClick={() => showBackground(true)} className="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-accent-soft">
+            <button data-opens="background" type="button" onClick={onOpenBackground} className="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-accent-soft">
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-ui-label text-surface-foreground">Background context</span>
                 <span className="truncate text-body-small text-secondary-muted-foreground">

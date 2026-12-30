@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- In the phone menu, Settings takes the place of what the menu shows, with a back arrow to it, instead of expanding under its row.
 - In the phone menu, Settings opens in place, with the grouped settings inside the menu, instead of going to a screen of its own. It is at the bottom, above Return to projects, each with a line above it, and the study's numbers have square lines that reach both edges of the menu instead of a rounded card.
 - In the phone menu, Settings has a right chevron.
 - On phones Settings is in the menu, under Design, instead of a button in the top bar, and the settings are grouped in cards (Interview end, Consent and language, During the interview, Devices, AI Moderator), with the background context on its own screen.

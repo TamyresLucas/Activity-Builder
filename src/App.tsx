@@ -2016,7 +2016,7 @@ export default function App() {
             onToggleSide={() => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))}
             rightOpen={rightOpen}
             onToggleRight={toggleRight}
-            settings={(closeMenu) => (
+            settings={(nav) => (
               // Picking the background context for the AI goes back to the study, where the Ask AI box shows it.
               <AskAiContext.Provider
                 value={{
@@ -2025,11 +2025,11 @@ export default function App() {
                     toggleAskAi(id, pressed)
                     if (!pressed) return
                     setStage('design')
-                    closeMenu()
+                    nav.closeMenu()
                   },
                 }}
               >
-                <PhoneSettings key={activity.id} {...settingsProps} onChange={settingsProps.onOptionsChange} activity={activity} translate={translate} onTranslateChange={setTranslate} />
+                <PhoneSettings key={activity.id} background={nav.background} onOpenBackground={nav.onOpenBackground} {...settingsProps} onChange={settingsProps.onOptionsChange} activity={activity} translate={translate} onTranslateChange={setTranslate} />
               </AskAiContext.Provider>
             )}
             onExport={() => exportActivity(activity)}

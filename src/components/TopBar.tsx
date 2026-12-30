@@ -19,7 +19,7 @@ import { isPhone, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
 import { draftReasons, draftVersion, studyStatus } from '../studyStatus'
 import { StudyStatsRow } from './ActivitySummary'
-import { PhoneMenu } from './PhoneMenu'
+import { PhoneMenu, type SettingsNav } from './PhoneMenu'
 import { StudyStatusTag } from './StudyStatusTag'
 import { RESEARCH_METHOD_LABELS, type Activity } from '../types'
 
@@ -39,8 +39,8 @@ interface Props {
   onToggleSide: () => void
   rightOpen: boolean
   onToggleRight: () => void
-  /** Phones: the study's settings, which open inside the menu (Tamy, 2026-12-29). */
-  settings: (closeMenu: () => void) => ReactNode
+  /** Phones: the study's settings, a view of the menu (Tamy, 2026-12-29). */
+  settings: (nav: SettingsNav) => ReactNode
   /** Goes back (to the project the activity belongs to). */
   onBack?: () => void
   onExport: () => void
