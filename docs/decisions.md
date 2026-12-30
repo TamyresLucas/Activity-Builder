@@ -34,7 +34,7 @@ Decisions about how the work is done and recorded (prompt edits in Braintrust, t
   - **The moderator runs on Braintrust (Tamy, 2026-12-14: "Yes, connect it"):** `respondent-moderator` saved in this app's Braintrust project on gpt-6.1-terra, low reasoning, created by the Respondent Experience's own script; the key is copied to that repo's `.env.local`.
   - **The moderator prompt is documented in the respondent experience doc, not this app's prompts doc (Tamy, 2026-12-14):** tab Deliverables > AI moderator prompt of "AI Interview respondent experience: product discovery" (https://claude.ai/artifact/Nvsmxo7JekygttUmFzzQQe#76307299-3c06).
   - **AI moderator and AI assistant are two roles (Tamy, 2026-12-14: "two different roles even though they might have overlapping prompts"):** the rule is in [ai-pipeline.md](architecture/ai-pipeline.md).
-  - **Desktop and mobile preview (Tamy, 2026-12-14):** Launch's Preview opens the respondent app in a preview with Desktop and Mobile tabs; nothing answered there is saved.
+  - **Desktop and mobile preview (Tamy, 2026-12-14):** Launch's Preview opens the respondent app in a preview with Desktop and Mobile tabs; nothing answered there is saved. **No Preview on Launch (Tamy, 2026-12-30: "we should not have preview here"):** a study is previewed from Design's top bar or the project page.
 
 ## 2026-12-09
 - **The design system goes to Claude Design for PMs (Tamy, 2026-12-09):** PMs prototype on brand in Claude Design, with no install. The design system is published as the Claude artifact "Discuss Design System" (https://claude.ai/artifact/SFCtocpuq8rJTVGGLCZLPd), a Design System synced from code (`editing: "code"`), with the real components on `window.DiscussDs`, not look-alikes.

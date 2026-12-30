@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { Check, Copy, Eye } from '@phosphor-icons/react'
+import { Check, Copy } from '@phosphor-icons/react'
 import type { Activity } from '../types'
-import { RESPONDENT_URL, openRespondentPreview, studyLink } from '../respondentPreview'
+import { RESPONDENT_URL, studyLink } from '../respondentPreview'
 
 /** A button for a part of the platform this prototype does not have: shown as it is today, saying so on hover. */
 function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
@@ -21,7 +21,7 @@ function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
 /**
  * The Launch tab, as the platform's launch page is today (Jilleun and Zolin, 2026-11-18 and 2026-11-20: copy it and change nothing; "get rid of that illustration"): find participants
  * through the panel, or invite your own through Respondent Hub or a shareable link. Recruiting and Respondent Hub live elsewhere in the platform; Copy Link copies this study's link to the Respondent Experience, which carries the
- * study itself while the two apps have no shared backend (`src/respondentLink.ts`).
+ * study itself while the two apps have no shared backend (`src/respondentLink.ts`). No Preview here (Tamy, 2026-12-30): it is in Design's top bar.
  */
 export function LaunchPanel({ activity }: { activity: Activity }) {
   const [copied, setCopied] = useState(false)
@@ -32,7 +32,6 @@ export function LaunchPanel({ activity }: { activity: Activity }) {
         setCopied(true)
         window.setTimeout(() => setCopied(false), 2000)
       }, () => undefined)
-  const preview = () => openRespondentPreview(activity)
   return (
     <main className="min-h-0 flex-1 overflow-y-auto" aria-label="Launch">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 py-12">
@@ -50,11 +49,6 @@ export function LaunchPanel({ activity }: { activity: Activity }) {
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
             <Elsewhere label="Respondent Hub" variant="outline" />
-            {RESPONDENT_URL && (
-              <Button variant="outline" onClick={preview}>
-                <Eye size={16} aria-hidden /> Preview
-              </Button>
-            )}
             {RESPONDENT_URL ? (
               <Button variant="outline" onClick={copy} aria-live="polite">
                 {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Link copied' : 'Copy Link'}

@@ -179,7 +179,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground md:inline">Edited {timeAgo(activity.updatedAt)}</span>
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
-          {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
+          {/* Preview is on Design only (the Launch page has none either; Tamy, 2026-12-30). */}
           {/* Preview is outline and Publish, on its right, the primary action (Tamy, 2026-12-14). */}
           {stage !== 'launch' && (
             <Button className="max-md:order-4 max-md:ml-auto max-lg:size-10 max-lg:px-0" variant="outline" aria-label="Preview" onClick={onPreview}>
