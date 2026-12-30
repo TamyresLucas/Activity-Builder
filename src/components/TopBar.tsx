@@ -166,7 +166,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
 
       {!creating && (
         <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:max-lg:ml-auto md:max-lg:shrink-0 lg:flex-1">
-          {/* Only when there is room beside the tabs (desktop); below lg Preview and Publish are icons too, so the study name keeps the room. */}
+          {/* The edited time shows at every width but a phone's (Tamy, 2026-12-30; it was hidden below lg); below lg Preview and Publish are icons, so the study name keeps the room. */}
           {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
           {saveFailed ? (
             <Tooltip>
@@ -180,7 +180,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               <TooltipContent className="max-w-xs">{SAVE_FAILED}</TooltipContent>
             </Tooltip>
           ) : (
-            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground lg:inline">Edited {timeAgo(activity.updatedAt)}</span>
+            stage !== 'launch' && <span className="mr-2 hidden whitespace-nowrap text-sm text-secondary-muted-foreground md:inline">Edited {timeAgo(activity.updatedAt)}</span>
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* The Launch tab has its own actions on the page (2026-11-20), so the bar shows Preview on Design only. */}
