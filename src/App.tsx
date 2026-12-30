@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { List, Sparkle } from '@phosphor-icons/react'
+import { ListBullets, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -2084,7 +2084,8 @@ export default function App() {
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden.
                 The selected one's icon is filled (Tamy, 2026-12-29). */}
             {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
-              <NavRailItem icon={<List weight={leftShown && leftView === 'outline' ? 'fill' : 'regular'} />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
+              {/* A bullet list that stays regular when selected, unlike Ask AI's icon (Tamy, 2026-12-30). */}
+              <NavRailItem icon={<ListBullets weight="regular" />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
                 icon={<Sparkle weight={chatLayout === 'sidebar' && leftShown && leftView === 'chat' ? 'fill' : 'regular'} />}
                 label="Ask AI"

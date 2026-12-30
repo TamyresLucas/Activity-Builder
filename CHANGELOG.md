@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-30
+- The Outline's icon in the left rail is a bullet list, and it no longer fills when selected.
+
 ## 2026-12-29
 - **Deployed** deploy-2026-12-29-3: 9b66cc7 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag.
 - Made both side panels narrower by default (328px, from 419), and gave the study's cards a least width of 440px from tablets up: with less room between the panels the study scrolls sideways instead of squeezing them. The Summary's "Expected completion time" is now "Duration", and the Summary's descriptions wrap, so nothing is cut off. Phones are unchanged.
