@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
+import { ArrowLeft, CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, useBarTight, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -105,10 +105,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
-              {/* Below lg only the folder shows, as a 40px tap target; the name stays in the button's label. */}
+              {/* Below lg only an icon shows, as a 40px tap target: a back arrow, since a folder alone doesn't say it goes back (Tamy, 2026-12-30); the name stays in the button's label. */}
               <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:hidden" onClick={onBack}>
-                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
-                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
+                <ArrowLeft size={16} aria-hidden className="shrink-0 lg:hidden" />
+                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden max-lg:hidden" />
+                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 lg:group-hover:block lg:group-focus-visible:block" />
                 <span className="hidden truncate lg:inline">{projectName}</span>
               </button>
             </TooltipTrigger>

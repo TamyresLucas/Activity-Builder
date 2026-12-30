@@ -67,7 +67,7 @@ const subscribe = (onChange: () => void) => {
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
-/** Tablet widths (Tailwind's md to lg): the top bar shows the project as a folder, without its name. */
+/** Tablet widths (Tailwind's md to lg): the top bar shows the project as a back arrow, without its name. */
 const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
 /** What the two panel toggles take in the top bar with their gaps, px. */
 export const TOGGLES_ROOM = 108

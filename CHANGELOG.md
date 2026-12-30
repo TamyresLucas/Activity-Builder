@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- In the top bar, the way back to the project is a back arrow, not a folder, when the project's name is hidden (768 to 1023px).
 - The panel buttons' icon is a perfect square, and in the side menu the button has a section of its own with a line under it.
 - In a narrower window, once the study's name would be cut off in the top bar, the two panel buttons move beside the panels: the left one into the side menu, the right one beside "AI interview", or alone at the right edge when that panel is hidden.
 - The top bar keeps "Edited … ago" in windows from 768px wide, not only from 1024px.
