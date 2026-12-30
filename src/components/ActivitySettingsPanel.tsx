@@ -1,5 +1,5 @@
 import { useConfirmDelete } from './ConfirmDelete'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { FEATURES } from '../features'
 import {
   Button,
@@ -21,7 +21,7 @@ import {
   Input,
   NumberInput,
   RadioGroup,
-  RadioGroupFieldItem,
+  RadioGroupFieldItem, RadioGroupItem,
   Select,
   SelectContent,
   SelectItem,
@@ -406,10 +406,10 @@ export function ActivitySettings(props: SettingsProps) {
   )
 }
 
-/** The voice's list: the closed field is the voice profile itself, its name and characteristics. */
-export function VoiceSelect({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
+/** Playing one voice's preview at a time. */
+function useVoicePreview() {
   const [playingId, setPlayingId] = useState<string | null>(null)
-  // Leaving the tab stops any preview that is still speaking.
+  // Leaving the list stops any preview that is still speaking.
   useEffect(() => () => stopPreview(), [])
   const togglePlay = (v: Voice) => {
     if (playingId === v.value) {
@@ -420,6 +420,12 @@ export function VoiceSelect({ value, onChange }: { value: string; onChange: (voi
       playPreview(v, () => setPlayingId((id) => (id === v.value ? null : id)))
     }
   }
+  return { playingId, togglePlay }
+}
+
+/** The voice's list: the closed field is the voice profile itself, its name and characteristics. */
+export function VoiceSelect({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
+  const { playingId, togglePlay } = useVoicePreview()
   const voice = VOICES.find((v) => v.value === value) ?? VOICES[0]
   return (
     <Select value={value} onValueChange={onChange}>
@@ -447,6 +453,32 @@ export function VoiceSelect({ value, onChange }: { value: string; onChange: (voi
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+/** The voices one below the other, on a phone, where the list takes the panel (Tamy, 2026-12-29; `PhoneSettings`): a tap on a row chooses it, and its play button always shows, since touch has no hover. */
+export function VoiceList({ value, onChange }: { value: string; onChange: (voice: string) => void }) {
+  const { playingId, togglePlay } = useVoicePreview()
+  const id = useId()
+  return (
+    <RadioGroup value={value} onValueChange={onChange} aria-label="AI moderator voice" className="flex flex-col gap-0 divide-y divide-border">
+      {VOICES.map((v) => (
+        <div key={v.value} className="flex items-center gap-2 pr-3 hover:bg-accent-soft">
+          <label htmlFor={`${id}-${v.value}`} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4">
+            <RadioGroupItem id={`${id}-${v.value}`} value={v.value} />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-ui-label text-surface-foreground">{v.name}</span>
+              <span className="text-ui-caption text-secondary-muted-foreground">{`${v.traits} · ${v.gender}`}</span>
+            </span>
+          </label>
+          {canSpeak && (
+            <Button variant="ghost" size="icon" className="shrink-0" aria-label={`${playingId === v.value ? 'Stop' : 'Play'} ${v.name} preview`} onClick={() => togglePlay(v)}>
+              {playingId === v.value ? <Stop size={16} weight="fill" aria-hidden /> : <Play size={16} weight="fill" aria-hidden />}
+            </Button>
+          )}
+        </div>
+      ))}
+    </RadioGroup>
   )
 }
 

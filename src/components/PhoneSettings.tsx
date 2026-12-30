@@ -1,10 +1,10 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Button, DatePicker, Field, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Switch } from '@discuss-ds/ui'
-import { CalendarX, Devices, FileText, Info, Microphone, VideoCamera } from '@phosphor-icons/react'
+import { CalendarX, CaretRight, Devices, FileText, Info, Sparkle, VideoCamera } from '@phosphor-icons/react'
 import { OpensRow, type SettingsNav } from './PhoneMenu'
 import { METHODS } from '../methods'
-import { ACTIVITY_LABELS, PROJECT_CONSENT_FORMS } from '../options'
-import { BackgroundContext, CONSENT_FORMS_URL, UI_LANGUAGES, VoiceSelect, monthAhead, useOptionEditing, type SettingsProps } from './ActivitySettingsPanel'
+import { ACTIVITY_LABELS, PROJECT_CONSENT_FORMS, VOICES } from '../options'
+import { BackgroundContext, CONSENT_FORMS_URL, UI_LANGUAGES, VoiceList, monthAhead, useOptionEditing, type SettingsProps } from './ActivitySettingsPanel'
 
 /** A setting that is on or off. A tap anywhere on its text switches it; what it needs when on shows right under it, in the same row. */
 function SwitchRow({ title, tag, help, checked, onChange, children }: { title: string; tag?: ReactNode; help?: ReactNode; checked: boolean; onChange: (on: boolean) => void; children?: ReactNode }) {
@@ -50,7 +50,7 @@ interface Translate {
 export const NO_TRANSLATION: Translate = { on: false, from: 'English', into: 'Spanish' }
 
 /**
- * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), in the menu's place: a list of sections, each opened in its turn in place of the list (Tamy, same day), with switches at the right of its rows and the background context in full under the voice. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
+ * The study's settings on a phone (Tamy, 2026-12-29: "use mobile design patterns of settings to organize and segment better"), in the menu's place: a list of sections, each opened in its turn in place of the list (Tamy, same day), with switches at the right of its rows the voice in AI Moderator opening its list the same way, and the background context in full under it. The same settings as `ActivitySettings` and `AiModeratorSettings`, which tablets and desktop keep; a setting added there is added here.
  * The study type list and the written-in languages, off by their feature flags, aren't here.
  */
 export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...props }: SettingsProps & { view?: string; onOpen: SettingsNav['onOpen']; translate: Translate; onTranslateChange: (translate: Translate) => void }) {
@@ -61,6 +61,15 @@ export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...p
   const [endOn, setEndOn] = useState(!!options.endDate)
   useEffect(() => setEndOn(!!options.endDate), [activity.id, options.endDate])
 
+  const voiceId = useId()
+  const voice = VOICES.find((v) => v.value === options.voice) ?? VOICES[0]
+  if (view === 'voice') {
+    return (
+      <div className="border-b border-border">
+        <VoiceList value={options.voice} onChange={(voice) => set({ voice })} />
+      </div>
+    )
+  }
   const sections: { id: string; title: string; icon: ReactNode; shows: boolean; content: ReactNode }[] = [
     {
       id: 'general',
@@ -186,13 +195,20 @@ export function PhoneSettings({ view, onOpen, translate, onTranslateChange, ...p
     {
       id: 'moderator',
       title: 'AI Moderator',
-      icon: <Microphone />,
+      icon: <Sparkle />,
       shows: !!config.interviewer,
       content: (
         <>
           <div className="flex flex-col gap-2 px-4 py-3">
-            <p className="text-ui-label text-surface-foreground">Voice</p>
-            <VoiceSelect value={options.voice} onChange={(voice) => set({ voice })} />
+            <p id={voiceId} className="text-ui-label text-surface-foreground">Voice</p>
+            {/* The look of the dropdown's field, with the arrow of a row that opens a view (Tamy, 2026-12-29). */}
+            <button data-opens="voice" type="button" aria-describedby={voiceId} onClick={() => onOpen('voice', 'Voice')} className="flex w-full items-center gap-2 rounded-md border border-input-muted bg-surface px-3 py-2 text-left transition-colors hover:border-input-accent">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-ui-label text-surface-foreground">{voice.name}</span>
+                <span className="text-ui-caption text-secondary-muted-foreground">{`${voice.traits} · ${voice.gender}`}</span>
+              </span>
+              <CaretRight size={16} className="shrink-0 text-surface-foreground" aria-hidden />
+            </button>
           </div>
           {props.onBackgroundChange && (
             <div className="px-4 py-4">

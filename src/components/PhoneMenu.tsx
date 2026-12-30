@@ -6,9 +6,9 @@ import type { Stage } from './TopBar'
 
 /** What the settings need from the menu they are in. */
 export interface SettingsNav {
-  /** The section of the settings showing; none is the list of sections. */
+  /** The view of the settings showing (a section, or the list of voices); none is the list of sections. */
   view?: string
-  /** Opens a section in place of the list; the row that opens it has `data-opens` with the same id. */
+  /** Opens one of them in place of what shows; the row that opens it has `data-opens` with the same id. */
   onOpen: (id: string, title: string) => void
   closeMenu: () => void
 }
@@ -68,7 +68,7 @@ interface Props {
  */
 export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, onBack }: Props) {
   const [open, setOpen] = useState(false)
-  /** The views opened over the menu's rows, the last one showing: Settings, then a section of it. */
+  /** The views opened over the menu's rows, the last one showing: Settings, a section of it, the voices. */
   const [views, setViews] = useState<View[]>([])
   const view = views.at(-1)
   const body = useRef<HTMLDivElement>(null)
