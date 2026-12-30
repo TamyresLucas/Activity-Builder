@@ -4,7 +4,7 @@ import { SIDE_PANEL } from '../narrowPanels'
 /** The width of a side panel. */
 export const PANEL_WIDTH = `${SIDE_PANEL}px`
 
-/** The right column's width: fixed (Tamy, 2026-12-04: it can no longer be dragged; it could since 2026-11-13). Panels in the column read the variable. */
+/** The right column's width, which the researcher can drag (Tamy, 2026-12-30; it was fixed from 2026-12-04). Panels in the column read the variable. */
 export const RIGHT_PANEL_WIDTH = `var(--right-panel-width, ${PANEL_WIDTH})`
 
 /** The Ask AI panel's width on the left, which the researcher can widen by dragging its edge (Tamy, 2026-12-04), from the panels' width up to this. */
@@ -24,7 +24,7 @@ export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, 
     <div
       ref={ref}
       tabIndex={drawer ? -1 : undefined}
-      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute ${half === 'top' ? 'top-0 bottom-1/2' : half === 'bottom' ? 'top-1/2 bottom-0 border-t border-border' : 'inset-y-0'} ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open ? 'shadow-lg' : ''}` : ''} ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
+      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute ${half === 'top' ? 'top-0 bottom-1/2' : half === 'bottom' ? 'top-1/2 bottom-0 border-t border-border' : 'inset-y-0'} ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open ? 'shadow-lg' : ''}` : 'relative'} ${resizing ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
       style={{ width: open ? width : 0 }}
       inert={!open || covered}
       aria-hidden={!open || covered}

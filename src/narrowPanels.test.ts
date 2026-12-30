@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, widestChat } from './narrowPanels'
+import { MAX_SIDE_PANEL, MIN_OUTLINE, MIN_STUDY, MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, panelWidths, widestChat } from './narrowPanels'
 
 describe('panelLayout', () => {
   it('keeps the right column beside the study while every column fits', () => {
@@ -19,6 +19,29 @@ describe('panelLayout', () => {
   })
   it('fits the cards beside both panels in a 1280px window, with no sideways scroll', () => {
     expect(1280 - 64 - 2 * SIDE_PANEL - 15).toBeGreaterThanOrEqual(MIN_STUDY_CONTENT)
+  })
+})
+
+describe('panelWidths', () => {
+  const asDragged = { left: 'outline' as const, outline: 560, right: 560, rightShown: true }
+  it('keeps the dragged widths while the study has its least room', () => {
+    expect(panelWidths(1920, asDragged)).toMatchObject({ outline: 560, right: 560, maxOutline: MAX_SIDE_PANEL, maxRight: MAX_SIDE_PANEL })
+  })
+  it('narrows the Outline first, then the right column, and never the study', () => {
+    const at1280 = panelWidths(1280, asDragged)
+    expect(at1280).toMatchObject({ outline: 371, right: 560 })
+    expect(1280 - 64 - at1280.outline - at1280.right).toBe(MIN_STUDY)
+    expect(panelWidths(1100, asDragged)).toMatchObject({ outline: 328, right: 423, layout: { drawer: false } })
+  })
+  it('does not turn the right column into a drawer when a panel is dragged', () => {
+    expect(panelWidths(1005, asDragged)).toMatchObject({ outline: 328, right: 328, layout: { drawer: false } })
+  })
+  it('gives the Outline the right column\'s room when that is hidden or a drawer', () => {
+    expect(panelWidths(1280, { ...asDragged, rightShown: false }).outline).toBe(560)
+    expect(panelWidths(900, asDragged)).toMatchObject({ outline: 551, right: 551, layout: { drawer: true } })
+  })
+  it('lets the Outline be narrower than its default', () => {
+    expect(panelWidths(1280, { ...asDragged, outline: MIN_OUTLINE }).outline).toBe(264)
   })
 })
 
