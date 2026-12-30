@@ -2029,7 +2029,7 @@ export default function App() {
                   },
                 }}
               >
-                <PhoneSettings key={activity.id} background={nav.background} onOpenBackground={nav.onOpenBackground} {...settingsProps} onChange={settingsProps.onOptionsChange} activity={activity} translate={translate} onTranslateChange={setTranslate} />
+                <PhoneSettings key={activity.id} view={nav.view} onOpen={nav.onOpen} {...settingsProps} onChange={settingsProps.onOptionsChange} activity={activity} translate={translate} onTranslateChange={setTranslate} />
               </AskAiContext.Provider>
             )}
             onExport={() => exportActivity(activity)}

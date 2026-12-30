@@ -6,14 +6,36 @@ import type { Stage } from './TopBar'
 
 /** What the settings need from the menu they are in. */
 export interface SettingsNav {
-  /** Showing the background context, a view of its own, and how to open it. */
-  background: boolean
-  onOpenBackground: () => void
+  /** The view of the settings showing (a section, or the background context); none is the list of sections. */
+  view?: string
+  /** Opens one of their views in place of what shows; the row that opens it has `data-opens` with the same id. */
+  onOpen: (id: string, title: string) => void
   closeMenu: () => void
 }
 
-/** What the panel shows: its rows, the settings, or the settings' background context. */
-type View = 'menu' | 'settings' | 'background'
+/** A view that took the menu's place, and where the one under it was scrolled to. */
+interface View {
+  id: string
+  title: string
+  top: number
+}
+
+/** A row that opens another view: the menu's own row with a chevron, under a line from edge to edge. */
+export function OpensRow({ id, icon, label, onOpen }: { id: string; icon: ReactNode; label: string; onOpen: (id: string, title: string) => void }) {
+  return (
+    <SidebarNavItem
+      data-opens={id}
+      icon={icon}
+      label={
+        <span className="flex items-center justify-between gap-2">
+          {label}
+          <CaretRight size={16} aria-hidden />
+        </span>
+      }
+      onClick={() => onOpen(id, label)}
+    />
+  )
+}
 
 interface Props {
   studyName: string
@@ -34,19 +56,23 @@ interface Props {
  */
 export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, onBack }: Props) {
   const [open, setOpen] = useState(false)
-  const [view, setView] = useState<View>('menu')
+  /** The views opened over the menu's rows, the last one showing: Settings, a section of it, the background context. */
+  const [views, setViews] = useState<View[]>([])
+  const view = views.at(-1)
   const body = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
-  /** Where the settings were scrolled to when the background context opened. */
-  const settingsTop = useRef(0)
-  /** A view opens at its top with the focus on its back arrow; going back returns to the row that opened it. */
-  const show = (next: View) => {
-    const from = view
-    if (next === 'background') settingsTop.current = body.current?.scrollTop ?? 0
-    flushSync(() => setView(next))
-    const returning = next === 'menu' || from === 'background'
-    body.current?.scrollTo({ top: returning && next === 'settings' ? settingsTop.current : 0, behavior: 'instant' })
-    ;(returning ? body.current?.querySelector<HTMLElement>(`[data-opens="${from}"]`) : back.current)?.focus({ preventScroll: true })
+  /** A view opens at its top with the focus on its back arrow; going back returns to the row that opened it, where it was. */
+  const show = (id: string, title: string) => {
+    const top = body.current?.scrollTop ?? 0
+    flushSync(() => setViews([...views, { id, title, top }]))
+    body.current?.scrollTo({ top: 0, behavior: 'instant' })
+    back.current?.focus({ preventScroll: true })
+  }
+  const goBack = () => {
+    if (!view) return
+    flushSync(() => setViews(views.slice(0, -1)))
+    body.current?.scrollTo({ top: view.top, behavior: 'instant' })
+    body.current?.querySelector<HTMLElement>(`[data-opens="${view.id}"]`)?.focus({ preventScroll: true })
   }
   const pick = (then: () => void) => () => {
     setOpen(false)
@@ -58,7 +84,7 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
       onOpenChange={(next) => {
         setOpen(next)
         // It opens on its rows.
-        if (next) setView('menu')
+        if (next) setViews([])
       }}
     >
       <SheetTrigger asChild>
@@ -69,21 +95,21 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
       <SheetContent side="left" hideClose className="w-80 max-w-[85vw]" aria-describedby={undefined}>
         <SheetHeader className="flex-row items-start gap-2 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-3">
           {/* Smaller and lighter than a sheet's title, and centred on the X, which is in the same row for that (Tamy, 2026-12-29). It wraps: the top bar cuts a long name. */}
-          {view !== 'menu' && (
-            <Button ref={back} variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={view === 'settings' ? 'Back to menu' : 'Back to settings'} onClick={() => show(view === 'settings' ? 'menu' : 'settings')}>
+          {view && (
+            <Button ref={back} variant="ghost" size="icon-sm" className="-ml-2 shrink-0" aria-label={`Back to ${views.at(-2)?.title ?? 'menu'}`} onClick={goBack}>
               <ArrowLeft size={16} aria-hidden />
             </Button>
           )}
-          <SheetTitle className={`min-w-0 flex-1 text-ui-label font-medium break-words ${view === 'menu' ? 'text-secondary-muted-foreground' : 'text-surface-foreground'}`}>{view === 'menu' ? studyName : view === 'settings' ? 'Settings' : 'AI Moderator'}</SheetTitle>
+          <SheetTitle className={`min-w-0 flex-1 text-ui-label font-medium break-words ${view ? 'text-surface-foreground' : 'text-secondary-muted-foreground'}`}>{view ? view.title : studyName}</SheetTitle>
           <SheetClose asChild>
             <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Close menu">
               <X size={16} aria-hidden />
             </Button>
           </SheetClose>
         </SheetHeader>
-        <SheetBody ref={body} className={`pb-[env(safe-area-inset-bottom)] ${view === 'menu' ? 'gap-6' : 'px-0 pt-0'}`}>
+        <SheetBody ref={body} className={`pb-[env(safe-area-inset-bottom)] ${view ? 'px-0 pt-0' : 'gap-6'}`}>
           {/* The settings take the place of everything in the menu, the back arrow in the header brings it back (Tamy, 2026-12-29). */}
-          {view !== 'menu' ? settings?.({ background: view === 'background', onOpenBackground: () => show('background'), closeMenu: () => setOpen(false) }) : (<>
+          {view ? settings?.({ view: views.length > 1 ? view.id : undefined, onOpen: show, closeMenu: () => setOpen(false) }) : (<>
           {stats}
           {stage && (
             <nav aria-label="Builder">
@@ -98,17 +124,7 @@ export function PhoneMenu({ studyName, stage, stats, onStageChange, settings, on
           <div className="-mx-2 mt-auto flex shrink-0 flex-col">
             {settings && (
               <ul className="border-t border-border p-2">
-                <SidebarNavItem
-                  data-opens="settings"
-                  icon={<SlidersHorizontal />}
-                  label={
-                    <span className="flex items-center justify-between gap-2">
-                      Settings
-                      <CaretRight size={16} aria-hidden />
-                    </span>
-                  }
-                  onClick={() => show('settings')}
-                />
+                <OpensRow id="settings" icon={<SlidersHorizontal />} label="Settings" onOpen={show} />
               </ul>
             )}
             <div className="border-t border-border p-2">
