@@ -3,7 +3,7 @@ import { Info } from '@phosphor-icons/react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 
 /**
- * An info icon beside a title that says what it is for in a tooltip (Tamy, 2026-12-30: the Summary's cards, in place of a line under the title). It opens on hover and keyboard focus, and on a tap,
+ * An info icon beside a title that says what it is for in a tooltip (Tamy, 2026-12-30: the Summary's cards and Background context, in place of a line under the title). It opens on hover and keyboard focus, and on a tap,
  * as a touch screen has no hover: a tooltip's trigger normally closes it when pressed, which `preventDefault` stops.
  */
 export function InfoTip({ about, children }: { /** What it explains, for screen readers: "About the research goal". */ about: string; children: string }) {
@@ -14,7 +14,7 @@ export function InfoTip({ about, children }: { /** What it explains, for screen 
         <Button
           variant="ghost"
           size="icon-sm"
-          className="-ml-1 shrink-0"
+          className="shrink-0"
           aria-label={`About the ${about}`}
           onPointerDown={(e) => e.preventDefault()}
           onClick={(e) => {

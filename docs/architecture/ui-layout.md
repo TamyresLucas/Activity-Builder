@@ -73,4 +73,4 @@ A `PreToolUse` hook (`.claude/hooks/ds-primitives-first.mjs`, in `.claude/settin
 
 **Double-click on the chat's edge (same day; `doubleClickWidth` in `src/narrowPanels.ts`):** wider than the default 328px (also its least), it goes back to it; at the default, to the widest the window allows. For people who can't drag.
 
-**The Summary's cards say what they are for in an info icon (Tamy, 2026-12-30; `InfoTip.tsx`):** beside the title of Research goal, Audience profile and Learning objectives, on hover, keyboard focus or a tap, instead of a line under the title. Background context and a question's guidance keep the line.
+**The Summary's cards and Background context say what they are for in an info icon (Tamy, 2026-12-30; `InfoTip.tsx`):** 8px from the title of Research goal, Audience profile, Learning objectives and Background context, on hover, keyboard focus or a tap, instead of a line under the title. A question's guidance keeps the line.

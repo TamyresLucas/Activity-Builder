@@ -60,7 +60,7 @@ const AUDIENCE_MAX_CHARS = 1000
  * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
 export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, tip, below, labelled }: {
-  /** What the text is for, in an info icon's tooltip beside the label instead of a line under it (the Summary's cards; Tamy, 2026-12-30). */ tip?: string;
+  /** What the text is for, in an info icon's tooltip beside the label instead of a line under it (the Summary's cards and Background context; Tamy, 2026-12-30). */ tip?: string;
   /** A line under the label that says what the text is for (Tamy, 2026-12-02). */ support?: ReactNode;
   /** Content under the text inside the card, outside the editor (the background context's Attach button). */ below?: ReactNode;
   /** A review step's proposed text for this card, when the card is not found by `target` (a question's guidance in its settings). */ proposed?: string;
