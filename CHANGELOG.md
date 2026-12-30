@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-29
+- **Deployed** deploy-2026-12-29-3: 9b66cc7 to https://activity-builder-blush.vercel.app, 2 commits since the last deploy tag.
 - Made both side panels narrower by default (328px, from 419), and gave the study's cards a least width of 440px from tablets up: with less room between the panels the study scrolls sideways instead of squeezing them. The Summary's "Expected completion time" is now "Duration", and the Summary's descriptions wrap, so nothing is cut off. Phones are unchanged.
 - **Deployed** deploy-2026-12-29-2: f8364e2 to https://activity-builder-blush.vercel.app, 16 commits since the last deploy tag.
 - In the phone menu, the AI Moderator's voice is a field showing the chosen voice; it opens the voices in the panel's place, one below the other, each with a play button. AI Moderator has a sparkle icon.
