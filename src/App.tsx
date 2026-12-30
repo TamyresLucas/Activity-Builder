@@ -2060,8 +2060,12 @@ export default function App() {
           <div className="relative flex min-h-0 flex-1" aria-busy={loadingStudy || undefined}>
             {/* The rail at the left edge picks what the left panel shows (Tamy, 2026-11-25; the design system's NavRail, Figma "Design rail"). A picked item opens the panel if it was hidden.
                 The selected one's icon is filled (Tamy, 2026-12-29). */}
-            {!layout.fullWidth && <NavRail aria-label="Left panel" className="bg-surface">
-              {barTight && <PanelToggle side="left" open={leftShown} onToggle={toggleLeft} className="shrink-0" />}
+            {!layout.fullWidth && <NavRail
+              aria-label="Left panel"
+              // The panel's button in a section of its own, with a line under it (Tamy, 2026-12-30), as tall as the panel's header (the chat's is 1px shorter) so their lines meet.
+              header={barTight ? <PanelToggle side="left" open={leftShown} onToggle={toggleLeft} /> : undefined}
+              className={`bg-surface ${!barTight ? '' : chatInColumn ? '[&>:first-child]:h-14' : '[&>:first-child]:h-14.25'}`}
+            >
               {/* A bullet list that stays regular when selected, unlike Ask AI's icon (Tamy, 2026-12-30). */}
               <NavRailItem icon={<ListBullets weight="regular" />} label="Outline" selected={leftShown && leftView === 'outline'} onClick={() => { setLeftView('outline'); showLeft() }} />
               <NavRailItem
@@ -2194,7 +2198,7 @@ export default function App() {
             </AskAiContext.Provider>
             </SlidePanel>
             {expandColumn && (
-              <div className="flex w-14 shrink-0 justify-center border-l border-border bg-surface pt-3" inert={rightOpen}>
+              <div className="flex w-14 shrink-0 justify-center border-l border-border bg-surface pt-2" inert={rightOpen}>
                 <PanelToggle side="right" open={false} onToggle={toggleRight} keepFocus={!layout.drawer} />
               </div>
             )}
