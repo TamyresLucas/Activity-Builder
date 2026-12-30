@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { barTight, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_STUDY, MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, panelWidths, widestChat } from './narrowPanels'
+import { MAX_SIDE_PANEL, MIN_OUTLINE, MIN_STUDY, MIN_STUDY_CONTENT, SIDE_PANEL, panelLayout, panelWidths, widestChat } from './narrowPanels'
 
 describe('panelLayout', () => {
   it('keeps the right column beside the study while every column fits', () => {
-    expect(panelLayout(1005, SIDE_PANEL)).toEqual({ drawer: false, fullWidth: false })
-    expect(panelLayout(1004, SIDE_PANEL).drawer).toBe(true)
+    expect(panelLayout(973, SIDE_PANEL)).toEqual({ drawer: false, fullWidth: false })
+    expect(panelLayout(972, SIDE_PANEL).drawer).toBe(true)
   })
   it('counts the chat as wide as it was dragged', () => {
     expect(panelLayout(1280, SIDE_PANEL).drawer).toBe(false)
@@ -34,27 +34,14 @@ describe('panelWidths', () => {
     expect(panelWidths(1100, asDragged)).toMatchObject({ outline: 328, right: 423, layout: { drawer: false } })
   })
   it('does not turn the right column into a drawer when a panel is dragged', () => {
-    expect(panelWidths(1005, asDragged)).toMatchObject({ outline: 328, right: 328, layout: { drawer: false } })
+    expect(panelWidths(1005, asDragged)).toMatchObject({ outline: 328, right: 360, layout: { drawer: false } })
   })
   it('gives the Outline the right column\'s room when that is hidden or a drawer', () => {
     expect(panelWidths(1280, { ...asDragged, rightShown: false }).outline).toBe(560)
-    expect(panelWidths(900, asDragged)).toMatchObject({ outline: 551, right: 551, layout: { drawer: true } })
+    expect(panelWidths(900, asDragged)).toMatchObject({ outline: 537, right: 560, layout: { drawer: true } })
   })
   it('lets the Outline be narrower than its default', () => {
     expect(panelWidths(1280, { ...asDragged, outline: MIN_OUTLINE }).outline).toBe(264)
-  })
-})
-
-describe('barTight', () => {
-  it('moves the toggles out once the name is cut off, on tablet widths only', () => {
-    expect(barTight(826, false, 12, 0)).toBe(true)
-    expect(barTight(826, false, 0, 0)).toBe(false)
-    expect(barTight(1024, false, 12, 0)).toBe(false)
-    expect(barTight(767, false, 12, 0)).toBe(false)
-  })
-  it('brings them back only when their room is free again', () => {
-    expect(barTight(840, true, 0, 107)).toBe(true)
-    expect(barTight(860, true, 0, 116)).toBe(false)
   })
 })
 
@@ -62,8 +49,8 @@ describe('widestChat', () => {
   it('leaves the study its least room', () => {
     expect(widestChat(1440, 720)).toBe(720)
     expect(widestChat(1069, 720)).toBe(720)
-    expect(widestChat(1000, 720)).toBe(651)
-    expect(widestChat(768, 720)).toBe(419)
+    expect(widestChat(1000, 720)).toBe(637)
+    expect(widestChat(768, 720)).toBe(405)
     expect(widestChat(600, 720)).toBe(SIDE_PANEL)
   })
 })

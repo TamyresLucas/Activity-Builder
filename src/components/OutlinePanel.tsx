@@ -34,6 +34,8 @@ interface Props {
   aiReview?: AiReviewControls
   /** Open the Optimize tab on the first note about this card (a click on a question's red tag); `n` makes a repeat request count. */
   noteRequest?: { target: string; n: number }
+  /** The panel's card names it already (tablet widths; `PanelNav`): Add Question takes the title's row. */
+  noTitle?: boolean
 }
 
 /** An outline row that can be dragged anywhere to reorder; its original slot is dimmed while a copy follows the pointer. */
@@ -50,7 +52,7 @@ function SortableOutlineItem({ id, locked, children }: { id: string; locked?: bo
  * The left bar: the Outline (the study's parts in order, to jump to and reorder) and, beside it, Optimize (every note on the study, to review one at a time; Tamy, 2026-11-05). The header button
  * follows the tab: Add Question on Outline, Apply all on Optimize when more than one note can be applied.
  */
-export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview, noteRequest }: Props) {
+export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQuestion, locked, onApplySuggestions, onDismissSuggestion, onFixText, recommendations, onCreateQuestion, aiReview, noteRequest, noTitle }: Props) {
   const [tab, setTab] = useState<'outline' | 'optimize'>('outline')
   const [applyingAll, setApplyingAll] = useState(false)
   const [query, setQuery] = useState('')
@@ -173,7 +175,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
       <div className="flex h-14 shrink-0 items-center justify-between gap-2">
         {/* With Optimize off, a single tab read as a control with nothing to switch to (Tamy and Zolin, 2026-11-16): the panel has a plain heading instead. */}
         {!FEATURES.qualityCheck ? (
-          <h2 className="min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground">Outline</h2>
+          <h2 className={noTitle ? 'sr-only' : 'min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground'}>Outline</h2>
         ) : (
         <Tabs value={tab} onValueChange={(v) => setTab(v as 'outline' | 'optimize')}>
           <TabNavigation aria-label="Left panel">
@@ -200,7 +202,7 @@ export function OutlinePanel({ activity, selectedId, onSelect, onMove, onAddQues
         )}
         {tab === 'outline'
           ? !locked && (
-              <Button variant="outline" onClick={() => onAddQuestion()}>
+              <Button variant="outline" className={noTitle ? 'flex-1' : undefined} onClick={() => onAddQuestion()}>
                 <Plus size={16} aria-hidden /> Add Question
               </Button>
             )

@@ -1,7 +1,10 @@
-import { useLayoutEffect, useSyncExternalStore, type RefObject } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /** The left rail's width, px. */
 const RAIL = 64
+/** A floating card's gap to the window's edge, px (`pl-4`), and what a collapsed one takes with it: 36px icons, 4px of padding and its border. */
+export const CARD_GAP = 16
+export const COLLAPSED_CARD = CARD_GAP + 46
 /** A side panel's default width, px, left and right (Tamy, 2026-12-29: narrower, it was 419, so the study has more room). */
 export const SIDE_PANEL = 328
 /** How far the side panels can be dragged, px (Tamy, 2026-12-30: "allow me to resize the width … but having a minimum width"). The right one's least is its default: its tabs need it. */
@@ -22,6 +25,10 @@ const STUDY_PADDING = 64
 /** The study's least width with its cards at MIN_CARD, px. */
 export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING
 
+/** What the window's sides take besides the open panels, px: the rail, or on tablet widths the cards' gaps and the collapsed cards. */
+const sides = (windowWidth: number, leftOpen: boolean, rightBeside: boolean) =>
+  isTablet(windowWidth) ? (leftOpen ? CARD_GAP : COLLAPSED_CARD) + (rightBeside ? CARD_GAP : COLLAPSED_CARD) : RAIL
+
 export interface PanelLayout {
   /** The right column doesn't fit beside the study: it opens as a drawer over it. */
   drawer: boolean
@@ -31,7 +38,7 @@ export interface PanelLayout {
 
 /** How the right column is shown, from the window's width and the least width the left panel takes (0 when hidden). */
 export function panelLayout(windowWidth: number, leftWidth: number): PanelLayout {
-  const study = windowWidth - RAIL - leftWidth
+  const study = windowWidth - sides(windowWidth, leftWidth > 0, true) - leftWidth
   const fullWidth = isPhone(windowWidth)
   return { drawer: fullWidth || study - SIDE_PANEL < MIN_STUDY, fullWidth }
 }
@@ -41,20 +48,20 @@ export function panelLayout(windowWidth: number, leftWidth: number): PanelLayout
  * each one's most is what the other leaves. `left` is what is in the left panel (null when hidden); the chat has its own width and limits.
  */
 export function panelWidths(windowWidth: number, { left, outline, right, rightShown }: { left: 'outline' | { chat: number } | null; outline: number; right: number; rightShown: boolean }) {
-  const room = windowWidth - RAIL - MIN_STUDY
+  const room = (rightBeside: boolean) => windowWidth - sides(windowWidth, left !== null, rightBeside) - MIN_STUDY
   const leftLeast = left === null ? 0 : left === 'outline' ? Math.min(outline, SIDE_PANEL) : left.chat
   const layout = panelLayout(windowWidth, leftLeast)
   const fit = (width: number, min: number, most: number) => Math.max(min, Math.min(width, MAX_SIDE_PANEL, most))
   // In a drawer the right column is over the study, so the left panel doesn't take from its room.
-  const rightWidth = fit(right, MIN_RIGHT_PANEL, layout.drawer ? room : room - leftLeast)
-  const maxOutline = fit(MAX_SIDE_PANEL, MIN_OUTLINE, room - (rightShown && !layout.drawer ? rightWidth : 0))
+  const rightWidth = fit(right, MIN_RIGHT_PANEL, room(true) - (layout.drawer ? 0 : leftLeast))
+  const maxOutline = fit(MAX_SIDE_PANEL, MIN_OUTLINE, rightShown && !layout.drawer ? room(true) - rightWidth : room(false))
   const outlineWidth = Math.min(outline, maxOutline)
   const leftWidth = left === 'outline' ? outlineWidth : leftLeast
-  return { layout, outline: outlineWidth, maxOutline, right: rightWidth, maxRight: fit(MAX_SIDE_PANEL, MIN_RIGHT_PANEL, layout.drawer ? room : room - leftWidth) }
+  return { layout, outline: outlineWidth, maxOutline, right: rightWidth, maxRight: fit(MAX_SIDE_PANEL, MIN_RIGHT_PANEL, room(true) - (layout.drawer ? 0 : leftWidth)) }
 }
 
 /** The widest the chat can be in this window with the study still keeping MIN_STUDY, up to `max`. */
-export const widestChat = (windowWidth: number, max: number) => Math.max(SIDE_PANEL, Math.min(max, windowWidth - RAIL - MIN_STUDY))
+export const widestChat = (windowWidth: number, max: number) => Math.max(SIDE_PANEL, Math.min(max, windowWidth - sides(windowWidth, true, false) - MIN_STUDY))
 
 /** A double-click on a panel's edge: back to its default width when it has another, else the widest this window allows. */
 export const doubleClickWidth = (width: number, widest: number) => (width !== SIDE_PANEL ? SIDE_PANEL : widest)
@@ -67,36 +74,7 @@ const subscribe = (onChange: () => void) => {
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
-/** Tablet widths (Tailwind's md to lg): the top bar shows the project as a back arrow, without its name. */
-const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
-/** What the two panel toggles take in the top bar with their gaps, px. */
-export const TOGGLES_ROOM = 108
-/** The slim column at the right with the right panel's Show button, px (`w-14`). */
-export const EXPAND_COLUMN = 56
-
-/**
- * Whether the top bar is too narrow for the study's whole name with the panel toggles in it (Tamy, 2026-12-30: they move beside the panels then). `cut` is how much of the name is cut off and
- * `spare` the bar's empty room, as it is laid out now. With the toggles out (`tight`) their room has to be free again, and a little more, before they come back, so the bar never flips to and fro.
- */
-export const barTight = (windowWidth: number, tight: boolean, cut: number, spare: number) => isTablet(windowWidth) && (cut > 0 || (tight && spare < TOGGLES_ROOM + 8))
-
-/** Measures the top bar after each render and says when `barTight` changes. */
-export function useBarTight({ on, tight, onChange, name, tabs, actions }: { on: boolean; tight: boolean; onChange: (tight: boolean) => void; name: RefObject<HTMLElement | null>; tabs: RefObject<HTMLElement | null>; actions: RefObject<HTMLElement | null> }) {
-  const windowWidth = useWindowWidth()
-  useLayoutEffect(() => {
-    const measure = () => {
-      const [n, t, a] = [name.current, tabs.current, actions.current]
-      const next = on && !!n && !!t && !!a && barTight(windowWidth, tight, n.scrollWidth - n.clientWidth, a.getBoundingClientRect().left - t.getBoundingClientRect().right - 16)
-      if (next !== tight) onChange(next)
-    }
-    measure()
-    // The name is wider or narrower once its font has loaded.
-    let current = true
-    void document.fonts?.ready.then(() => current && measure())
-    return () => {
-      current = false
-    }
-  })
-}
+/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail (Tamy, 2026-12-30), and the top bar shows the project as a back arrow, without its name. */
+export const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)
