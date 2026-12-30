@@ -161,7 +161,7 @@
   text-decoration: line-through;
 }
 
-/* Narrow cards (Canvas's data-narrow: a phone, or little room between the panels; Tamy, 2026-12-29). The design system's cards wrap their tags and buttons, their answers (`wrap`, QuestionBody) and stack
+/* Narrow cards (Canvas's data-narrow, a phone; Tamy, 2026-12-29). The design system's cards wrap their tags and buttons, their answers (`wrap`, QuestionBody) and stack
    the stimulus by themselves; these are this app's own choices on top: less padding, and buttons that always show, as a touch screen has no hover. */
 [data-narrow] .group\/editor .p-6 {
   padding: calc(var(--spacing) * 4);

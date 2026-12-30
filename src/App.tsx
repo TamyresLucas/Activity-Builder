@@ -98,7 +98,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { SIDE_PANEL, doubleClickWidth, panelLayout, useWindowWidth, widestChat } from './narrowPanels'
+import { MIN_STUDY_CONTENT, SIDE_PANEL, doubleClickWidth, panelLayout, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -593,7 +593,8 @@ export default function App() {
   const [askAiWidth, setAskAiWidth] = useState(() => {
     try {
       const saved = Number(localStorage.getItem(ASK_AI_WIDTH_KEY))
-      return saved >= MIN_ASK_AI && saved <= MAX_ASK_AI ? saved : MIN_ASK_AI
+      // 419 was the default until 2026-12-29: a viewer who has it saved didn't choose it, so they get the new one.
+      return saved >= MIN_ASK_AI && saved <= MAX_ASK_AI && saved !== 419 ? saved : MIN_ASK_AI
     } catch {
       return MIN_ASK_AI
     }
@@ -2141,9 +2142,11 @@ export default function App() {
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? SIDE_PANEL : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
-            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-y-auto outline-none" onClick={() => select(null)}>
-              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8">
+            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none" onClick={() => select(null)}>
+              {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
+              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8" style={{ minWidth: layout.fullWidth ? undefined : MIN_STUDY_CONTENT }}>
                 <Canvas
+                  phone={layout.fullWidth}
                   activity={view}
                   intro={layout.fullWidth ? (
                     <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>

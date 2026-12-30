@@ -24,6 +24,8 @@ import type { ReviewProposal } from '../reviewProposal'
 import type { ActivityAction } from '../state/activityReducer'
 
 interface Props {
+  /** A phone's screen, where the cards fit the width and get their narrow layout. Beside the panels they keep a least width instead (`MIN_CARD`). */
+  phone?: boolean
   /** On a phone, what shows between the study's name and the Welcome card: its goal, audience and objectives. */
   intro?: ReactNode
   activity: Activity
@@ -89,7 +91,7 @@ function SortableQuestion(props: SortableProps) {
   )
 }
 
-/** The study's column is too tight for the cards' wide layout: a phone, or a window whose panels leave it little room (Tamy, 2026-12-29). Measured on the column, as the window's width doesn't tell. Under the 538px three columns leave in a 1440px window, which keeps the wide layout. */
+/** The study's column is too tight for the cards' wide layout, on a phone (Tamy, 2026-12-29). Measured on the column: a phone on its side has room for it. */
 const NARROW_BELOW = 520
 function useNarrow(ref: RefObject<HTMLElement | null>) {
   const [narrow, setNarrow] = useState(false)
@@ -106,9 +108,10 @@ function useNarrow(ref: RefObject<HTMLElement | null>) {
   return narrow
 }
 
-export function Canvas({ intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const main = useRef<HTMLElement>(null)
-  const narrow = useNarrow(main)
+  const tight = useNarrow(main)
+  const narrow = !!phone && tight
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const sensors = useSensors(
     // A short drag distance keeps a plain click on the tag from starting a drag.

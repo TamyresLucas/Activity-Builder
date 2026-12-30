@@ -112,7 +112,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           )}
         </p>
         {/* What the card is for, on one line (Tamy, 2026-12-02: every card has it; it never wraps). */}
-        {support && <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title={typeof support === 'string' ? support : undefined}>{support}</p>}
+        {support && <p className="-mt-1 text-body-small text-secondary-muted-foreground">{support}</p>}
         <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
           multiline
@@ -185,7 +185,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
           </span>
         </p>
-        <p className="-mt-1 truncate text-body-small text-secondary-muted-foreground" title="The topics you want to find out about">The topics you want to find out about</p>
+        <p className="-mt-1 text-body-small text-secondary-muted-foreground">The topics you want to find out about</p>
         <LineListEdit
           items={objectives.map((o) => ({ key: o.id, text: o.text, checked: FEATURES.objectiveChecks && fulfilled(o) }))}
           onCommit={commit}
@@ -257,7 +257,7 @@ export function StudyStats({ activity }: { activity: Activity }) {
         {/* The number of questions, with no limit of its own: too many questions, or too many open-ended ones, shows in the completion time. */}
         <StatCard variant="default" label="Questions" value={activity.questions.length} />
         {/* No pop up on hover (Tamy, 2026-11-06); when the interview is too long the card turns yellow and "Shorten the interview" is in the Optimize tab. */}
-        <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Expected completion time" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
+        <StatCard variant={minutes > RECOMMENDED_MAX_MINUTES ? 'warning' : 'default'} label="Duration" value={`${minutes} minutes`} icon={minutes > RECOMMENDED_MAX_MINUTES ? WarnIcon : undefined} />
       </div>
       {/* How many questions are open-ended and how many closed (Tamy, 2026-11-05: the Errors and Quality cards moved to the Optimize tab). Open-ends counts open-ended questions, as the Study Plan does. */}
       <div className="grid grid-cols-2 gap-3">

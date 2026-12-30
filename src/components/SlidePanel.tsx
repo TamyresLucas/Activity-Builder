@@ -1,14 +1,15 @@
 import type { ReactNode, Ref } from 'react'
+import { SIDE_PANEL } from '../narrowPanels'
 
 /** The width of a side panel. */
-export const PANEL_WIDTH = '419px'
+export const PANEL_WIDTH = `${SIDE_PANEL}px`
 
 /** The right column's width: fixed (Tamy, 2026-12-04: it can no longer be dragged; it could since 2026-11-13). Panels in the column read the variable. */
-export const RIGHT_PANEL_WIDTH = 'var(--right-panel-width, 419px)'
+export const RIGHT_PANEL_WIDTH = `var(--right-panel-width, ${PANEL_WIDTH})`
 
 /** The Ask AI panel's width on the left, which the researcher can widen by dragging its edge (Tamy, 2026-12-04), from the panels' width up to this. */
-export const ASK_AI_WIDTH = 'var(--ask-ai-width, 419px)'
-export const MIN_ASK_AI = 419
+export const ASK_AI_WIDTH = `var(--ask-ai-width, ${PANEL_WIDTH})`
+export const MIN_ASK_AI = SIDE_PANEL
 export const MAX_ASK_AI = 720
 
 /** How long a panel takes to slide in or out (keep in step with `duration-500` below). */

@@ -28,9 +28,9 @@ export function BuilderLoading({ left, right }: { /** The side panels' widths, p
       <p role="status" className="sr-only">Loading study</p>
       <div aria-hidden className="builder-loading flex min-w-0 flex-1">
         {left > 0 && <div className="shrink-0" style={{ width: left }}><PanelPlaceholder side="left" /></div>}
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-8 overflow-hidden px-8 pt-16 max-md:px-4 max-md:pt-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-8 overflow-hidden px-8 pt-16 max-md:px-4 max-md:pt-8">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex w-full max-w-3xl shrink-0 flex-col gap-4 rounded-lg border border-border bg-card p-6">
+            <div key={i} className="mx-auto flex w-full max-w-3xl shrink-0 md:min-w-110 flex-col gap-4 rounded-lg border border-border bg-card p-6">
               <Bar className="h-5 w-32 max-w-full" />
               <Bar className="h-6 w-4/5" />
               <Bar className="h-4 w-full" />

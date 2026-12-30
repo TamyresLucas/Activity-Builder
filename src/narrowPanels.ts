@@ -2,12 +2,19 @@ import { useSyncExternalStore } from 'react'
 
 /** The left rail's width, px. */
 const RAIL = 64
-/** A side panel's width, px (PANEL_WIDTH in SlidePanel.tsx). */
-export const SIDE_PANEL = 419
-/** The least the study keeps between the panels, px; with less, the right column opens as a drawer over it. */
+/** A side panel's default width, px, left and right (Tamy, 2026-12-29: narrower, it was 419, so the study has more room). */
+export const SIDE_PANEL = 328
+/** The least the study keeps between the panels, px; with less, the right column opens as a drawer over it. Its cards don't shrink to it: they keep MIN_CARD and the study scrolls sideways. */
 export const MIN_STUDY = 285
-/** Below this window width the left panel doesn't fit beside the study either: both sides are drawers that fill the window, one at a time. */
-const FULL_WIDTH_BELOW = RAIL + SIDE_PANEL + MIN_STUDY
+/** Below this window width (Tailwind's max-md, a phone) both sides are drawers that fill the window, one at a time. */
+const FULL_WIDTH_BELOW = 768
+/** A card's least width beside the panels, px (Tamy, 2026-12-29). With less room the study scrolls sideways, so it never gets narrower; a phone's cards fit its screen instead. */
+export const MIN_CARD = 440
+/** The room right of a card for its buttons (`mr-10`) and the study's padding (`px-8`), px. */
+const CARD_GUTTER = 40
+const STUDY_PADDING = 64
+/** The study's least width with its cards at MIN_CARD, px. */
+export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING
 
 export interface PanelLayout {
   /** The right column doesn't fit beside the study: it opens as a drawer over it. */
@@ -19,8 +26,8 @@ export interface PanelLayout {
 /** How the right column is shown, from the window's width and the width the left panel takes (0 when hidden). */
 export function panelLayout(windowWidth: number, leftWidth: number): PanelLayout {
   const study = windowWidth - RAIL - leftWidth
-  const drawer = study - SIDE_PANEL < MIN_STUDY
-  return { drawer, fullWidth: drawer && windowWidth < FULL_WIDTH_BELOW }
+  const fullWidth = isPhone(windowWidth)
+  return { drawer: fullWidth || study - SIDE_PANEL < MIN_STUDY, fullWidth }
 }
 
 /** The widest the chat can be in this window with the study still keeping MIN_STUDY, up to `max`. */
