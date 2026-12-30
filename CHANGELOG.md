@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- In the Summary, what each card is for (research goal, audience profile, learning objectives) is in the tooltip of an info icon beside its title, on hover, focus or tap, instead of a line under the title.
 - In the phone menu, Return to projects is above Settings.
 - The Outline's icon in the left rail is a bullet list, and it no longer fills when selected.
 

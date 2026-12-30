@@ -14,6 +14,7 @@ import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { LineListEdit } from './LineListEdit'
 import { InferredTag } from './InferredTag'
+import { InfoTip } from './InfoTip'
 import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
 import { coverageKey } from '../ai/wording'
@@ -58,7 +59,8 @@ const AUDIENCE_MAX_CHARS = 1000
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, below, labelled }: {
+export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, tip, below, labelled }: {
+  /** What the text is for, in an info icon's tooltip beside the label instead of a line under it (the Summary's cards; Tamy, 2026-12-30). */ tip?: string;
   /** A line under the label that says what the text is for (Tamy, 2026-12-02). */ support?: ReactNode;
   /** Content under the text inside the card, outside the editor (the background context's Attach button). */ below?: ReactNode;
   /** A review step's proposed text for this card, when the card is not found by `target` (a question's guidance in its settings). */ proposed?: string;
@@ -103,6 +105,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {label}
+          {tip && <InfoTip about={label.toLowerCase()}>{tip}</InfoTip>}
           {tag}
           {(askAi || action) && (
             <span className="ml-auto flex items-center gap-1">
@@ -111,7 +114,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
             </span>
           )}
         </p>
-        {/* What the card is for, on one line (Tamy, 2026-12-02: every card has it; it never wraps). */}
+        {/* What the card is for (Tamy, 2026-12-02), where it isn't in the info icon. */}
         {support && <p className="-mt-1 text-body-small text-secondary-muted-foreground">{support}</p>}
         <div data-rewording-text={proposed ? '' : undefined} className="flex flex-col gap-2">
         <InlineEdit
@@ -180,12 +183,12 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           Learning objectives
+          <InfoTip about="learning objectives">The topics you want to find out about</InfoTip>
           {tag}
           <span className="ml-auto">
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
           </span>
         </p>
-        <p className="-mt-1 text-body-small text-secondary-muted-foreground">The topics you want to find out about</p>
         <LineListEdit
           items={objectives.map((o) => ({ key: o.id, text: o.text, checked: FEATURES.objectiveChecks && fulfilled(o) }))}
           onCommit={commit}
@@ -346,8 +349,8 @@ export function ActivitySummary({ only, noStats, activity, onGoalChange, onAudie
           </div>
         )}
       </div>}
-      {(!only || only === 'goal') && <TextCard label="Research goal" support="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />}
-      {(!only || only === 'audience') && <TextCard label="Audience profile" support="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />}
+      {(!only || only === 'goal') && <TextCard label="Research goal" tip="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />}
+      {(!only || only === 'audience') && <TextCard label="Audience profile" tip="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />}
       {!only && <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />}
     </div>
   )
