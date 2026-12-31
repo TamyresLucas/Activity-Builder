@@ -506,7 +506,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card title="Interview Materials">
               <p className="text-body-small text-secondary-muted-foreground">Our suite of integrated features enables you to customize your research experience to your needs.</p>
-              <ul className="flex flex-col gap-1">
+              {/* The Documents card's rows, to the card's borders with a divider between (Tamy, 2026-12-31). */}
+              <ul className="-mx-5 -mb-5 flex flex-col">
                 {/* The platform's icons for each material, in the regular (outlined) weight. */}
                 {([
                   [<Certificate />, 'Consent Forms', '1 created'],
@@ -518,13 +519,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   [<Newspaper />, 'Takeaways', 'Not Customized'],
                   [<Monitor />, 'Video Test Question', 'Not Customized'],
                 ] as const).map(([icon, name, status]) => (
-                  <li key={name} className="flex min-h-8 flex-wrap items-center justify-between gap-x-4">
-                    <span className="flex items-center gap-2 text-surface-foreground [&>svg]:size-5 [&>svg]:shrink-0">
-                      {icon}
-                      <Button variant="link" size="sm">{name}</Button>
-                    </span>
-                    <span className="ml-auto whitespace-nowrap text-body-xs italic text-secondary-muted-foreground">{status}</span>
-                  </li>
+                  <li key={name}><Row icon={icon} label={<Button variant="link" size="sm" className="shrink text-left whitespace-normal">{name}</Button>} value={status} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
               </ul>
             </Card>
@@ -696,10 +691,10 @@ function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full ma
 }
 
 /** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
-function Row({ icon, label, value, trailing }: { icon: ReactNode; label: string; value?: string; trailing: ReactNode }) {
+function Row({ icon, label, value, trailing }: { icon: ReactNode; label: ReactNode; value?: string; trailing: ReactNode }) {
   return (
     <div className="flex items-center gap-4 border-t border-border px-4 py-3 text-body-small text-surface-foreground [&>svg]:size-4 [&>svg]:shrink-0">
-      <span className="flex flex-1 items-center gap-2 [&>svg]:size-5 [&>svg]:shrink-0">
+      <span className="flex min-w-0 flex-1 items-center gap-2 [&>svg]:size-5 [&>svg]:shrink-0">
         {icon}
         {label}
       </span>
