@@ -71,7 +71,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
-  /** Tablets and phones: Settings (phones only), Ask AI, Move up, Move down, Preview, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  /** Tablets and phones: Settings (phones only), Move up, Move down, Preview, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
   const windowWidth = useWindowWidth()
   const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
@@ -188,13 +188,21 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         actions={
           <>
             {inMenu ? (
-              <CardMoreMenu
-                name={`question ${index + 1}`}
-                onAskAi={() => onToggleAskAi(question, index, true)}
-                onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
-                // Nothing moves, and nothing is added or deleted, while a translation is being edited.
-                {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
-              />
+              <span className="relative inline-flex">
+                {/* A tap on the card tags the question in the Ask AI box (Tamy, 2026-12-31). The card itself can't be reached by keyboard, so this button shows beside the menu, taking no room,
+                    only when the keyboard is on it (WCAG 2.1.1). The press has tagged the question by then (`tapInside`), so it only ever turns on. */}
+                {!overlay && (
+                  <span className="pointer-events-none absolute right-full mr-1 rounded-sm bg-surface opacity-0 has-focus-visible:opacity-100">
+                    <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={() => onToggleAskAi(question, index, true)} />
+                  </span>
+                )}
+                <CardMoreMenu
+                  name={`question ${index + 1}`}
+                  onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
+                  // Nothing moves, and nothing is added or deleted, while a translation is being edited.
+                  {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
+                />
+              </span>
             ) : !locked && (
               <>
                 <IconTip label="Duplicate">
@@ -215,7 +223,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               </Button>
             </IconTip>}
             {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
-            {/* On tablets and phones a tap on the card tags the question in the Ask AI box instead (Tamy, 2026-12-31), and Ask AI is in the menu. */}
             {!overlay && !inMenu && (
               <IconTip label="Edit with AI" wrap>
                 <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />

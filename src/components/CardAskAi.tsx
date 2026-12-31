@@ -47,7 +47,8 @@ export function CardAskAi({ id, label }: { id: string; label: string }) {
         aria-label={`Edit the ${label} with AI`}
         type="action"
         pressed={ask.ids.includes(id)}
-        onPressedChange={(pressed) => ask.toggle(id, pressed)}
+        // Where a tap tags the card, the press has done so by now (`tapInside`): it only ever turns on.
+        onPressedChange={(pressed) => ask.toggle(id, !!ask.tap || pressed)}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         className={ask.tap ? 'pointer-events-none opacity-0 focus-visible:opacity-100' : 'opacity-0 max-lg:opacity-100 transition-opacity group-hover/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}

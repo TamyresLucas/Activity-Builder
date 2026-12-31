@@ -1332,7 +1332,14 @@ export default function App() {
     // Selected too on a phone; on a tablet that would open its settings.
     if (layout.fullWidth) select(id)
     toggleAskAi(id, true)
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Message the AI assistant"]:not(:disabled, [inert] *)')?.focus({ preventScroll: true }))
+    focusAskAiBox()
+  }
+  const focusAskAiBox = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Message the AI assistant"]:not(:disabled, [inert] *)')?.focus({ preventScroll: true }))
+  /** The Ask AI button of a text card. On tablets and phones only the keyboard reaches it: it does what a tap does and goes to the message box. */
+  const askAiAboutText = (id: string, pressed: boolean) => {
+    if (!askAiBox) return toggleAskAi(id, pressed)
+    tapTextCard(id)
+    focusAskAiBox()
   }
   /**
    * Sending the comment box sends the comment to the chat as a message of its own, about the item its toggle belongs to (Tamy, 2026-12-04: "just like a direct message … but with the
@@ -2190,7 +2197,7 @@ export default function App() {
                   phone={layout.fullWidth}
                   activity={view}
                   intro={askAiBox ? (
-                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi, tap: askAiBox ? tapTextCard : undefined }}>
+                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: askAiAboutText, tap: askAiBox ? tapTextCard : undefined }}>
                       <ActivitySummary noStats activity={activity} {...briefProps} />
                     </AskAiContext.Provider>
                   ) : undefined}
@@ -2203,7 +2210,7 @@ export default function App() {
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
-                  onToggleAskAi={(q, _i, pressed) => (askAiBox ? askAiAbout(q.id) : toggleAskAi(q.id, pressed))}
+                  onToggleAskAi={(q, _i, pressed) => (askAiBox && pressed ? askAiAbout(q.id) : toggleAskAi(q.id, pressed))}
                   onToggleAskAiMessage={(id, pressed) => (askAiBox ? askAiAbout(id) : toggleAskAi(id, pressed))}
                   onPreview={showPreview}
                   onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
@@ -2226,7 +2233,7 @@ export default function App() {
             )}
             <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
-            <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi, tap: askAiBox ? tapTextCard : undefined }}>
+            <AskAiContext.Provider value={{ ids: askAiIds, toggle: askAiAboutText, tap: askAiBox ? tapTextCard : undefined }}>
             {!hasSettings && (
               <ActivityPanel
                 tab={studyTab}

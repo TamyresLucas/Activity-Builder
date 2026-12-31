@@ -16,8 +16,8 @@ const scrollerOf = (el: HTMLElement) => {
 interface Props {
   /** For a screen reader: "question 2", "welcome screen". */
   name: string
-  /** Tags the card in the Ask AI box and goes there. A tap on the card tags it too, but only with a pointer: this is the way by keyboard and screen reader. */
-  onAskAi: () => void
+  /** Tags the card in the Ask AI box and goes there. A tap on the card tags it too, but only with a pointer: this is the way by keyboard and screen reader. Not on a question (Tamy, 2026-12-31), which has a button for them instead. */
+  onAskAi?: () => void
   /** A question's 0-based place among the others, to move it up or down. */
   order?: { index: number; count: number; onMove: (toIndex: number) => void }
   /** Phones: opens the card's settings, as selecting the card doesn't there. */
@@ -77,8 +77,8 @@ export function CardMoreMenu({ name, order, onAskAi, onSettings, onAddBelow, onD
         }}
       >
         {onSettings && <DropdownMenuItem icon={<SlidersHorizontal aria-hidden />} onSelect={() => { next.current = onSettings }}>Settings</DropdownMenuItem>}
-        <DropdownMenuItem icon={<Sparkle aria-hidden />} onSelect={() => { next.current = onAskAi }}>Ask AI</DropdownMenuItem>
-        <DropdownMenuSeparator />
+        {onAskAi && <DropdownMenuItem icon={<Sparkle aria-hidden />} onSelect={() => { next.current = onAskAi }}>Ask AI</DropdownMenuItem>}
+        {(onSettings || onAskAi) && <DropdownMenuSeparator />}
         {order && (
           <>
             <DropdownMenuItem icon={<ArrowUp aria-hidden />} disabled={order.index === 0} onSelect={(e) => move(e, -1)}>Move up</DropdownMenuItem>

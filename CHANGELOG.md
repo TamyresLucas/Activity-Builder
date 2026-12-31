@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Under 1024px, a question's ⋮ menu no longer has Ask AI, as a tap on the card does it; keyboards and screen readers have an Ask AI button on the card.
 - Under 1024px, a tap on anything inside a card selects it, its buttons, fields and ⋮ menu included.
 - On phones, a question's Settings is in the card's ⋮ menu, so the card shows fewer icons.
 - Under 1024px, Add question below is in the ⋮ menu instead of a button under every card, and the Welcome and Goodbye cards have the same ⋮ menu as questions.
