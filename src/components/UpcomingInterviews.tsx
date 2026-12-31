@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent, Tag } from '@discuss-ds/ui'
 import { TIMEZONES, UPCOMING_INTERVIEWS, whenIn, type Timezone } from '../upcomingInterviews'
-import { MARKETS } from './PastSessions'
+import { MARKETS, Person } from './PastSessions'
+import avatarUrl from '../assets/avatar.png'
 
 /**
  * The live interviews coming up, in the Upcoming Live Interviews card (Tamy, 2026-12-31): a short list, soonest first, that the tabs filter to the ones the researcher moderates, with its times in the
@@ -34,10 +35,13 @@ export function UpcomingInterviews() {
               <li key={i.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-4">
                 <div className="flex min-w-0 flex-col items-start gap-2 text-body-small text-surface-foreground">
                   <span className="text-ui-label">{i.respondent}</span>
-                  <span className="flex flex-col gap-1 text-body-xs text-secondary-muted-foreground">
-                    <span>{whenIn(timezone, i)}</span>
-                    <span>Moderator: {i.moderator}</span>
-                  </span>
+                  <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
+                  {/* Assigned to me has no moderator: it is always the researcher (Tamy, 2026-12-31). */}
+                  {tab === 'all' && (
+                    <span className="flex flex-wrap items-center gap-1.5 text-body-xs text-secondary-muted-foreground">
+                      Moderator <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
+                    </span>
+                  )}
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Tag variant="default">{i.study}</Tag>
                     <span className="flex items-center gap-1.5">
