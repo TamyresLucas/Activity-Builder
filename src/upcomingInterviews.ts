@@ -25,11 +25,30 @@ export const UPCOMING_INTERVIEWS: UpcomingInterview[] = [
 export const STUDIES = ['Family Plan Needs', 'First Box Experience', 'Pausing a Subscription', 'Price and Value', 'Reasons for Cancelling', 'Skipped Deliveries', 'Weekly Menu Choice', 'Win-Back Offers']
 export const MODERATORS = ['You', 'Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker']
 
-export const TIMEZONES = ['America/Toronto', 'America/Sao_Paulo', 'Europe/London'] as const
-export type Timezone = (typeof TIMEZONES)[number]
+/** The timezones to pick from besides the researcher's own: the project's. */
+const PROJECT_TIMEZONES = ['America/Toronto', 'America/Sao_Paulo', 'Europe/London']
+
+/** The researcher's own timezone, from their device, first; then the project's. The first one is the one to start with (Tamy, 2026-12-31). */
+export function timezones(own: string | undefined = Intl.DateTimeFormat().resolvedOptions().timeZone): string[] {
+  return [...new Set([own || PROJECT_TIMEZONES[0], ...PROJECT_TIMEZONES])]
+}
+
+const zonePart = (timezone: string, at: Date, timeZoneName: 'short' | 'shortOffset') =>
+  // Browsers write London's as "GMT+0".
+  (new Intl.DateTimeFormat('en-US', { timeZone: timezone, timeZoneName }).formatToParts(at).find((p) => p.type === 'timeZoneName')?.value ?? '').replace(/^GMT[+-]0$/, 'GMT')
+
+/** Cities whose code drops an accent, or that browsers still list under an old name. */
+const CITIES: Record<string, string> = { 'Sao Paulo': 'São Paulo', Bogota: 'Bogotá', Calcutta: 'Kolkata', Katmandu: 'Kathmandu', Kiev: 'Kyiv', Rangoon: 'Yangon', Saigon: 'Ho Chi Minh City' }
+
+/** "Toronto (EST, GMT-5)": a timezone's city, its short name when it has one, and its offset on that day. */
+export function timezoneName(timezone: string, at = new Date()): string {
+  const city = timezone.split('/').pop()!.replaceAll('_', ' ')
+  const details = [...new Set([zonePart(timezone, at, 'short'), zonePart(timezone, at, 'shortOffset')])].filter((d) => d && d !== city)
+  return `${CITIES[city] ?? city}${details.length ? ` (${details.join(', ')})` : ''}`
+}
 
 /** "Jan 5, 2027 · 2:00-3:00pm EST": the day and time of an interview in a timezone, written as the past ones are. */
-export function whenIn(timezone: Timezone, { start, minutes }: Pick<UpcomingInterview, 'start' | 'minutes'>): string {
+export function whenIn(timezone: string, { start, minutes }: Pick<UpcomingInterview, 'start' | 'minutes'>): string {
   const from = new Date(start)
   const to = new Date(from.getTime() + minutes * 60_000)
   const part = (d: Date, options: Intl.DateTimeFormatOptions, type: Intl.DateTimeFormatPartTypes) => new Intl.DateTimeFormat('en-US', { timeZone: timezone, ...options }).formatToParts(d).find((p) => p.type === type)?.value ?? ''
@@ -39,6 +58,5 @@ export function whenIn(timezone: Timezone, { start, minutes }: Pick<UpcomingInte
   }
   const [a, b] = [clock(from), clock(to)]
   const day = from.toLocaleDateString('en-US', { timeZone: timezone, month: 'short', day: 'numeric', year: 'numeric' })
-  // Browsers write London's as "GMT+0".
-  return `${day} · ${a.at}${a.half === b.half ? '' : a.half}-${b.at}${b.half} ${part(from, { timeZoneName: 'short' }, 'timeZoneName').replace(/^GMT[+-]0$/, 'GMT')}`
+  return `${day} · ${a.at}${a.half === b.half ? '' : a.half}-${b.at}${b.half} ${zonePart(timezone, from, 'short')}`
 }

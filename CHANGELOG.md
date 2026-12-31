@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Upcoming live interviews start in the researcher's own timezone, and the timezones have readable names, like "Toronto (EST, GMT-5)".
 - Past interviews are a sortable table on desktop again, as before; only their cards on phones and tablets look like the upcoming ones.
 - Past interviews are the same cards as the upcoming ones, at every width: respondent and language, date, study, then the moderator and View transcript. Search, filters and pages stay.
 - On an upcoming live interview, clicking the study or the moderator opens a list to pick another one.

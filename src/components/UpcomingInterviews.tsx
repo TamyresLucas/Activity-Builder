@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
 import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple } from '@phosphor-icons/react'
-import { MODERATORS, STUDIES, TIMEZONES, UPCOMING_INTERVIEWS, whenIn, type Timezone, type UpcomingInterview } from '../upcomingInterviews'
+import { MODERATORS, STUDIES, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn, type UpcomingInterview } from '../upcomingInterviews'
 import { InterviewLayout, Person, StudyBadge } from './PastSessions'
 import avatarUrl from '../assets/avatar.png'
 
@@ -11,7 +11,7 @@ import avatarUrl from '../assets/avatar.png'
  */
 export function UpcomingInterviews() {
   const [whose, setWhose] = useState('all')
-  const [timezone, setTimezone] = useState<Timezone>('America/Toronto')
+  const [timezone, setTimezone] = useState(() => timezones()[0])
   /** With the studies and moderators picked on the cards, until the page is left: nothing is saved. */
   const [interviews, setInterviews] = useState(UPCOMING_INTERVIEWS)
   /** What the last pick did, for screen readers: a card can leave Assigned to me with it. */
@@ -28,10 +28,10 @@ export function UpcomingInterviews() {
           <TabItem ref={mineTab} value="mine">Assigned to me</TabItem>
         </TabNavigation>
         {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
-        <Select value={timezone} onValueChange={(v) => setTimezone(v as Timezone)}>
-          <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {TIMEZONES.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}
+        <Select value={timezone} onValueChange={setTimezone}>
+          <SelectTrigger size="sm" className="w-56" aria-label="Timezone"><SelectValue /></SelectTrigger>
+          <SelectContent align="end" className="w-64">
+            {timezones().map((z) => <SelectItem key={z} value={z} className="whitespace-nowrap">{timezoneName(z)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
