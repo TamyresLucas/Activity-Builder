@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileUploadItem, FileUploadZone, ToastInline } from '@discuss-ds/ui'
+import { Button, FileUploadItem, FileUploadZone, ToastInline } from '@discuss-ds/ui'
 import { UploadSimple } from '@phosphor-icons/react'
 import { formatBytes } from '../lib'
 import { useStagedUpload } from './useStagedUpload'
@@ -22,7 +22,8 @@ export function UploadRecordings({ onUploaded }: { onUploaded: () => void }) {
   return (
     <div className="flex flex-col gap-2">
       <FileUploadZone
-        title="Upload a recording"
+        // Looks like a ghost button, so it reads as something to tap (Tamy, 2026-12-31). A span: the whole zone is the file field's label, and a real button in it would take the tap.
+        title={<Button asChild variant="ghost"><span>Upload a recording</span></Button>}
         hint="MP4, MOV, MP3 or WAV up to 10 GB"
         icon={<UploadSimple size={24} aria-hidden />}
         accept={FORMATS.map((f) => `.${f}`).join(',')}
