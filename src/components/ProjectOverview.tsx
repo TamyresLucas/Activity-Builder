@@ -101,6 +101,7 @@ import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
+import { InfoTip } from './InfoTip'
 import { PastInterviews, PastMeetings } from './PastSessions'
 import { COVERING, useCovering } from './useCovering'
 
@@ -252,7 +253,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             <Card title="Personal Meeting Room" className="@container" actionsClass="max-lg:hidden max-lg:@min-[28rem]:flex" actions={roomActions}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">
-                <p className="text-ui-label text-surface-foreground">Select Translator Type <span className="text-body-small text-secondary-muted-foreground">(applies to future sessions)</span></p>
+                {/* The size of the builder's card titles, with its detail in an info icon as theirs (Tamy, 2026-12-31). */}
+                <p className="flex items-center gap-2 text-body-section text-surface-foreground">
+                  Select Translator Type
+                  <span className="-my-1 flex"><InfoTip about="translator type">Applies to future sessions</InfoTip></span>
+                </p>
                 <RadioGroup defaultValue="none" className="flex flex-row flex-wrap gap-x-6 gap-y-2" aria-label="Translator type">
                   <RadioGroupFieldItem value="none" label="No Translator" />
                   <RadioGroupFieldItem value="simultaneous" label="Test Simultaneous Translator" />
