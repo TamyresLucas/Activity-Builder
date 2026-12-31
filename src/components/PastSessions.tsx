@@ -1,4 +1,4 @@
-import { createContext, use, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useId, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -36,6 +36,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -120,7 +121,7 @@ const optionsOf = (values: string[]) => [...new Set(values)].sort()
 /** An interview's study name: the new one once renamed. */
 const interviewName = (names: Record<string, string>, id: string) => names[id] ?? PAST_INTERVIEWS.find((s) => s.id === id)?.name ?? ''
 
-export const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
+const MARKETS = { US: { flag: '🇺🇸', name: 'United States' }, BR: { flag: '🇧🇷', name: 'Brazil' } }
 
 /** Placeholder labels: the project's own don't exist yet. */
 const LABELS = ['Key insight', 'Follow up', 'For the report']
@@ -172,40 +173,53 @@ interface InterviewCell {
   row: { original: PastInterview }
 }
 
-function InterviewName({ row }: InterviewCell) {
+function InterviewStudy({ row }: InterviewCell) {
   const { nameOf } = use(InterviewContext)!
-  return <span className="block min-w-22 whitespace-normal text-surface-foreground">{nameOf(row.original.id)}</span>
+  return <StudyBadge>{nameOf(row.original.id)}</StudyBadge>
 }
 
-function InterviewRespondents({ row }: InterviewCell) {
+/** One person of a role and how many more there were, which open the details. */
+function useMore({ row }: InterviewCell) {
   const { onOpen, onDetails } = use(InterviewContext)!
-  return (
-    <Respondents
-      people={row.original.people.Respondent}
-      onMore={(button) => {
-        onOpen(button)
-        onDetails(row.original)
-      }}
-    />
-  )
+  return (people: string[]) =>
+    people.length > 1 && (
+      <More
+        names={people.slice(1)}
+        count={people.length - 1}
+        onClick={(button) => {
+          onOpen(button)
+          onDetails(row.original)
+        }}
+      />
+    )
+}
+
+/**
+ * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24), as the title, like an upcoming interview's (Tamy, 2026-12-31). A group shows the first one and a
+ * count; "No respondent" when nobody came.
+ */
+function InterviewRespondents({ row }: InterviewCell) {
+  const people = row.original.people.Respondent ?? []
+  const more = useMore({ row })
+  return <span className="flex items-center gap-1.5 text-body-section text-surface-foreground">{people[0] ?? 'No respondent'}{more(people)}</span>
+}
+
+function InterviewModerator({ row }: InterviewCell) {
+  const people = row.original.people.Moderator ?? []
+  const more = useMore({ row })
+  if (!people.length) return <None>None</None>
+  return <span className="flex items-center gap-1.5 text-body-xs text-surface-foreground"><Person name={people[0]} src={people[0] === 'You' ? avatarUrl : undefined} />{more(people)}</span>
 }
 
 function InterviewTranscript({ row }: InterviewCell) {
   const { nameOf, available } = use(InterviewContext)!
   const s = row.original
   return available(s) ? (
-    <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
+    <Button variant="outline" size="sm" aria-label={`View transcript of ${s.people.Respondent?.[0] ?? 'the interview'}, ${nameOf(s.id)}`}>View transcript</Button>
   ) : (
     <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
   )
 }
-
-const InterviewMarket = ({ row }: InterviewCell) => {
-  const market = MARKETS[row.original.market]
-  return <span role="img" aria-label={market.name}>{market.flag}</span>
-}
-
-const InterviewLanguage = ({ row }: InterviewCell) => <span className="text-surface-foreground">{row.original.language}</span>
 
 function InterviewMenu({ row }: InterviewCell) {
   const { onOpen, labels, setLabels, nameOf, available, onDetails, onRename, onDelete } = use(InterviewContext)!
@@ -226,7 +240,7 @@ function InterviewMenu({ row }: InterviewCell) {
   )
 }
 
-/** A past interview or meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
+/** A past meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
 const SessionCard = ({ title, when, people, footer, menu }: { title: string; when: string; people: ReactNode; footer: ReactNode; menu: ReactNode }) => (
   <Card className="min-w-0 flex-1 flex-row items-start gap-2 rounded-md p-4">
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
@@ -239,19 +253,50 @@ const SessionCard = ({ title, when, people, footer, menu }: { title: string; whe
   </Card>
 )
 
-function InterviewCard({ row }: InterviewCell) {
-  const { nameOf } = use(InterviewContext)!
-  const s = row.original
-  return (
-    <SessionCard
-      title={nameOf(s.id)}
-      when={`${s.date} · ${s.time}`}
-      people={<InterviewRespondents row={row} />}
-      footer={<><InterviewTranscript row={row} /><span className="flex items-center gap-1.5"><InterviewMarket row={row} /><InterviewLanguage row={row} /></span></>}
-      menu={<InterviewMenu row={row} />}
-    />
-  )
-}
+/** A study's name in a badge: a long one wraps. */
+export const StudyBadge = ({ children }: { children: ReactNode }) => <Tag variant="default" className="h-auto min-w-0 text-left whitespace-normal">{children}</Tag>
+
+const MarketLanguage = ({ market, language }: { market: keyof typeof MARKETS; language: string }) => (
+  <span className="flex items-center gap-1.5 text-body-small text-surface-foreground">
+    <span role="img" aria-label={MARKETS[market].name}>{MARKETS[market].flag}</span>
+    {language}
+  </span>
+)
+
+/**
+ * What a live interview's card holds, the same for one coming up and one that is over (Tamy, 2026-12-31): the person interviewed with the language beside them and the menu at the right, when it is, its study,
+ * then a last row with the moderator on the left and what to do with it on the right.
+ */
+export const InterviewLayout = ({ name, market, language, menu, when, study, moderator, action }: { name: ReactNode; market: keyof typeof MARKETS; language: string; menu: ReactNode; when: string; study: ReactNode; moderator: ReactNode; action: ReactNode }) => (
+  <div className="flex w-full min-w-0 flex-col items-start gap-2 rounded-md border border-border bg-surface p-4 text-body-small text-surface-foreground">
+    <div className="flex w-full items-start justify-between gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-body-section">{name}</span>
+        <MarketLanguage market={market} language={language} />
+      </div>
+      <div className="-my-0.5 shrink-0">{menu}</div>
+    </div>
+    <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
+    {study}
+    <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {moderator}
+      <span className="ml-auto shrink-0">{action}</span>
+    </div>
+  </div>
+)
+
+const InterviewCard = ({ row }: InterviewCell) => (
+  <InterviewLayout
+    name={<InterviewRespondents row={row} />}
+    market={row.original.market}
+    language={row.original.language}
+    menu={<InterviewMenu row={row} />}
+    when={`${row.original.date} · ${row.original.time}`}
+    study={<InterviewStudy row={row} />}
+    moderator={<span className="relative"><span className="sr-only">Moderator: </span><InterviewModerator row={row} /></span>}
+    action={<InterviewTranscript row={row} />}
+  />
+)
 
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
 export function PastInterviews() {
@@ -270,15 +315,6 @@ export function PastInterviews() {
   const { labels, setLabels } = useSessionLabels()
   const nameOf = (id: string) => interviewName(names, id)
   const available = (s: PastInterview) => !!s.recorded && !deleted.includes(s.id)
-  const columns = useMemo<DataTableColumnDef<PastInterview>[]>(() => [
-    { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date & Time', cell: When, sortFn: 'basic' },
-    { id: 'name', accessorKey: 'name', header: 'Study Name', cell: InterviewName, sortFn: (a, b) => interviewName(names, a.original.id).localeCompare(interviewName(names, b.original.id)) },
-    { id: 'respondent', header: 'Respondent', cell: InterviewRespondents },
-    { id: 'transcript', header: 'Transcript', cell: InterviewTranscript },
-    { id: 'market', accessorFn: (s) => MARKETS[s.market].name, header: 'Market', cell: InterviewMarket, sortFn: 'text' },
-    { id: 'language', accessorKey: 'language', header: 'Language', cell: InterviewLanguage, sortFn: 'text' },
-    { id: 'actions', header: ActionsTitle, cell: InterviewMenu },
-  ], [names])
   const filters: SessionFilter<PastInterview>[] = [
     { label: 'Market', options: optionsOf(PAST_INTERVIEWS.map((s) => MARKETS[s.market].name)), of: (s) => [MARKETS[s.market].name] },
     { label: 'Language', options: optionsOf(PAST_INTERVIEWS.map((s) => s.language)), of: (s) => [s.language] },
@@ -308,7 +344,6 @@ export function PastInterviews() {
           searchHint="Search by study, person or ID"
           card={InterviewCard}
           rows={PAST_INTERVIEWS}
-          columns={columns}
           filters={filters}
           searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => RESPONDENT_IDS[name])].join('\n')}
         />
@@ -465,20 +500,6 @@ function Joined({ people, guests = 0, onMore }: { people: string[]; guests?: num
   )
 }
 
-/**
- * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24): it tells apart two interviews of one study. A group shows the first one and a
- * count; None when nobody came.
- */
-function Respondents({ people = [], onMore }: { people?: string[]; onMore: OpenDetails }) {
-  if (!people.length) return <None>None</None>
-  return (
-    <span className="flex items-center gap-1.5">
-      <Person name={people[0]} />
-      {people.length > 1 && <More names={people.slice(1)} count={people.length - 1} onClick={onMore} />}
-    </span>
-  )
-}
-
 /** Opens a session's details drawer from this button, which gets the focus back when it closes. */
 type OpenDetails = (button: HTMLButtonElement) => void
 
@@ -486,7 +507,7 @@ type OpenDetails = (button: HTMLButtonElement) => void
 const More = ({ names, count, onClick }: { names: string[]; count: number; onClick: OpenDetails }) => (
   <Tooltip>
     <TooltipTrigger asChild>
-      <button type="button" className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}: open details`} onClick={(e) => onClick(e.currentTarget)}>
+      <button type="button" className="flex cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}: open details`} onClick={(e) => onClick(e.currentTarget)}>
         <Badge type="count">+{count}</Badge>
       </button>
     </TooltipTrigger>
@@ -512,7 +533,7 @@ function SessionMenu({ onOpen, id, name, recording, transcript, labels, onLabels
   return (
     <DropdownMenu onOpenChange={(open) => open && onOpen?.(button.current)}>
       <DropdownMenuTrigger asChild>
-        <Button ref={button} variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${name}`}>
+        <Button ref={button} variant="ghost" size="icon-sm" className="[&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${name}`}>
           <DotsThreeVertical aria-hidden />
         </Button>
       </DropdownMenuTrigger>

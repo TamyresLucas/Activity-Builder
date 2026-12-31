@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent, Tag } from '@discuss-ds/ui'
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
 import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple } from '@phosphor-icons/react'
 import { MODERATORS, STUDIES, TIMEZONES, UPCOMING_INTERVIEWS, whenIn, type Timezone, type UpcomingInterview } from '../upcomingInterviews'
-import { MARKETS, Person } from './PastSessions'
+import { InterviewLayout, Person, StudyBadge } from './PastSessions'
 import avatarUrl from '../assets/avatar.png'
 
 /**
@@ -40,40 +40,36 @@ export function UpcomingInterviews() {
           {tab === 'mine' && !interviews.some((i) => i.moderator === 'You') && <p className="py-4 text-center text-body-small text-secondary-muted-foreground">No interviews assigned to you.</p>}
           <ul aria-label="Upcoming interviews" className="flex flex-col gap-2">
             {interviews.filter((i) => tab === 'all' || i.moderator === 'You').map((i) => (
-              <li key={i.id} className="flex flex-col items-start gap-2 rounded-md border border-border p-4 text-body-small text-surface-foreground">
-                <div className="flex w-full items-start justify-between gap-1">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-body-section">{i.respondent}</span>
-                    <span className="flex items-center gap-1.5">
-                      <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
-                      {i.language}
-                    </span>
-                  </div>
-                  <InterviewMenu interview={i} />
-                </div>
-                <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
-                <Picker label={`Study of the interview with ${i.respondent}`} value={i.study} options={STUDIES} onPick={(study) => { change(i.id, { study }); setSaid(`Study changed to ${study}.`) }}>
-                  {/* A long study name wraps. */}
-                  <Tag variant="default" className="h-auto min-w-0 text-left whitespace-normal">{i.study} <CaretDown aria-hidden className="shrink-0" /></Tag>
-                </Picker>
-                {/* The moderator and Join share the card's last row, in both tabs (Tamy, 2026-12-31). */}
-                <div className="flex w-full items-center justify-between gap-3">
-                  <Picker
-                    label={`Moderator of the interview with ${i.respondent}`}
-                    value={i.moderator}
-                    options={MODERATORS}
-                    onPick={(moderator) => {
-                      const leaves = tab === 'mine' && moderator !== 'You'
-                      change(i.id, { moderator })
-                      setSaid(`Moderator changed to ${moderator}.${leaves ? ' The interview is now only in All.' : ''}`)
-                      // The card goes with its button, so focus moves to the tab it was in.
-                      if (leaves) setTimeout(() => mineTab.current?.focus())
-                    }}
-                  >
-                    <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined}><CaretDown aria-hidden className="shrink-0" /></Person>
-                  </Picker>
-                  <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
-                </div>
+              <li key={i.id}>
+                <InterviewLayout
+                  name={i.respondent}
+                  market={i.market}
+                  language={i.language}
+                  menu={<InterviewMenu interview={i} />}
+                  when={whenIn(timezone, i)}
+                  study={
+                    <Picker label={`Study of the interview with ${i.respondent}`} value={i.study} options={STUDIES} onPick={(study) => { change(i.id, { study }); setSaid(`Study changed to ${study}.`) }}>
+                      <StudyBadge>{i.study} <CaretDown aria-hidden className="shrink-0" /></StudyBadge>
+                    </Picker>
+                  }
+                  moderator={
+                    <Picker
+                      label={`Moderator of the interview with ${i.respondent}`}
+                      value={i.moderator}
+                      options={MODERATORS}
+                      onPick={(moderator) => {
+                        const leaves = tab === 'mine' && moderator !== 'You'
+                        change(i.id, { moderator })
+                        setSaid(`Moderator changed to ${moderator}.${leaves ? ' The interview is now only in All.' : ''}`)
+                        // The card goes with its button, so focus moves to the tab it was in.
+                        if (leaves) setTimeout(() => mineTab.current?.focus())
+                      }}
+                    >
+                      <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined}><CaretDown aria-hidden className="shrink-0" /></Person>
+                    </Picker>
+                  }
+                  action={<Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>}
+                />
               </li>
             ))}
           </ul>
@@ -88,7 +84,7 @@ export function UpcomingInterviews() {
 const InterviewMenu = ({ interview }: { interview: UpcomingInterview }) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="icon-sm" className="-my-0.5 shrink-0 [&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${interview.respondent}`}>
+      <Button variant="ghost" size="icon-sm" className="[&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${interview.respondent}`}>
         <DotsThreeVertical aria-hidden />
       </Button>
     </DropdownMenuTrigger>
