@@ -6,6 +6,8 @@
 /* The browser's own parts (scrollbars, date pickers) follow the theme picked in the account menu (theme.ts). */
 [data-theme="dark"] {
   color-scheme: dark;
+  /* Every scrollbar in the design system's plum, with no strip behind it (Tamy, 2026-12-30: dark only; light keeps the browser's). `input-muted` is its tables' bar on hover: their resting `border` is too faint here. */
+  scrollbar-color: var(--sys-color-input-muted) transparent;
 }
 
 /* An off switch is easy to see in both themes (Tamy, 2026-12-30: "not enough contrast"), until the design system's `Switch` with this colour is released (fix/switch-off-contrast). */

@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- In dark mode the scrollbars are plum like the rest of the app, without the grey strip behind them.
 - A switch that is off is easy to see in light and dark; its track used to almost disappear in dark.
 - 768 to 1023px: the buttons on question, welcome and goodbye cards, and on their answers, always show instead of only on hover.
 - In dark mode the text of the Research goal, Audience profile and Learning objectives cards is softer than their titles, so the cards are easier to scan.
