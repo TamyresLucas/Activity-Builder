@@ -6,8 +6,8 @@ import { expect, it } from 'vitest'
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === '__tests__' ? [] : e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
 
-/** Kept without one on purpose (Tamy, 2026-12-31). */
-const EXCEPTIONS = ['Watch recordings']
+/** They have a right arrow after the label instead (Tamy, 2026-12-31). */
+const EXCEPTIONS = ['Explore <ArrowRight aria-hidden />', 'Watch recordings <ArrowRight aria-hidden />']
 
 /** The labelled buttons of a file, ghost and link ones left out, whose first child is not an icon. */
 function withoutIcon(file: string): string[] {

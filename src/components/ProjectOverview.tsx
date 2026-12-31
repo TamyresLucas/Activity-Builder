@@ -48,6 +48,7 @@ import {
   VideoPlayer,
 } from '@discuss-ds/ui'
 import {
+  ArrowRight,
   ArrowSquareOut,
   Book,
   Brain,
@@ -59,7 +60,6 @@ import {
   ChartDonut,
   Check,
   ClipboardText,
-  Compass,
   Copy,
   CopySimple,
   DotsThreeVertical,
@@ -434,8 +434,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               actions={
                 <>
                   <Button variant="ghost" aria-label="Learn more about uploads">Learn more</Button>
-                  {/* No icon, the one exception to the rule (Tamy, 2026-12-31; buttonIcons.test.ts). */}
-                  <Button variant="outline">Watch recordings</Button>
+                  {/* Its arrow is on the right, as Explore's is: the two exceptions to the icon rule (Tamy, 2026-12-31; buttonIcons.test.ts). */}
+                  <Button variant="outline">Watch recordings <ArrowRight aria-hidden /></Button>
                 </>
               }
               // A status, so a finished upload's new count is announced. The space used is a placeholder.
@@ -478,7 +478,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
-            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights"><Compass aria-hidden /> Explore</Button>}>
+            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights">Explore <ArrowRight aria-hidden /></Button>}>
               {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
                   rounded track crops it, and a 2px line in the surface token (white, or the dark surface in
                   dark mode) separates the two (Tamy, 2026-11-30). */}
@@ -653,8 +653,8 @@ const HAS_UPCOMING = UPCOMING_INTERVIEWS.length > 0
 
 /** On a phone, two actions share a row, half each. */
 const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
-/** The same, by the length of each label: two that don't fit in half a narrow phone. */
-const BY_LABEL = 'max-sm:grid max-sm:w-full max-sm:grid-cols-[auto_auto] max-sm:[&>button]:px-2'
+/** The same, by the length of each label, one under the other when they don't fit side by side. */
+const BY_LABEL = 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:[&>button]:grow max-sm:[&>button]:px-2'
 
 /** Where a card's buttons fit beside its title, by the card's own room. Whole class names, for Tailwind to find. */
 const BESIDE_FROM = {
