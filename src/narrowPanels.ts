@@ -74,7 +74,7 @@ const subscribe = (onChange: () => void) => {
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
-/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail or the Outline, and Ask AI is the box at the bottom of the study (Tamy, 2026-12-30), and the top bar shows the project as a back arrow, without its name. */
+/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail or the Outline, and Ask AI is the box at the bottom of the study (Tamy, 2026-12-30), and the top bar has the phone's menu in place of the project. */
 export const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)

@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { ArrowLeft, CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -40,7 +40,7 @@ interface Props {
   onToggleSide: () => void
   rightOpen: boolean
   onToggleRight: () => void
-  /** Phones: the study's settings, a view of the menu (Tamy, 2026-12-29). */
+  /** Phones and tablets: the study's settings, a view of the menu (Tamy, 2026-12-29). */
   settings: (nav: SettingsNav) => ReactNode
   /** Goes back (to the project the activity belongs to). */
   onBack?: () => void
@@ -67,8 +67,8 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
   const [, tick] = useState(0)
   const windowWidth = useWindowWidth()
   const phone = isPhone(windowWidth)
-  /** The panels collapse from their own cards, and the study's name gets the room (Tamy, 2026-12-30). */
-  const ownToggles = isTablet(windowWidth)
+  /** The right panel collapses from its own card, and the study's name gets the room (Tamy, 2026-12-30). */
+  const tablet = isTablet(windowWidth)
 
   // Keep "Edited x min ago" fresh.
   useEffect(() => {
@@ -83,8 +83,9 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           Phone (below md): one row, the groups being `contents` so every control is an item of the header: the menu (PhoneMenu.tsx: the study, Design, Settings and Launch, Return to projects), study name (plain text: there is no study switcher on a phone; Tamy, 2026-12-29), status, Preview, Publish.
           Not saved takes a second row when it shows. */}
       <div className="flex min-w-0 items-center gap-4 max-md:contents md:flex-1">
-        {!creating && !ownToggles && <PanelToggle side="left" open={sideOpen} onToggle={onToggleSide} className="shrink-0 max-md:hidden" />}
-        {phone && (
+        {!creating && !tablet && <PanelToggle side="left" open={sideOpen} onToggle={onToggleSide} className="shrink-0 max-md:hidden" />}
+        {/* Tablets have the phone's menu too, in place of the back arrow (Tamy, 2026-12-30); Design and Launch stay in the bar there. */}
+        {(phone || tablet) && (
           <PhoneMenu
             studyName={(!creating && activity.name) || 'Untitled study'}
             stage={creating ? undefined : stage}
@@ -99,12 +100,11 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* An open folder before the project name, outlined, and filled on hover and keyboard focus (Taryn and Tamy, 2026-11-20; Tamy 2026-11-23). */}
-              {/* Below lg only an icon shows, as a 40px tap target: a back arrow, since a folder alone doesn't say it goes back (Tamy, 2026-12-30); the name stays in the button's label. */}
-              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:size-10 max-lg:shrink-0 max-lg:justify-center max-md:hidden" onClick={onBack}>
-                <ArrowLeft size={16} aria-hidden className="shrink-0 lg:hidden" />
-                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden max-lg:hidden" />
-                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 lg:group-hover:block lg:group-focus-visible:block" />
-                <span className="hidden truncate lg:inline">{projectName}</span>
+              {/* Below lg the menu has Return to projects instead (Tamy, 2026-12-30). */}
+              <button type="button" aria-label={`Back to project ${projectName}`} className="group inline-flex max-w-48 min-w-0 shrink items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground max-lg:hidden" onClick={onBack}>
+                <FolderOpen size={16} aria-hidden className="shrink-0 group-hover:hidden group-focus-visible:hidden" />
+                <FolderOpen size={16} weight="fill" aria-hidden className="hidden shrink-0 group-hover:block group-focus-visible:block" />
+                <span className="truncate">{projectName}</span>
               </button>
             </TooltipTrigger>
             <TooltipContent>Back to project</TooltipContent>
@@ -186,7 +186,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
             </Button>
           )}
           {stage !== 'launch' && <PublishButton className="max-md:order-5 max-lg:size-10 max-lg:px-0" activity={activity} onPublish={onPublish} />}
-          {!ownToggles && <PanelToggle side="right" open={rightOpen} onToggle={onToggleRight} className="max-md:hidden" />}
+          {!tablet && <PanelToggle side="right" open={rightOpen} onToggle={onToggleRight} className="max-md:hidden" />}
         </div>
       )}
 
