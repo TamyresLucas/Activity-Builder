@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- On the project page, Upcoming Live Interviews says No live interviews scheduled, with Invites and Schedule under it, instead of the tabs and the timezone when there are none.
 - On the project page, Select Translator Type is the size of the builder's card titles, and that it applies to future sessions is in an info icon beside it.
 - On the project page, Copy Link and Join Room go under the translator options when they don't fit beside the Personal Meeting Room title.
 - On the project page, Invites and Schedule are side by side on phones too.

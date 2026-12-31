@@ -176,6 +176,7 @@ const PROJECT_ITEMS = [
 ]
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
+  const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
   const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>
   const { viewport, covering } = useCovering()
   /** The study waiting for the researcher to confirm its deletion. */
@@ -402,30 +403,39 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             <Card
               title="Upcoming Live Interviews"
               actionsClass={HALF_EACH}
-              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
+              actions={HAS_UPCOMING && interviewActions}>
               <p className="text-body-small text-surface-foreground">
                 Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
                 <Button variant="link" size="sm">Learn how to get started</Button>
               </p>
+              {/* With none scheduled there is nothing to filter or show times for: an empty state, with the two actions in it, takes the place of the tabs and the timezone (Tamy, 2026-12-31). */}
               {/* All / Assigned to me (the right panel's tab style) starts the row under the description, with a small Timezone at its right end (Tamy, 2026-12-23), so the title's row has room for the
                   buttons; Timezone goes under it when the card is too narrow for both. */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tabs defaultValue="all">
-                  <TabNavigation aria-label="Whose interviews">
-                    <TabItem value="all">All</TabItem>
-                    <TabItem value="mine">Assigned to me</TabItem>
-                  </TabNavigation>
-                </Tabs>
-                {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
-                <Select defaultValue="toronto">
-                  <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="toronto">America/Toronto</SelectItem>
-                    <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
-                    <SelectItem value="london">Europe/London</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {HAS_UPCOMING ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Tabs defaultValue="all">
+                    <TabNavigation aria-label="Whose interviews">
+                      <TabItem value="all">All</TabItem>
+                      <TabItem value="mine">Assigned to me</TabItem>
+                    </TabNavigation>
+                  </Tabs>
+                  {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
+                  <Select defaultValue="toronto">
+                    <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="toronto">America/Toronto</SelectItem>
+                      <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
+                      <SelectItem value="london">Europe/London</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-background px-4 py-6 text-center">
+                  <CalendarBlank size={24} className="text-secondary-muted-foreground" aria-hidden />
+                  <p className="text-ui-label text-surface-foreground">No live interviews scheduled</p>
+                  <div className={`flex flex-wrap justify-center gap-2 ${HALF_EACH}`}>{interviewActions}</div>
+                </div>
+              )}
               <PastInterviews />
             </Card>
 
@@ -634,6 +644,9 @@ function NavigationSheet() {
     </Sheet>
   )
 }
+
+/** Whether the project has live interviews coming up. The prototype has none, only past ones. */
+const HAS_UPCOMING: boolean = false
 
 /** On a phone, two actions share a row, half each. */
 const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
