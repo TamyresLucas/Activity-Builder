@@ -145,12 +145,13 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
     return i >= 0 ? `question ${i + 1}` : 'question'
   }
 
+  // Below 1024px 16px, as that button is in the More menu there (Tamy, 2026-12-31).
   // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
     <NarrowContext value={narrow}>
-    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] max-lg:max-w-200 flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
-      <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10 max-lg:mr-0'}`} onClick={(e) => e.stopPropagation()}>
+    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] max-lg:max-w-200 flex-col gap-10 max-lg:gap-4 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
+      <div className={`-mb-4 max-lg:mb-2 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10 max-lg:mr-0'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -212,7 +213,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <div className={single && !ids.includes(onlyId!) ? 'hidden' : 'flex flex-col gap-10'}>
+          <div className={single && !ids.includes(onlyId!) ? 'hidden' : 'flex flex-col gap-10 max-lg:gap-4'}>
             {activity.questions.map((question, index) => (
               <Fragment key={question.id}>
               {/* A question the review makes closed shows as it would be, in its place (Tamy, 2026-12-01); the card itself stays mounted, hidden, for the drag list. */}

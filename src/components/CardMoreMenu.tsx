@@ -1,17 +1,10 @@
 import { useRef, useState, type SyntheticEvent } from 'react'
-import { flushSync } from 'react-dom'
 import { AskAiToggle, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { ArrowDown, ArrowUp, CopySimple, DotsThreeVertical, Eye, Plus, SlidersHorizontal } from '@phosphor-icons/react'
+import { moveInPlace } from '../moveInPlace'
 
 /** What is picked in the menu doesn't reach the card; opening it selects the card (`tapInside`). */
 const stop = (e: SyntheticEvent) => e.stopPropagation()
-
-/** What scrolls the study, from a button in it. */
-const scrollerOf = (el: HTMLElement) => {
-  let box = el.parentElement
-  while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement
-  return box
-}
 
 interface Props {
   /** For a screen reader: "question 2", "welcome screen". */
@@ -43,13 +36,10 @@ export function CardMoreMenu({ name, order, askAi, onSettings, onAddBelow, onDup
   const move = (e: Event, by: -1 | 1) => {
     e.preventDefault()
     if (!order) return
-    const top = button.current?.getBoundingClientRect().top
-    flushSync(() => {
+    moveInPlace(button.current, () => {
       setMoved(true)
       order.onMove(order.index + by)
     })
-    const box = button.current && scrollerOf(button.current)
-    if (box && top !== undefined) box.scrollTop += button.current!.getBoundingClientRect().top - top
   }
   // Preview does nothing yet, so on its own it is no reason for a menu (the goodbye card on a tablet).
   const hasMenu = !!(order || onSettings || onAddBelow || onDuplicate || onDelete)

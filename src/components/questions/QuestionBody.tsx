@@ -10,6 +10,8 @@ import { useNarrowCard } from '../../narrow'
 import { markProps, useProofread } from '../../proofread'
 import { listRows, type ListRow } from '../../wordDiff'
 import { videoMinutesOf, MAX_CHOICES, MAX_OPTION_LENGTH, MIN_CHOICES, MIN_OPTION_LENGTH, isUploadKind, taskInstructions, type Question, type QuestionKind, type ResearchMethod } from '../../types'
+import { isPhone, isTablet, useWindowWidth } from '../../narrowPanels'
+import { OptionMoreMenu } from './OptionMoreMenu'
 
 interface Props {
   question: Question
@@ -145,25 +147,31 @@ interface OptionRowProps {
   label: string
   position: number
   onLabelChange: (label: string) => void
-  onRemove?: () => void
+  onRemove: () => void
   removeDisabled?: boolean
-  onAdd?: () => void
+  onAdd: () => void
   addDisabled?: boolean
+  /** How many options there are, and moving this one a place up or down. */
+  count: number
+  onMove: (by: -1 | 1) => void
   marks?: ComponentProps<typeof QuestionOptionEditor>['marks']
   onMarkApply?: ComponentProps<typeof QuestionOptionEditor>['onMarkApply']
   onMarkDismiss?: ComponentProps<typeof QuestionOptionEditor>['onMarkDismiss']
 }
 
 /** One answer option of a choice question, reorderable by its grip with the mouse or the keyboard. */
-function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled, marks, onMarkApply, onMarkDismiss }: OptionRowProps) {
+function SortableOption({ id, kind, label, position, onLabelChange, onRemove, removeDisabled, onAdd, addDisabled, count, onMove, marks, onMarkApply, onMarkDismiss }: OptionRowProps) {
   const narrow = useNarrowCard()
+  const windowWidth = useWindowWidth()
+  const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       // Same ghost as a dragged question card: the original slot becomes the placeholder while a copy follows the pointer.
-      className={isDragging ? 'opacity-40' : undefined}
+      className={`${isDragging ? 'opacity-40' : ''} ${inMenu ? 'flex items-center gap-1' : ''}`}
+      data-option-menu={inMenu ? '' : undefined}
     >
       <QuestionOptionEditor
         wrap={narrow}
@@ -186,6 +194,7 @@ function SortableOption({ id, kind, label, position, onLabelChange, onRemove, re
         onMarkApply={onMarkApply}
         onMarkDismiss={onMarkDismiss}
       />
+      {inMenu && <OptionMoreMenu position={position} count={count} onMove={onMove} onAdd={onAdd} addDisabled={addDisabled} onRemove={onRemove} removeDisabled={removeDisabled} />}
     </div>
   )
 }
@@ -254,13 +263,14 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+  const move = (from: number, to: number) => {
+    setStored(arrayMove(ids, from, to))
+    onChange(arrayMove(options, from, to))
+  }
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null)
     if (!over || active.id === over.id) return
-    const from = ids.indexOf(String(active.id))
-    const to = ids.indexOf(String(over.id))
-    setStored(arrayMove(ids, from, to))
-    onChange(arrayMove(options, from, to))
+    move(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
   }
   const remove = (i: number) => {
     setStored(ids.filter((_, j) => j !== i))
@@ -307,6 +317,8 @@ function EditableOptions({ kind, options, onChange, markFor, proposed }: { kind:
               removeDisabled={options.length <= MIN_CHOICES}
               onAdd={() => add(i)}
               addDisabled={options.length >= MAX_CHOICES}
+              count={options.length}
+              onMove={(by) => move(i, i + by)}
               {...markFor(i)}
             />
             </ChangedOption>

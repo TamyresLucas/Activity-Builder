@@ -78,6 +78,7 @@ import type { Finding } from './quality/types'
 import { BuilderLoading, LOADING_MS } from './components/BuilderLoading'
 import { ASK_AI_WIDTH, FLOATING_CARD, MAX_ASK_AI, MIN_ASK_AI, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ResizeEdge } from './components/ResizeEdge'
+import { useFieldAboveKeyboard } from './fieldAboveKeyboard'
 import { useStoredWidth } from './storedWidth'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -788,6 +789,7 @@ export default function App() {
   const phoneReview = leftShown && layout.fullWidth && reviewOpen
   /** Phones, and tablets since 2026-12-30 (Tamy): the Ask AI box at the bottom, which opens the chat: over the screen on a phone (2026-12-29), as a card beside the study on a tablet. */
   const askAiBox = layout.fullWidth || floating
+  useFieldAboveKeyboard(askAiBox)
   const askAiBoxShown = askAiBox && !creating && stage === 'design' && !leftShown
   /** Phones: the open assistant has the whole screen, without the top bar (Tamy, 2026-12-29). */
   const phoneChatOpen = layout.fullWidth && !creating && stage === 'design' && leftShown
@@ -2218,6 +2220,8 @@ export default function App() {
                   onRejectMessage={rejectMessage}
                 />
               </div>
+              {/* Room to bring the last field up from under the on-screen keyboard. Not padding above: that changes over half a second, and the field is scrolled to at once. */}
+              <div aria-hidden style={{ height: 'var(--keyboard, 0px)' }} />
             </div>
             {/* On a tablet the Ask AI box is in the study's column, clear of the right card. */}
             {floating && askAiBoxShown && askAiBoxView}

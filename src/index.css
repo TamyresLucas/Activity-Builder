@@ -183,23 +183,14 @@
 [data-narrow] section .group\/header > .justify-between > div + div {
   gap: var(--spacing);
 }
-/* The selected card's options show their delete button. Adding is the card's Add choice. */
-[data-narrow] .group\/option > div:last-child:not(:first-child) {
-  opacity: 0;
-  pointer-events: none;
-}
-[data-narrow] [data-active] .group\/option > div:last-child:not(:first-child) {
-  opacity: 1;
-  pointer-events: auto;
-}
-[data-narrow] .group\/option button[aria-label="Add option"] {
+/* Under 1024px an option's actions are in its More menu (OptionMoreMenu.tsx), in place of the design system's Remove and Add buttons. */
+[data-option-menu] .group\/option > div:last-child:not(:first-child) {
   display: none;
 }
-/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30): a card's own, its answers', and an attached file's X. The app's
+/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30): a card's own, and an attached file's X. The app's
    own buttons do it with `md:max-lg:opacity-100`. */
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .group\/header > .justify-between > div,
-  .group\/option > div:last-child:not(:first-child),
   .group\/file > button {
     opacity: 1;
   }

@@ -327,7 +327,7 @@ export function ActivitySummary({ only, noStats, activity, onGoalChange, onAudie
   const { report } = quality
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col gap-6 ${noStats ? 'max-lg:gap-4' : ''}`}>
       {/* Only when there is a translation to switch to: with Autotranslate off the activity has one language, so there is nothing to choose. */}
       {SHOW_LANGUAGE_SWITCH && availableLanguages(activity.options).length > 1 && (
         <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>

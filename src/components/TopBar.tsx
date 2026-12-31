@@ -113,7 +113,15 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
           {/* The name and the switch-study caret. From md up this wrapper is `contents` and `order` keeps the status between them; on a phone it is the name alone. */}
           <span className="relative flex min-w-0 items-center gap-1 md:contents max-md:order-3 max-md:max-w-max max-md:flex-1 max-md:basis-0 max-md:h-14">
             {/* A study being set up is untitled until it is built and named (Tamy, 2026-12-04). */}
-            <span className="min-w-0 truncate font-semibold text-foreground md:order-1" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
+            <span className="flex min-w-0 flex-col md:order-1">
+              <span className="truncate font-semibold text-foreground" title={creating ? undefined : activity.name}>{(!creating && activity.name) || 'Untitled study'}</span>
+              {/* Tablets and phones: the last autosave under the name (Tamy, 2026-12-31), in place of "Edited …" on the right, which a phone didn't have. */}
+              {(phone || tablet) && !creating && !saveFailed && (
+                <time dateTime={activity.updatedAt} title={new Date(activity.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} className="truncate text-ui-caption font-normal text-secondary-muted-foreground">
+                  Saved {timeAgo(activity.updatedAt)}
+                </time>
+              )}
+            </span>
             {!phone && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -161,7 +169,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
 
       {!creating && (
         <div className="flex min-w-0 items-center justify-end gap-3 max-md:contents md:flex-1 lg:max-xl:gap-2">
-          {/* The edited time shows at every width but a phone's (Tamy, 2026-12-30; it was hidden below lg); below lg Preview and Publish are icons, so the study name keeps the room. */}
+          {/* The edited time is here on desktop; below lg it is under the study's name (Tamy, 2026-12-31), and Preview and Publish are icons, so the study name keeps the room. */}
           {/* A refused save shows at every width, and is announced (auto-save handoff, 2026-12-08: it was silent, and the edit was gone after a reload). */}
           {saveFailed ? (
             <Tooltip>
@@ -175,7 +183,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
               <TooltipContent className="max-w-xs">{SAVE_FAILED}</TooltipContent>
             </Tooltip>
           ) : (
-            stage !== 'launch' && <span className="mr-2 hidden min-w-0 truncate text-sm max-xl:mr-0 lg:max-xl:-ml-1 text-secondary-muted-foreground md:inline">Edited {timeAgo(activity.updatedAt)}</span>
+            stage !== 'launch' && <span className="mr-2 hidden min-w-0 truncate text-sm max-xl:mr-0 lg:max-xl:-ml-1 text-secondary-muted-foreground lg:inline">Edited {timeAgo(activity.updatedAt)}</span>
           )}
           {/* Export is hidden in the first release (the onExport prop stays wired). */}
           {/* Preview is on Design only (the Launch page has none either; Tamy, 2026-12-30). */}

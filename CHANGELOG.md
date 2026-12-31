@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Under 1024px: an answer option's Add and Delete are in a ⋮ menu, with Move up and Move down; a text field being written in scrolls clear of the on-screen keyboard; "Saved … ago" is under the study's name; cards are 16px apart.
 - On the project page, rows with a caret inside a card (Past Meetings, Past Interviews and the Documents list) run edge to edge and touch the card's borders, with 16px of padding inside.
 - Under 1024px, a card's ⋮ menu has lines between its groups of actions, like the studies' menu on the project page.
 - Under 1024px, the Welcome and Goodbye cards' ⋮ menus no longer have Ask AI either; the Goodbye card has no ⋮ on tablets, where only the unfinished Preview would be left.

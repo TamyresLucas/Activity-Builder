@@ -24,7 +24,7 @@ export function GoodbyeSettingsPanel({ activity, onChange, onClose }: Props) {
         </Button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-8 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-5 pb-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai-room,0px))]">
+      <div className="flex flex-1 flex-col gap-8 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-5 pb-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai-room,0px)+var(--keyboard,0px))]">
         {/* Typing a URL is what turns the redirect on; there is no separate switch. */}
         <section>
           <Input
