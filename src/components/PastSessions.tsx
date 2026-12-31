@@ -282,7 +282,7 @@ const SessionCard = ({ title, when, people, footer, menu }: { title: string; whe
   <Card className="min-w-0 flex-1 flex-row items-start gap-2 rounded-md p-4">
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
       <span className="line-clamp-2 text-body-section text-surface-foreground">{title}</span>
-      <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
+      <span className="text-body-small text-secondary-muted-foreground">{when}</span>
       {people}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{footer}</span>
     </div>
@@ -313,7 +313,7 @@ export const InterviewLayout = ({ name, market, language, menu, when, study, mod
       </div>
       <div className="-my-0.5 shrink-0 [&_svg]:size-5">{menu}</div>
     </div>
-    <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
+    <span className="text-body-small text-secondary-muted-foreground">{when}</span>
     {study}
     <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
       {moderator}

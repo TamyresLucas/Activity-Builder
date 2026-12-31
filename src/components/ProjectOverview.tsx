@@ -369,7 +369,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                     <DsCard interactive className="flex-row items-start gap-2 rounded-md p-4">
                       <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
                         <span className="line-clamp-2 text-body-section text-surface-foreground">{a.name}</span>
-                        <span className="text-body-xs text-secondary-muted-foreground">
+                        <span className="text-body-small text-secondary-muted-foreground">
                           Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
                         </span>
                         {/* The badges come last, as the study's badge does in a live interview's card (Tamy, 2026-12-31). */}
@@ -487,8 +487,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
                 {/* A sample clip that looks like an interview, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31): a still photo with no sound, by SHVETS production on Pexels (free license, https://www.pexels.com/photo/7516247/). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
                 <VideoPlayer
-                  // Its title in the style of every card in a card (text-body-section); the player has no prop for it.
-                  className="rounded-md [&_p.text-ui-label]:text-body-section"
+                  // Its title and support text in the style of every card in a card (text-body-section, text-body-small); the player has no prop for it.
+                  className="rounded-md [&_p.text-ui-caption]:text-body-small [&_p.text-ui-label]:text-body-section"
                   src="/samples/interview-clip.mp4#t=0.1"
                   aspect="video"
                   compactInfo

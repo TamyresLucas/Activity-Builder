@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- The support text of the cards inside a card on the project page is as big as the outer cards' descriptions.
 - Interview Materials has the same rows as Documents: the full width of the card, with a divider between each.
 - Each item in the project's Documents card has an icon, the same as in Interview Materials where the item is the same.
 - Upload Off-Platform Research has the stimulus's upload area, showing the formats and the 10 GB limit, in place of its button; a wrong or too big file says why.
