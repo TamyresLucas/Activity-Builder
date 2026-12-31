@@ -423,15 +423,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <PastInterviews />
             </Card>
 
-            <Card
-              title="Upload Off-Platform Research"
-              support={
-                // One paragraph, so the links read as part of the text (Tamy, 2026-12-31).
-                <p className="text-body-small text-secondary-muted-foreground">
-                  Uncover insights from your previously recorded research. <Button variant="link" size="sm">View supported formats</Button> or <Button variant="link" size="sm">learn how to get started</Button>.
-                </p>
-              }>
-              <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
+            {/* What is there and what is left first, then the upload area, then the support text (Tamy, 2026-12-31). */}
+            <Card title="Upload Off-Platform Research">
               {/* What is uploaded and what is left, in one notice (Tamy, 2026-12-31). Its bold first line is the design system toast's title, which the inline one has no prop for. */}
               <ToastInline
                 variant="neutral"
@@ -447,6 +440,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 <span className="block font-semibold text-surface-foreground">{uploaded} uploaded recordings</span>
                 1788.8 GB or 2834 files left
               </ToastInline>
+              <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
+              {/* One paragraph, so the links read as part of the text (Tamy, 2026-12-31). */}
+              <p className="text-body-small text-secondary-muted-foreground">
+                Uncover insights from your previously recorded research. <Button variant="link" size="sm">View supported formats</Button> or <Button variant="link" size="sm">learn how to get started</Button>.
+              </p>
             </Card>
 
             <Card title="Documents">
