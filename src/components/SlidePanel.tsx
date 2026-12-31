@@ -20,14 +20,14 @@ export const SLIDE_MS = 500
 
 /**
  * A side panel that slides to its screen edge when hidden (and back in when shown): its width animates to 0 while the panel keeps its own
- * width, anchored to the edge it leaves through, so it moves off-screen instead of squashing. Hidden content stays mounted but inert.
+ * width, anchored to the edge it leaves through, so it moves off-screen instead of squashing. The right one isn't clipped: what overflows is past the window's edge, and its resize edge reaches over the study. Hidden content stays mounted but inert.
  */
 export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, covered = false, floating = false, half, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; /** Open, but under another panel (a phone's chat): it can't be reached. */ covered?: boolean; /** It holds a floating card (tablet widths): it opens and closes at once, and the study can be reached around the card. */ floating?: boolean; /** A phone's review: this panel takes only the top or the bottom half of the screen. */ half?: 'top' | 'bottom'; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
     <div
       ref={ref}
       tabIndex={drawer || floating ? -1 : undefined}
-      className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute ${half === 'top' ? 'top-0 bottom-1/2' : half === 'bottom' ? 'top-1/2 bottom-0 border-t border-border' : 'inset-y-0'} ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open && !floating ? 'shadow-lg' : ''}` : 'relative'} ${floating ? 'pointer-events-none' : ''} ${resizing || floating ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
+      className={`flex shrink-0 outline-none ${side === 'left' ? 'overflow-hidden' : ''} ${drawer ? `absolute ${half === 'top' ? 'top-0 bottom-1/2' : half === 'bottom' ? 'top-1/2 bottom-0 border-t border-border' : 'inset-y-0'} ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open && !floating ? 'shadow-lg' : ''}` : 'relative'} ${floating ? 'pointer-events-none' : ''} ${resizing || floating ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
       style={{ width: open ? width : 0 }}
       inert={!open || covered}
       aria-hidden={!open || covered}

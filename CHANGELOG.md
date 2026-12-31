@@ -2,6 +2,9 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-31
+- The side panels' edges are easier to grab (24px instead of 4px, with the same thin line), and a click on one opens a menu to make the panel wider or narrower without dragging. Widening the window while typing in a question's settings no longer moves the focus out of them.
+
 ## 2026-12-30
 - Adopted @discuss-ds/ui 0.65.1 to 0.65.2 and @discuss-ds/tokens 0.10.0 to 0.10.1: the off switch that is easy to see, the page background behind videos and the near-black video controls in dark mode now come from the design system; the app's own copies are gone.
 - **Deployed** deploy-2026-12-30-3: 61b25dc to https://activity-builder-blush.vercel.app, 8 commits since the last deploy tag

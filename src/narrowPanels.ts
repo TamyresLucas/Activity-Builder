@@ -10,6 +10,13 @@ export const SIDE_PANEL = 328
 export const MIN_OUTLINE = 264
 export const MIN_RIGHT_PANEL = SIDE_PANEL
 export const MAX_SIDE_PANEL = 560
+/** How much one click of Wider or Narrower in the edge's menu changes a panel, px. */
+export const RESIZE_STEP = 32
+/**
+ * What the study's scroller leaves free beside each panel's edge, px, so the edge's 24px pointer target (WCAG 2.5.8) covers no scrollbar or control. It comes out of the study's own padding, so the
+ * cards don't move. Left: the target's 24px less the 4px over the panel and the 4px no control reaches. Right: half the target; the other half is in the panel's own padding.
+ */
+export const EDGE_GUTTER = { left: 16, right: 12 }
 /** How far past its least width a panel's edge is dragged before it collapses, px, so stopping at the least doesn't close it by accident (Tamy, 2026-12-30). */
 export const COLLAPSE_PAST = 40
 /** The least the study keeps between the panels, px; with less, the right column opens as a drawer over it. Its cards don't shrink to it: they keep MIN_CARD and the study scrolls sideways. */
@@ -20,7 +27,7 @@ const FULL_WIDTH_BELOW = 768
 export const MIN_CARD = 440
 /** The room right of a card for its buttons (`mr-10`) and the study's padding (`px-8`), px. */
 const CARD_GUTTER = 40
-const STUDY_PADDING = 64
+export const STUDY_PADDING = 64
 /** The study's least width with its cards at MIN_CARD, px. */
 export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING
 
