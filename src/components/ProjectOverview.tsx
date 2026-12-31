@@ -434,13 +434,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
               {/* What is uploaded and what is left, in one notice (Tamy, 2026-12-31). Its bold first line is the design system toast's title, which the inline one has no prop for. */}
               <ToastInline
-                variant="info"
-                className="p-4"
+                variant="neutral"
                 actionsPlacement="bottom"
                 actions={
                   <>
                     {/* The negative margin is the ghost button's padding: its words line up with the text above. */}
-                    <Button variant="ghost" size="sm" className="-ml-2.5" aria-label="Learn more about uploads">Learn more</Button>
+                    <Button variant="ghost" size="sm" className="-ml-2.5 hover:bg-transparent hover:text-accent-foreground" aria-label="Learn more about uploads">Learn more</Button>
                     <Button variant="outline" size="sm" aria-label="Watch uploaded recordings">Watch</Button>
                   </>
                 }

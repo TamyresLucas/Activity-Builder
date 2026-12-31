@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- The uploaded recordings notice has the design system's oat background and its smaller padding.
 - Uploaded recordings are an info notice: how many there are, the space left, Learn more and Watch.
 - The links in Upload Off-Platform Research are part of its description, in place of a line each.
 - "Upload a recording" looks like a button in the upload area, so it is clear on a phone that a tap opens the files.
