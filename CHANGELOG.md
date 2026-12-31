@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- On an upcoming live interview, clicking the study or the moderator opens a list to pick another one.
 - On the project page, every card, table and clip inside a card has the same 8px corners, one step less round than the card around it.
 - An upcoming live interview shows its study under the date and its moderator beside Join, in Assigned to me too.
 - An upcoming live interview shows the interviewee's name bigger and bolder than the language, in the design system's section title style.

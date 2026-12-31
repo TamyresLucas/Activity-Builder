@@ -495,10 +495,11 @@ const More = ({ names, count, onClick }: { names: string[]; count: number; onCli
 )
 
 /** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. */
-export const Person = ({ name, src }: { name: string; src?: string }) => (
+export const Person = ({ name, src, children }: { name: string; src?: string; children?: ReactNode }) => (
   <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface p-0.5 pr-2.5">
     <Avatar size="sm" className="rounded-full" src={src} name={name} aria-hidden="true" />
     {name}
+    {children}
   </span>
 )
 

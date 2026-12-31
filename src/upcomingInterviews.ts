@@ -21,6 +21,10 @@ export const UPCOMING_INTERVIEWS: UpcomingInterview[] = [
   { id: 'INT-1219', study: 'Reasons for Cancelling', start: '2027-01-08T01:30:00Z', minutes: 60, respondent: 'Hector V.', market: 'US', language: 'Spanish', moderator: 'You' },
 ]
 
+/** The project's live studies and people, to pick an interview's study and moderator from. Placeholders too. */
+export const STUDIES = ['Family Plan Needs', 'First Box Experience', 'Pausing a Subscription', 'Price and Value', 'Reasons for Cancelling', 'Skipped Deliveries', 'Weekly Menu Choice', 'Win-Back Offers']
+export const MODERATORS = ['You', 'Ana Souza', 'Mark Lee', 'Priya Nair', 'Tom Becker']
+
 export const TIMEZONES = ['America/Toronto', 'America/Sao_Paulo', 'Europe/London'] as const
 export type Timezone = (typeof TIMEZONES)[number]
 
