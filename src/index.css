@@ -10,6 +10,16 @@
   scrollbar-color: var(--sys-color-input-muted) transparent;
 }
 
+/* The video's large play button is near-black in both themes and dense enough for its white icon on any frame, with a thin edge for dark ones (Tamy, 2026-12-31: "keep the contrast ratio"), until the
+   design system's `VideoPlayer` with this colour is released (fix/video-play-button-contrast). */
+[data-slot="video-big-play"] {
+  border-color: color-mix(in srgb, var(--sys-color-white) 24%, transparent);
+  background-color: color-mix(in srgb, var(--sys-color-plum-gray-950) 80%, transparent);
+}
+[data-slot="video-big-play"]:hover {
+  background-color: color-mix(in srgb, var(--sys-color-plum-gray-950) 90%, transparent);
+}
+
 /* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
 @layer base {
   button:not(:disabled), [role="button"], a[href], summary, label[for], select {

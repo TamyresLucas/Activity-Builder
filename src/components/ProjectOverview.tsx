@@ -466,7 +466,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               />
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
+                {/* A sample clip, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
                 <VideoPlayer
+                  src="/samples/meal-kit-ad.webm#t=2"
                   aspect="video"
                   compactInfo
                   controls="hover"
