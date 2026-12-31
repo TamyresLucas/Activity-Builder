@@ -50,7 +50,8 @@ function useCards() {
     const el = wrapper.current
     if (!el) return
     const wide = window.matchMedia('(min-width: 1024px)')
-    const update = () => setCards(!wide.matches && el.clientWidth < 846)
+    // 846px for the studies' table, plus the 8px more this one has, being nearer the card's borders: both change together.
+    const update = () => setCards(!wide.matches && el.clientWidth < 854)
     update()
     wide.addEventListener('change', update)
     const observer = new ResizeObserver(update)

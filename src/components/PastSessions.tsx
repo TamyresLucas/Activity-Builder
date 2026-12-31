@@ -735,23 +735,24 @@ function DeleteRecordingDialog({ name, onDelete, onCancel, onCloseAutoFocus }: {
 
 const None = ({ children }: { children: ReactNode }) => <span className="text-body-small italic text-secondary-muted-foreground">{children}</span>
 
-/** A row that opens and closes the table under it; closed at first. The whole row is the button. */
+/** A row that opens and closes the table under it; closed at first. The whole row is the button. Last in its card, it touches the card's borders, with 16px at each side inside (Tamy, 2026-12-31):
+    the negative margins are the Overview card's padding (`p-5`). */
 function PastList({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="-mx-5 -mb-5 flex min-w-0 flex-col border-t border-border">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="flex w-full cursor-pointer items-center gap-4 border-b border-border py-3 text-left text-body-small text-surface-foreground transition-colors hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className={`flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left text-body-small text-surface-foreground transition-colors hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${open ? '' : 'rounded-b-lg'}`}
       >
         <span className="flex-1">{label}</span>
         <CaretDown aria-hidden className={`size-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div id={id} className="min-w-0">{children}</div>}
+      {open && <div id={id} className="min-w-0 px-4 pb-4">{children}</div>}
     </div>
   )
 }

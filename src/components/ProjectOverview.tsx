@@ -434,7 +434,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             </Card>
 
             <Card title="Documents">
-              <ul className="flex flex-col">
+              {/* The rows touch the card's borders, as every row with a caret in a card (Tamy, 2026-12-31): the negative margins are the card's padding. */}
+              <ul className="-mx-5 -mb-5 flex flex-col">
                 {[['Stimuli', 'Empty'], ['Consent Forms', '1 file(s)'], ['Custom Vocabulary Lists', 'Empty'], ['Reports', 'Empty'], ['Other documents', 'Empty']].map(([name, count]) => (
                   <li key={name}><Row label={name} value={count} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
@@ -639,7 +640,7 @@ function Card({ title, className = '', actions, children }: { title: string; cla
 /** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
 function Row({ label, value, trailing }: { label: string; value?: string; trailing: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 border-b border-border py-3 text-body-small text-surface-foreground [&>svg]:size-4">
+    <div className="flex items-center gap-4 border-t border-border px-4 py-3 text-body-small text-surface-foreground [&>svg]:size-4">
       <span className="flex-1">{label}</span>
       {value && <span className="w-1/3 text-secondary-muted-foreground">{value}</span>}
       {trailing}
