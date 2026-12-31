@@ -32,6 +32,8 @@ interface Props {
   validate?: (lines: string[]) => string | null
   /** The key spellcheck marks are kept under. */
   proofreadKey: string
+  /** Extra classes for the items' text. */
+  textClassName?: string
   /** Set by the parent to start editing (a click on the card around the list). */
   open?: boolean
   onEditingChange?: (editing: boolean) => void
@@ -44,7 +46,7 @@ const linesOf = (text: string) =>
     .map((l) => l.replace(/^\s*(?:\d{1,2}[.)]|[-*•–·])\s+/, '').trim())
     .filter(Boolean)
 
-export function LineListEdit({ items, onCommit, label, support, placeholder, minLength, maxLength, validate, proofreadKey, open, onEditingChange }: Props) {
+export function LineListEdit({ items, onCommit, label, support, placeholder, minLength, maxLength, validate, proofreadKey, textClassName = '', open, onEditingChange }: Props) {
   const proofread = useProofread()
   const [editing, setEditing] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -90,7 +92,7 @@ export function LineListEdit({ items, onCommit, label, support, placeholder, min
       ) : (
         <button type="button" className="-mx-3 flex flex-col gap-2 rounded-md border border-transparent px-3 py-1 text-left outline-none enabled:cursor-text enabled:hover:bg-secondary enabled:focus-visible:border-input-accent" aria-label={`${label}: ${items.map((i) => i.text).join(' ')}. Edit`} onClick={start}>
           {items.map((i) => (
-            <span key={i.key} className="flex items-start gap-2 text-body-base text-surface-foreground">
+            <span key={i.key} className={`flex items-start gap-2 text-body-base text-surface-foreground ${textClassName}`}>
               {i.checked ? <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-success-foreground" aria-label="Done" /> : <span className="w-[18px] shrink-0 text-center" aria-hidden>•</span>}
               <span className="min-w-0 flex-1">{i.text}</span>
             </span>

@@ -54,12 +54,15 @@ export interface AiReviewControls {
 const MIN_CHARS = 150
 const GOAL_MAX_CHARS = 500
 const AUDIENCE_MAX_CHARS = 1000
+/** The Summary cards' text is softer than their titles in dark mode, so they are easier to scan (Tamy, 2026-12-30: dark only). At full strength while it is edited. */
+const QUIET_IN_DARK = 'dark:[&:not(textarea)]:text-secondary-muted-foreground'
 
 /**
  * A card with a label over the same inline editor the welcome message paragraph uses, here with the length range. Clicking anywhere on
  * the card (not only on the text) opens the editor. While it is edited only the text box takes the accent border; the card's own border stays as it is (Tamy, 2026-11-25).
  */
-export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, tip, below, labelled }: {
+export function TextCard({ textClassName = '', label, value, max, min = MIN_CHARS, placeholder, onChange, target, proofreadKey, tag, withNotes = true, footer, action, askAi, proposed: given, focused, support, tip, below, labelled }: {
+  /** Extra classes for the text. */ textClassName?: string;
   /** What the text is for, in an info icon's tooltip beside the label instead of a line under it (the Summary's cards and Background context; Tamy, 2026-12-30). */ tip?: string;
   /** A line under the label that says what the text is for (Tamy, 2026-12-02). */ support?: ReactNode;
   /** Content under the text inside the card, outside the editor (the background context's Attach button). */ below?: ReactNode;
@@ -129,7 +132,7 @@ export function TextCard({ label, value, max, min = MIN_CHARS, placeholder, onCh
           value={value}
           placeholder={placeholder ?? `Add the ${label.toLowerCase()}`}
           onValueChange={onChange}
-          textClassName="whitespace-pre-line"
+          textClassName={`whitespace-pre-line ${textClassName}`}
           {...textProps}
         />
         {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
@@ -190,6 +193,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           </span>
         </p>
         <LineListEdit
+          textClassName={QUIET_IN_DARK}
           items={objectives.map((o) => ({ key: o.id, text: o.text, checked: FEATURES.objectiveChecks && fulfilled(o) }))}
           onCommit={commit}
           label="Learning objectives"
@@ -349,8 +353,8 @@ export function ActivitySummary({ only, noStats, activity, onGoalChange, onAudie
           </div>
         )}
       </div>}
-      {(!only || only === 'goal') && <TextCard label="Research goal" tip="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />}
-      {(!only || only === 'audience') && <TextCard label="Audience profile" tip="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />}
+      {(!only || only === 'goal') && <TextCard textClassName={QUIET_IN_DARK} label="Research goal" tip="What you want to learn, and why" askAi={{ id: ASK_AI_TEXT_IDS.goal, label: 'research goal' }} target="goal" proofreadKey="goal" value={activity.goal} max={GOAL_MAX_CHARS} onChange={onGoalChange} tag={briefTag('goal')} />}
+      {(!only || only === 'audience') && <TextCard textClassName={QUIET_IN_DARK} label="Audience profile" tip="Who you want to interview" askAi={{ id: ASK_AI_TEXT_IDS.audience, label: 'audience profile' }} target="audience" proofreadKey="audience" value={activity.audienceDescription} max={AUDIENCE_MAX_CHARS} onChange={onAudienceChange} tag={briefTag('audience')} placeholder="Add the audience profile: who should take part" />}
       {!only && <ObjectivesCard activity={activity} onChange={onObjectivesChange} tag={briefTag('objectives')} />}
     </div>
   )

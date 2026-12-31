@@ -1,5 +1,8 @@
 @import "@discuss-ds/ui/styles.css";
 
+/* `dark:` follows the theme picked in the account menu (theme.ts), not the computer's setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* The browser's own parts (scrollbars, date pickers) follow the theme picked in the account menu (theme.ts). */
 [data-theme="dark"] {
   color-scheme: dark;
