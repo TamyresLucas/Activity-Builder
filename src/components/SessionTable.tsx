@@ -43,9 +43,9 @@ const TABLE = [
  * Whether the sessions show as cards: when the Overview's studies do (Tamy, 2026-12-24), so below 1024px and once the page's card is narrower than the studies' table
  * (`lg:` and `@min-[52.875rem]:` in ProjectOverview.tsx; change them together). Measured rather than hidden with CSS, so there is one search field and one Filters menu.
  */
-function useCards(always: boolean) {
+function useCards() {
   const wrapper = useRef<HTMLDivElement>(null)
-  const [narrow, setCards] = useState(false)
+  const [cards, setCards] = useState(false)
   useLayoutEffect(() => {
     const el = wrapper.current
     if (!el) return
@@ -61,7 +61,7 @@ function useCards(always: boolean) {
       observer.disconnect()
     }
   }, [])
-  return { wrapper, cards: always || narrow }
+  return { wrapper, cards }
 }
 
 /** The toolbar's search takes the room the Filters button leaves; the button stays beside it when filter tags show under it. */
@@ -73,15 +73,17 @@ interface SessionTableProps<T extends { id: string }> {
   noun: string
   /** Newest first: the cards' order, as they have no titles to sort by. */
   rows: T[]
-  /** Newest first until another title is clicked, so one column's id is `date`. Cells are components kept outside the render, or a row's menu would close on every change. Without columns, the sessions are cards at every width, one under the other. */
-  columns?: DataTableColumnDef<T>[]
+  /** Newest first until another title is clicked, so one column's id is `date`. Cells are components kept outside the render, or a row's menu would close on every change. */
+  columns: DataTableColumnDef<T>[]
   filters: SessionFilter<T>[]
   /** The words the search looks through. */
   searchText: (row: T) => string
   /** The search field's placeholder: what it looks through. */
   searchHint: string
-  /** A session as a card: on narrow screens, or at every width without columns. */
+  /** A session as a card, for narrow screens. */
   card: ComponentType<{ row: { original: T } }>
+  /** One card under the other at every width, 8px apart, like the upcoming interviews above them (Tamy, 2026-12-31). */
+  stacked?: boolean
 }
 
 /**
@@ -89,13 +91,13 @@ interface SessionTableProps<T extends { id: string }> {
  * `DataTable` as a card, with the search and a Filters menu in its toolbar (small, as every field and button in a card table; Tamy, 2026-12-24), a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
  * Where the studies are cards, so are the sessions, with the same search, filters and pages.
  */
-export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint, card: SessionCard }: SessionTableProps<T>) {
+export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint, card: SessionCard, stacked }: SessionTableProps<T>) {
   const [query, setQuery] = useState('')
   /** The options in use, by filter. */
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: PAGE_SIZE })
   const filtersButton = useRef<HTMLButtonElement>(null)
-  const { wrapper, cards } = useCards(!columns)
+  const { wrapper, cards } = useCards()
   const { viewport, covering } = useCovering(cards)
 
   const inUse = filters.flatMap((f) => (chosen[f.label] ?? []).map((option) => ({ filter: f.label, option })))
@@ -185,13 +187,13 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
 
   return (
     <div ref={wrapper} className="@container min-w-0">
-      {cards || !columns ? (
+      {cards ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-start gap-2">
             {search}
             {filtersMenu}
           </div>
-          <ul className={columns ? 'grid gap-3 @min-[34rem]:grid-cols-2' : 'flex flex-col gap-2'} aria-label={label}>
+          <ul className={stacked ? 'flex flex-col gap-2' : 'grid gap-3 @min-[34rem]:grid-cols-2'} aria-label={label}>
             {data.slice(first - 1, first - 1 + PAGE_SIZE).map((row) => (
               <li key={row.id} className="flex">
                 <SessionCard row={{ original: row }} />

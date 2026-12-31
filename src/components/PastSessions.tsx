@@ -1,4 +1,4 @@
-import { createContext, use, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -173,7 +173,7 @@ interface InterviewCell {
   row: { original: PastInterview }
 }
 
-function InterviewStudy({ row }: InterviewCell) {
+function CardStudy({ row }: InterviewCell) {
   const { nameOf } = use(InterviewContext)!
   return <StudyBadge>{nameOf(row.original.id)}</StudyBadge>
 }
@@ -198,20 +198,57 @@ function useMore({ row }: InterviewCell) {
  * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24), as the title, like an upcoming interview's (Tamy, 2026-12-31). A group shows the first one and a
  * count; "No respondent" when nobody came.
  */
-function InterviewRespondents({ row }: InterviewCell) {
+function CardRespondents({ row }: InterviewCell) {
   const people = row.original.people.Respondent ?? []
   const more = useMore({ row })
-  return <span className="flex items-center gap-1.5 text-body-section text-surface-foreground">{people[0] ?? 'No respondent'}{more(people)}</span>
+  return <span className="flex items-center gap-1.5 text-body-section text-surface-foreground [&>button]:flex">{people[0] ?? 'No respondent'}{more(people)}</span>
 }
 
-function InterviewModerator({ row }: InterviewCell) {
+function CardModerator({ row }: InterviewCell) {
   const people = row.original.people.Moderator ?? []
   const more = useMore({ row })
   if (!people.length) return <None>None</None>
-  return <span className="flex items-center gap-1.5 text-body-xs text-surface-foreground"><Person name={people[0]} src={people[0] === 'You' ? avatarUrl : undefined} />{more(people)}</span>
+  return <span className="flex items-center gap-1.5 text-body-xs text-surface-foreground [&>button]:flex"><Person name={people[0]} src={people[0] === 'You' ? avatarUrl : undefined} />{more(people)}</span>
+}
+
+function InterviewName({ row }: InterviewCell) {
+  const { nameOf } = use(InterviewContext)!
+  return <span className="block min-w-22 whitespace-normal text-surface-foreground">{nameOf(row.original.id)}</span>
+}
+
+function InterviewRespondents({ row }: InterviewCell) {
+  const { onOpen, onDetails } = use(InterviewContext)!
+  return (
+    <Respondents
+      people={row.original.people.Respondent}
+      onMore={(button) => {
+        onOpen(button)
+        onDetails(row.original)
+      }}
+    />
+  )
 }
 
 function InterviewTranscript({ row }: InterviewCell) {
+  const { nameOf, available } = use(InterviewContext)!
+  const s = row.original
+  return available(s) ? (
+    <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
+  ) : (
+    <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
+  )
+}
+
+const InterviewMarket = ({ row }: InterviewCell) => {
+  const market = MARKETS[row.original.market]
+  return <span role="img" aria-label={market.name}>{market.flag}</span>
+}
+
+const InterviewLanguage = ({ row }: InterviewCell) => <span className="text-surface-foreground">{row.original.language}</span>
+
+/* The same, as a card shows it (Tamy, 2026-12-31). */
+
+function CardTranscript({ row }: InterviewCell) {
   const { nameOf, available } = use(InterviewContext)!
   const s = row.original
   return available(s) ? (
@@ -274,7 +311,7 @@ export const InterviewLayout = ({ name, market, language, menu, when, study, mod
         <span className="text-body-section">{name}</span>
         <MarketLanguage market={market} language={language} />
       </div>
-      <div className="-my-0.5 shrink-0">{menu}</div>
+      <div className="-my-0.5 shrink-0 [&_svg]:size-5">{menu}</div>
     </div>
     <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
     {study}
@@ -287,14 +324,14 @@ export const InterviewLayout = ({ name, market, language, menu, when, study, mod
 
 const InterviewCard = ({ row }: InterviewCell) => (
   <InterviewLayout
-    name={<InterviewRespondents row={row} />}
+    name={<CardRespondents row={row} />}
     market={row.original.market}
     language={row.original.language}
     menu={<InterviewMenu row={row} />}
     when={`${row.original.date} · ${row.original.time}`}
-    study={<InterviewStudy row={row} />}
-    moderator={<span className="relative"><span className="sr-only">Moderator: </span><InterviewModerator row={row} /></span>}
-    action={<InterviewTranscript row={row} />}
+    study={<CardStudy row={row} />}
+    moderator={<span className="relative"><span className="sr-only">Moderator: </span><CardModerator row={row} /></span>}
+    action={<CardTranscript row={row} />}
   />
 )
 
@@ -315,6 +352,15 @@ export function PastInterviews() {
   const { labels, setLabels } = useSessionLabels()
   const nameOf = (id: string) => interviewName(names, id)
   const available = (s: PastInterview) => !!s.recorded && !deleted.includes(s.id)
+  const columns = useMemo<DataTableColumnDef<PastInterview>[]>(() => [
+    { id: 'date', accessorFn: (s) => Date.parse(s.date), header: 'Date & Time', cell: When, sortFn: 'basic' },
+    { id: 'name', accessorKey: 'name', header: 'Study Name', cell: InterviewName, sortFn: (a, b) => interviewName(names, a.original.id).localeCompare(interviewName(names, b.original.id)) },
+    { id: 'respondent', header: 'Respondent', cell: InterviewRespondents },
+    { id: 'transcript', header: 'Transcript', cell: InterviewTranscript },
+    { id: 'market', accessorFn: (s) => MARKETS[s.market].name, header: 'Market', cell: InterviewMarket, sortFn: 'text' },
+    { id: 'language', accessorKey: 'language', header: 'Language', cell: InterviewLanguage, sortFn: 'text' },
+    { id: 'actions', header: ActionsTitle, cell: InterviewMenu },
+  ], [names])
   const filters: SessionFilter<PastInterview>[] = [
     { label: 'Market', options: optionsOf(PAST_INTERVIEWS.map((s) => MARKETS[s.market].name)), of: (s) => [MARKETS[s.market].name] },
     { label: 'Language', options: optionsOf(PAST_INTERVIEWS.map((s) => s.language)), of: (s) => [s.language] },
@@ -344,6 +390,8 @@ export function PastInterviews() {
           searchHint="Search by study, person or ID"
           card={InterviewCard}
           rows={PAST_INTERVIEWS}
+          columns={columns}
+          stacked
           filters={filters}
           searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => RESPONDENT_IDS[name])].join('\n')}
         />
@@ -500,6 +548,20 @@ function Joined({ people, guests = 0, onMore }: { people: string[]; guests?: num
   )
 }
 
+/**
+ * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24): it tells apart two interviews of one study. A group shows the first one and a
+ * count; None when nobody came.
+ */
+function Respondents({ people = [], onMore }: { people?: string[]; onMore: OpenDetails }) {
+  if (!people.length) return <None>None</None>
+  return (
+    <span className="flex items-center gap-1.5">
+      <Person name={people[0]} />
+      {people.length > 1 && <More names={people.slice(1)} count={people.length - 1} onClick={onMore} />}
+    </span>
+  )
+}
+
 /** Opens a session's details drawer from this button, which gets the focus back when it closes. */
 type OpenDetails = (button: HTMLButtonElement) => void
 
@@ -507,7 +569,7 @@ type OpenDetails = (button: HTMLButtonElement) => void
 const More = ({ names, count, onClick }: { names: string[]; count: number; onClick: OpenDetails }) => (
   <Tooltip>
     <TooltipTrigger asChild>
-      <button type="button" className="flex cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}: open details`} onClick={(e) => onClick(e.currentTarget)}>
+      <button type="button" className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring" aria-label={`and ${names.join(', ')}: open details`} onClick={(e) => onClick(e.currentTarget)}>
         <Badge type="count">+{count}</Badge>
       </button>
     </TooltipTrigger>
@@ -533,7 +595,7 @@ function SessionMenu({ onOpen, id, name, recording, transcript, labels, onLabels
   return (
     <DropdownMenu onOpenChange={(open) => open && onOpen?.(button.current)}>
       <DropdownMenuTrigger asChild>
-        <Button ref={button} variant="ghost" size="icon-sm" className="[&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${name}`}>
+        <Button ref={button} variant="ghost" size="icon-sm" className="hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${name}`}>
           <DotsThreeVertical aria-hidden />
         </Button>
       </DropdownMenuTrigger>
