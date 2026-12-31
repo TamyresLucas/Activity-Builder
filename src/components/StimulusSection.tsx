@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, FileUploadItem, FileUploadZone, ToastInline } from '@discuss-ds/ui'
 import { Image, YoutubeLogo } from '@phosphor-icons/react'
+import { FEATURES } from '../features'
 import { formatBytes, readStimulus } from '../lib'
 import { Stimulus } from './questions/Stimulus'
 import type { Stimulus as StimulusData } from '../types'
@@ -113,10 +114,12 @@ export function StimulusSection({ stimulus, onChange }: Props) {
         onFiles={([file]) => file && start(file)}
       />
       {/* Beside the zone, not inside it: the zone is a label, and a button in it would take every click on the zone. */}
-      <Button variant="ghost" size="sm" className="self-start" onClick={() => setLinking(true)}>
-        <YoutubeLogo size={16} aria-hidden />
-        Add a YouTube link
-      </Button>
+      {FEATURES.youtubeLinks && (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setLinking(true)}>
+          <YoutubeLogo size={16} aria-hidden />
+          Add a YouTube link
+        </Button>
+      )}
       {refused && (
         <ToastInline variant="destructive" role="alert" onClose={() => setRefused(null)} closeLabel="Dismiss">
           {refused}
