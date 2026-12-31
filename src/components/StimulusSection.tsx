@@ -107,8 +107,7 @@ export function StimulusSection({ stimulus, onChange }: Props) {
     <div className="flex flex-col gap-2">
       <FileUploadZone
         title="Upload an image, GIF or video"
-        // Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type.
-        hint="PNG, JPEG or GIF up to 20 MB, or MP4, MOV or WebM up to 200 MB. Respondents see it with this question, open-ended or closed."
+        hint="PNG, JPEG or GIF up to 20 MB, or MP4, MOV or WebM up to 200 MB"
         icon={<Image size={24} aria-hidden />}
         accept={[...IMAGE_TYPES, ...VIDEO_TYPES].join(',')}
         onFiles={([file]) => file && start(file)}

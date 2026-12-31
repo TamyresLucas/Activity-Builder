@@ -46,6 +46,8 @@ interface Props {
   onPreview: () => void
   /** Small windows, where selecting a card doesn't open its settings: each card gets a Settings button. */
   onOpenSettings?: (id: string) => void
+  /** Opens a question's settings at their Follow-ups section. */
+  onOpenFollowUps?: (id: string) => void
   dispatch: (a: ActivityAction) => void
   onAddQuestion: (index?: number, kind?: QuestionKind) => void
   /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
@@ -69,6 +71,7 @@ interface SortableProps {
   locked?: boolean
   narrow?: boolean
   onOpenSettings?: (id: string) => void
+  onOpenFollowUps?: (id: string) => void
   proposedText?: string
   proposedOptions?: string[]
   reviewFocused?: boolean
@@ -108,7 +111,7 @@ function useNarrow(ref: RefObject<HTMLElement | null>) {
   return narrow
 }
 
-export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, onOpenFollowUps, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const main = useRef<HTMLElement>(null)
   const tight = useNarrow(main)
   const narrow = !!phone && tight
@@ -239,6 +242,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
                 count={activity.questions.length}
                 locked={locked}
                 onOpenSettings={onOpenSettings}
+                onOpenFollowUps={onOpenFollowUps}
               />
               </div>
               {/* The second half of a question the review splits, as a ghost card right below it until the review ends (Tamy, 2026-12-01). */}

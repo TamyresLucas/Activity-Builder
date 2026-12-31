@@ -655,9 +655,25 @@ export default function App() {
     setLeftDrawer(false)
     setDrawerOpen(true)
   }
+  /** The question whose follow-ups badge was clicked: its settings open at that section, once. */
+  const [followUpsOf, setFollowUpsOf] = useState<string | null>(null)
+  /** That question, for the focus to go back to its badge when the settings close. A phone's drawer does it by itself. */
+  const fromBadge = useRef<string | null>(null)
+  const openFollowUps = (id: string) => {
+    setFollowUpsOf(id)
+    fromBadge.current = id
+    // Selecting it opens the settings, except on a phone.
+    if (layout.fullWidth) openSettings(id)
+    else selectCard(id)
+  }
   const closeSettings = () => {
-    if (layout.fullWidth) setDrawerOpen(false)
-    else setSelectedId(null)
+    if (layout.fullWidth) return setDrawerOpen(false)
+    setSelectedId(null)
+    if (selectedId && fromBadge.current === selectedId) {
+      const badge = `[id="question-${selectedId}"] [data-follow-ups]`
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(badge)?.focus({ preventScroll: true }))
+    }
+    fromBadge.current = null
   }
   /** The researcher opened the left panel again while a question's settings had put it aside. */
   const [leftKept, setLeftKept] = useState(false)
@@ -2216,6 +2232,7 @@ export default function App() {
                   onToggleAskAiMessage={(id, pressed) => (askAiBox ? askAiAbout(id) : toggleAskAi(id, pressed))}
                   onPreview={showPreview}
                   onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
+                  onOpenFollowUps={!locked && !reviewOpen ? openFollowUps : undefined}
                   onConfirmMessage={confirmMessage}
                   onRejectMessage={rejectMessage}
                 />
@@ -2263,6 +2280,8 @@ export default function App() {
               <EditQuestionPanel
                 key={selected.id}
                 onlyGuidance={phoneReview}
+                showFollowUps={followUpsOf === selected.id}
+                onFollowUpsShown={() => setFollowUpsOf(null)}
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}

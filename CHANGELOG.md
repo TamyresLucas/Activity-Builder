@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Clicking or tapping a question's follow-ups badge opens its settings at the Follow-ups section. What the guidance for the AI moderator is for is in an info icon beside its title, as on the other cards, and so is where respondents see a stimulus.
 - Under 1024px: an answer option's Add and Delete are in a ⋮ menu, with Move up and Move down; a text field being written in scrolls clear of the on-screen keyboard; "Saved … ago" is under the study's name; cards are 16px apart.
 - On the project page, rows with a caret inside a card (Past Meetings, Past Interviews and the Documents list) run edge to edge and touch the card's borders, with 16px of padding inside.
 - Under 1024px, a card's ⋮ menu has lines between its groups of actions, like the studies' menu on the project page.

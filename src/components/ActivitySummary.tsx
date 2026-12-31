@@ -111,7 +111,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {label}
-          {tip && <InfoTip about={label.toLowerCase()}>{tip}</InfoTip>}
+          {tip && <InfoTip about={label.toLowerCase().replace(/\bai\b/g, 'AI')}>{tip}</InfoTip>}
           {tag}
           {(askAi || action) && (
             <span className="ml-auto flex items-center gap-1">

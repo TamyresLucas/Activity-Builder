@@ -45,6 +45,8 @@ interface Props {
   locked?: boolean
   /** Small windows: opens the question's settings, as selecting the card doesn't there. */
   onOpenSettings?: (id: string) => void
+  /** Opens the question's settings at their Follow-ups section, from the follow-ups badge. */
+  onOpenFollowUps?: (id: string) => void
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
   proposedText?: string
   /** New answer options a review step proposes: the ones dropped are crossed out, the ones added shown in green, until Apply. */
@@ -61,7 +63,7 @@ interface Props {
 const DRAG_TARGET = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1'
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, onOpenFollowUps, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -110,6 +112,32 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // itself: not one on its buttons, fields, menus or drag handle, not a selection from the Outline or the chat, not the chat review's highlight. Asked again after the card is deselected.
   const [openTitle, setOpenTitle] = useState(false)
   if (!active && openTitle) setOpenTitle(false)
+  const followUpsBadge = (
+    <Tag variant="default" className={onOpenFollowUps ? 'cursor-pointer' : undefined}>
+      <ChatCircle size={14} aria-hidden />
+      {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
+        <span>
+          <del className="text-destructive-foreground">{question.followUps}</del> <ins className="text-success-foreground no-underline">{proposedFollowUps}</ins> {proposedFollowUps === 1 ? 'follow-up' : 'follow-ups'}
+        </span>
+      ) : question.followUps === 0 ? (
+        'No follow-ups'
+      ) : (
+        `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`
+      )}
+    </Tag>
+  )
+  /** A click or tap on the badge opens the question's settings at their Follow-ups section (Tamy, 2026-12-31). Only a badge while a translation is edited or a review is open. */
+  const followUpsTag = onOpenFollowUps && !overlay ? (
+    <button
+      type="button"
+      aria-label={`${question.followUps === 0 ? 'No' : question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}. Open the follow-up settings of question ${index + 1}`}
+      className="relative rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0"
+      data-follow-ups=""
+      onClick={() => onOpenFollowUps(question.id)}
+    >
+      {followUpsBadge}
+    </button>
+  ) : followUpsBadge
   /** One place up or down, beside the card on desktop; tablets and phones have them in the More menu (Tamy, 2026-12-31). */
   const moveButtons = ([-1, 1] as const).map((direction) => {
             const disabled = direction === -1 ? index === 0 : index === count - 1
@@ -305,18 +333,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           // The follow-ups and, when they can't be asked, a Guidance missing badge beside them (Tamy, 2026-11-25; it was a red message under them, Tamy, 2026-11-16).
           <div className="flex flex-wrap items-center gap-2">
             {/* Called follow-ups, with a speech bubble on the left (Tamy, 2026-11-25). */}
-            <Tag variant="default">
-              <ChatCircle size={14} aria-hidden />
-              {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
-                <span>
-                  <del className="text-destructive-foreground">{question.followUps}</del> <ins className="text-success-foreground no-underline">{proposedFollowUps}</ins> {proposedFollowUps === 1 ? 'follow-up' : 'follow-ups'}
-                </span>
-              ) : question.followUps === 0 ? (
-                'No follow-ups'
-              ) : (
-                `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`
-              )}
-            </Tag>
+            {followUpsTag}
             {/* The one error a question can have: follow-ups on with no guidance for the AI moderator. The researcher adds it in the question's settings, or accepts the one the chat review recommends. */}
             {errors.some((f) => f.rule === 'ERR-7') && (
               <Tag variant="destructive" role="status">
