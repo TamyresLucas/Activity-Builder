@@ -466,9 +466,9 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               />
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
-                {/* A sample clip, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
+                {/* A sample clip that looks like an interview, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31): a still photo with no sound, by SHVETS production on Pexels (free license, https://www.pexels.com/photo/7516247/). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
                 <VideoPlayer
-                  src="/samples/meal-kit-ad.webm#t=2"
+                  src="/samples/interview-clip.mp4#t=0.1"
                   aspect="video"
                   compactInfo
                   controls="hover"
