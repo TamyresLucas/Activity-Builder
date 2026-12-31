@@ -364,13 +364,14 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   <li key={a.id} className="flex">
                     <DsCard interactive className="flex-row items-start gap-2 rounded-md p-4">
                       <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
-                        <span className="line-clamp-2 text-ui-label text-surface-foreground">{a.name}</span>
+                        <span className="line-clamp-2 text-body-section text-surface-foreground">{a.name}</span>
+                        <span className="text-body-xs text-secondary-muted-foreground">
+                          Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
+                        </span>
+                        {/* The badges come last, as the study's badge does in a live interview's card (Tamy, 2026-12-31). */}
                         <span className="flex flex-wrap items-center gap-2">
                           <StudyStatusTag study={a} />
                           <Tag variant="default">{MODE_LABELS[a.method]}</Tag>
-                        </span>
-                        <span className="text-body-xs text-secondary-muted-foreground">
-                          Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
                         </span>
                       </button>
                       <StudyMoreMenu
@@ -476,7 +477,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
                 {/* A sample clip that looks like an interview, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31): a still photo with no sound, by SHVETS production on Pexels (free license, https://www.pexels.com/photo/7516247/). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
                 <VideoPlayer
-                  className="rounded-md"
+                  // Its title in the style of every card in a card (text-body-section); the player has no prop for it.
+                  className="rounded-md [&_p.text-ui-label]:text-body-section"
                   src="/samples/interview-clip.mp4#t=0.1"
                   aspect="video"
                   compactInfo
@@ -650,7 +652,8 @@ const BESIDE_FROM = {
 
 /**
  * A card of the page, 12px at the corners (`rounded-lg`). Whatever has a border inside it (a study, an interview, a table, a clip) is one step down, 8px (`rounded-md`), so
- * its corners never look rounder than the card's (Tamy, 2026-12-31): the design system's Card, tables and video player are rounder by default.
+ * its corners never look rounder than the card's (Tamy, 2026-12-31): the design system's Card, tables and video player are rounder by default. Its title is
+ * `text-body-section`, like a live interview's (Tamy, same day).
  */
 interface CardProps {
   title: string

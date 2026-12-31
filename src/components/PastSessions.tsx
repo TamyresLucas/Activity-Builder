@@ -281,7 +281,7 @@ function InterviewMenu({ row }: InterviewCell) {
 const SessionCard = ({ title, when, people, footer, menu }: { title: string; when: string; people: ReactNode; footer: ReactNode; menu: ReactNode }) => (
   <Card className="min-w-0 flex-1 flex-row items-start gap-2 rounded-md p-4">
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
-      <span className="line-clamp-2 text-ui-label text-surface-foreground">{title}</span>
+      <span className="line-clamp-2 text-body-section text-surface-foreground">{title}</span>
       <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
       {people}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{footer}</span>

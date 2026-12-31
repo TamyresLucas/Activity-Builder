@@ -10,6 +10,18 @@
   scrollbar-color: var(--sys-color-input-muted) transparent;
 }
 
+/* A link is the primary colour in light mode until it is hovered (Tamy, 2026-12-31); dark mode keeps the text's colour. Until the design system's `link` Button with this colour is released
+   (fix/link-button-primary). */
+:root:not([data-theme="dark"]) :is(a, button).underline.text-surface-foreground {
+  color: var(--sys-color-primary);
+}
+/* Only with a mouse: a touch screen keeps the last link tapped in its hover state. */
+@media (hover: hover) {
+  :root:not([data-theme="dark"]) :is(a, button).underline.text-surface-foreground:hover {
+    color: var(--sys-color-accent-foreground);
+  }
+}
+
 /* The video's large play button is near-black in both themes and dense enough for its white icon on any frame, with a thin edge for dark ones (Tamy, 2026-12-31: "keep the contrast ratio"), until the
    design system's `VideoPlayer` with this colour is released (fix/video-play-button-contrast). */
 [data-slot="video-big-play"] {

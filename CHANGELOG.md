@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- On phones and tablets, a study's card shows when it was updated and its responses right under its name, above the badges.
+- Links are the primary colour in light mode, and on the project page every card inside a card has the same title style as the live interviews.
 - Upcoming live interviews start in the researcher's own timezone, and the timezones have readable names, like "Toronto (EST, GMT-5)".
 - Past interviews are a sortable table on desktop again, as before; only their cards on phones and tablets look like the upcoming ones.
 - Past interviews are the same cards as the upcoming ones, at every width: respondent and language, date, study, then the moderator and View transcript. Search, filters and pages stay.
