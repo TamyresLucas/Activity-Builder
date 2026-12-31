@@ -423,23 +423,19 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <PastInterviews />
             </Card>
 
-            {/* What is there and what is left first, then the upload area, then the support text (Tamy, 2026-12-31). */}
-            <Card title="Upload Off-Platform Research">
-              {/* What is uploaded and what is left, in one notice (Tamy, 2026-12-31). Its bold first line is the design system toast's title, which the inline one has no prop for. */}
-              <ToastInline
-                variant="neutral"
-                actionsPlacement="bottom"
-                actions={
-                  <>
-                    {/* The negative margin is the ghost button's padding: its words line up with the text above. */}
-                    <Button variant="ghost" size="sm" className="-ml-2.5 hover:bg-transparent hover:text-accent-foreground" aria-label="Learn more about uploads">Learn more</Button>
-                    <Button variant="outline" size="sm" aria-label="Watch uploaded recordings">Watch</Button>
-                  </>
-                }
-              >
-                <span className="block font-semibold text-surface-foreground">{uploaded} uploaded recordings</span>
-                1788.8 GB or 2834 files left
-              </ToastInline>
+            {/* What is uploaded and the space used, then the upload area, then what it is for (Tamy, 2026-12-31). */}
+            <Card
+              title="Upload Off-Platform Research"
+              besideFrom="32rem"
+              belowClass={HALF_EACH}
+              actions={
+                <>
+                  <Button variant="ghost" aria-label="Learn more about uploads">Learn more</Button>
+                  <Button variant="outline" aria-label="Watch uploaded recordings">Watch</Button>
+                </>
+              }
+              // A status, so a finished upload's new count is announced. The space used is a placeholder.
+              support={<p role="status" className="text-body-small text-secondary-muted-foreground">{uploaded} recordings uploaded · 50 of 200 GB used</p>}>
               <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
               {/* One paragraph, so the links read as part of the text (Tamy, 2026-12-31). */}
               <p className="text-body-small text-secondary-muted-foreground">
