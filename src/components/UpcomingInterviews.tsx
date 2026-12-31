@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
+import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent, Tag } from '@discuss-ds/ui'
 import { TIMEZONES, UPCOMING_INTERVIEWS, whenIn, type Timezone } from '../upcomingInterviews'
-import { MARKETS, Person } from './PastSessions'
+import { MARKETS } from './PastSessions'
 
 /**
  * The live interviews coming up, in the Upcoming Live Interviews card (Tamy, 2026-12-31): a short list, soonest first, that the tabs filter to the ones the researcher moderates, with its times in the
- * timezone picked. No table with a search and pages, as past ones have: there are few. Join does nothing yet, like the page's other platform controls.
+ * timezone picked. Each is titled with the person interviewed, its study in a badge (Tamy, same day). No table with a search and pages, as past ones have: there are few. Join does nothing yet, like the page's other platform controls.
  */
 export function UpcomingInterviews() {
   const [whose, setWhose] = useState('all')
@@ -33,10 +33,10 @@ export function UpcomingInterviews() {
             {UPCOMING_INTERVIEWS.filter((i) => tab === 'all' || i.moderator === 'You').map((i) => (
               <li key={i.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-4">
                 <div className="flex min-w-0 flex-col items-start gap-2 text-body-small text-surface-foreground">
-                  <span className="text-ui-label">{i.study}</span>
+                  <span className="text-ui-label">{i.respondent}</span>
                   <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <Person name={i.respondent} />
+                    <Tag variant="default">{i.study}</Tag>
                     <span className="flex items-center gap-1.5">
                       <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
                       {i.language}
@@ -44,7 +44,7 @@ export function UpcomingInterviews() {
                     <span className="text-secondary-muted-foreground">Moderator: {i.moderator}</span>
                   </span>
                 </div>
-                <Button size="sm" className="shrink-0" aria-label={`Join ${i.study} with ${i.respondent}`}>Join</Button>
+                <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
               </li>
             ))}
           </ul>
