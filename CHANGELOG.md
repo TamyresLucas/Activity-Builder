@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- A question's Stimulus has an Image tab and a Video tab, each with an upload area that names and takes only its own formats and size.
 - Add a YouTube link is hidden from a question's Stimulus, as it isn't part of the feature release; images, GIFs and videos are uploaded. A study that already has a YouTube video keeps it.
 - Clicking or tapping a question's follow-ups badge opens its settings at the Follow-ups section. What the guidance for the AI moderator is for is in an info icon beside its title, as on the other cards, and so is where respondents see a stimulus.
 - Under 1024px: an answer option's Add and Delete are in a ⋮ menu, with Move up and Move down; a text field being written in scrolls clear of the on-screen keyboard; "Saved … ago" is under the study's name; cards are 16px apart.
