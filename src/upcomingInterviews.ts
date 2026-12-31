@@ -1,0 +1,40 @@
+/**
+ * The project's live interviews coming up, soonest first. Placeholder rows for the Meal kit retention project (Tamy, 2026-12-31), as its past ones are: the prototype holds no live sessions.
+ * With none, the Overview's card shows its empty state.
+ */
+export interface UpcomingInterview {
+  /** The session's own ID, in the same placeholder format as a past one's. */
+  id: string
+  study: string
+  /** When it starts, in UTC, so it can be shown in any timezone. */
+  start: string
+  minutes: number
+  respondent: string
+  market: 'US' | 'BR'
+  language: 'English' | 'Spanish' | 'Portuguese'
+  moderator: string
+}
+
+export const UPCOMING_INTERVIEWS: UpcomingInterview[] = [
+  { id: 'INT-1214', study: 'Pausing a Subscription', start: '2027-01-05T19:00:00Z', minutes: 60, respondent: 'Alicia F.', market: 'US', language: 'English', moderator: 'You' },
+  { id: 'INT-1216', study: 'Weekly Menu Choice', start: '2027-01-06T14:00:00Z', minutes: 45, respondent: 'Bruno S.', market: 'BR', language: 'Portuguese', moderator: 'Ana Souza' },
+  { id: 'INT-1219', study: 'Reasons for Cancelling', start: '2027-01-08T01:30:00Z', minutes: 60, respondent: 'Hector V.', market: 'US', language: 'Spanish', moderator: 'You' },
+]
+
+export const TIMEZONES = ['America/Toronto', 'America/Sao_Paulo', 'Europe/London'] as const
+export type Timezone = (typeof TIMEZONES)[number]
+
+/** "Jan 5, 2027 · 2:00-3:00pm EST": the day and time of an interview in a timezone, written as the past ones are. */
+export function whenIn(timezone: Timezone, { start, minutes }: Pick<UpcomingInterview, 'start' | 'minutes'>): string {
+  const from = new Date(start)
+  const to = new Date(from.getTime() + minutes * 60_000)
+  const part = (d: Date, options: Intl.DateTimeFormatOptions, type: Intl.DateTimeFormatPartTypes) => new Intl.DateTimeFormat('en-US', { timeZone: timezone, ...options }).formatToParts(d).find((p) => p.type === type)?.value ?? ''
+  const clock = (d: Date) => {
+    const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true }
+    return { at: `${part(d, time, 'hour')}:${part(d, time, 'minute')}`, half: part(d, time, 'dayPeriod').toLowerCase() }
+  }
+  const [a, b] = [clock(from), clock(to)]
+  const day = from.toLocaleDateString('en-US', { timeZone: timezone, month: 'short', day: 'numeric', year: 'numeric' })
+  // Browsers write London's as "GMT+0".
+  return `${day} · ${a.at}${a.half === b.half ? '' : a.half}-${b.at}${b.half} ${part(from, { timeZoneName: 'short' }, 'timeZoneName').replace(/^GMT[+-]0$/, 'GMT')}`
+}

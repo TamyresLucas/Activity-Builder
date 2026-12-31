@@ -10,11 +10,6 @@ import {
   ProjectSidebar,
   RadioGroup,
   RadioGroupFieldItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetBody,
   SheetClose,
@@ -31,9 +26,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TabItem,
-  TabNavigation,
-  Tabs,
   Toast,
   ToastInline,
   Dialog,
@@ -102,6 +94,8 @@ import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
 import { InfoTip } from './InfoTip'
+import { UpcomingInterviews } from './UpcomingInterviews'
+import { UPCOMING_INTERVIEWS } from '../upcomingInterviews'
 import { PastInterviews, PastMeetings } from './PastSessions'
 import { COVERING, useCovering } from './useCovering'
 
@@ -402,33 +396,18 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Upcoming Live Interviews"
-              actionsClass={HALF_EACH}
-              actions={HAS_UPCOMING && interviewActions}>
-              <p className="text-body-small text-surface-foreground">
-                Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
-                <Button variant="link" size="sm">Learn how to get started</Button>
-              </p>
+              besideFrom="32rem"
+              belowClass={HALF_EACH}
+              actions={HAS_UPCOMING && interviewActions}
+              support={
+                <p className="text-body-small text-surface-foreground">
+                  Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
+                  <Button variant="link" size="sm">Learn how to get started</Button>
+                </p>
+              }>
               {/* With none scheduled there is nothing to filter or show times for: an empty state, with the two actions in it, takes the place of the tabs and the timezone (Tamy, 2026-12-31). */}
-              {/* All / Assigned to me (the right panel's tab style) starts the row under the description, with a small Timezone at its right end (Tamy, 2026-12-23), so the title's row has room for the
-                  buttons; Timezone goes under it when the card is too narrow for both. */}
               {HAS_UPCOMING ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Tabs defaultValue="all">
-                    <TabNavigation aria-label="Whose interviews">
-                      <TabItem value="all">All</TabItem>
-                      <TabItem value="mine">Assigned to me</TabItem>
-                    </TabNavigation>
-                  </Tabs>
-                  {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
-                  <Select defaultValue="toronto">
-                    <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="toronto">America/Toronto</SelectItem>
-                      <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
-                      <SelectItem value="london">Europe/London</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                <UpcomingInterviews />
               ) : (
                 <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-background px-4 py-6 text-center">
                   <CalendarBlank size={24} className="text-secondary-muted-foreground" aria-hidden />
@@ -439,13 +418,18 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <PastInterviews />
             </Card>
 
-            <Card title="Upload Off-Platform Research" actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}>
+            <Card
+              title="Upload Off-Platform Research"
+              besideFrom="30rem"
+              actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}
+              support={
+                <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
+                  <p>Uncover insights from your previously recorded research</p>
+                  <p>10 GB max per file. <Button variant="link" size="sm">View supported formats.</Button></p>
+                  <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
+                </div>
+              }>
               <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
-              <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
-                <p>Uncover insights from your previously recorded research</p>
-                <p>10 GB max per file. <Button variant="link" size="sm">View supported formats.</Button></p>
-                <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
-              </div>
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
                 <Button variant="outline">Watch Recordings</Button>
@@ -467,8 +451,12 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <Button variant="outline" className="self-start"><Users aria-hidden /> Manage Members</Button>
             </Card>
 
-            <Card title="Services" className="pointer-coarse:max-lg:order-1" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
-              <p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>
+            <Card
+              title="Services"
+              className="pointer-coarse:max-lg:order-1"
+              besideFrom="18rem"
+              actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}
+              support={<p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>}>
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
@@ -645,20 +633,45 @@ function NavigationSheet() {
   )
 }
 
-/** Whether the project has live interviews coming up. The prototype has none, only past ones. */
-const HAS_UPCOMING: boolean = false
+/** Without live interviews coming up, their card shows its empty state. */
+const HAS_UPCOMING = UPCOMING_INTERVIEWS.length > 0
 
 /** On a phone, two actions share a row, half each. */
 const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
 
-function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full max-sm:flex-col max-sm:items-stretch', children }: { title: string; className?: string; actions?: ReactNode; /** Where the actions go on a phone: one under the other by default, `ml-auto` beside the title (one short button), HALF_EACH for two (Tamy, 2026-12-31). */ actionsClass?: string; children: ReactNode }) {
+/** Where a card's buttons fit beside its title, by the card's own room. Whole class names, for Tailwind to find. */
+const BESIDE_FROM = {
+  '18rem': { beside: 'hidden @min-[18rem]:flex', below: '@min-[18rem]:hidden' },
+  '30rem': { beside: 'hidden @min-[30rem]:flex', below: '@min-[30rem]:hidden' },
+  '32rem': { beside: 'hidden @min-[32rem]:flex', below: '@min-[32rem]:hidden' },
+}
+
+interface CardProps {
+  title: string
+  className?: string
+  actions?: ReactNode
+  /** Where the actions go on a phone: one under the other by default, `ml-auto` beside the title (one short button). */
+  actionsClass?: string
+  /** What the card is for. With `besideFrom` it is always right under the title: the actions come after it where they don't fit beside the title (Tamy, 2026-12-31). */
+  support?: ReactNode
+  /** The room the title and the actions need to share a row. */
+  besideFrom?: keyof typeof BESIDE_FROM
+  /** How the actions are laid out after the support text. */
+  belowClass?: string
+  children: ReactNode
+}
+
+function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full max-sm:flex-col max-sm:items-stretch', support, besideFrom, belowClass = 'max-sm:[&>button]:w-full', children }: CardProps) {
+  const at = besideFrom && BESIDE_FROM[besideFrom]
   return (
-    <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
+    <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${at ? '@container' : ''} ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
         {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
-        {actions && <div className={`flex flex-wrap items-center gap-2 ${actionsClass}`}>{actions}</div>}
+        {actions && <div className={`flex-wrap items-center gap-2 ${at ? at.beside : `flex ${actionsClass}`}`}>{actions}</div>}
       </div>
+      {support}
+      {actions && at && <div className={`flex flex-wrap gap-2 ${at.below} ${belowClass}`}>{actions}</div>}
       {children}
     </section>
   )
