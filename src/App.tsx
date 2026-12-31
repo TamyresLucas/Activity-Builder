@@ -750,22 +750,23 @@ export default function App() {
   /** The right one's collapsed card keeps its place under an open drawer, so the study doesn't move when it opens. */
   const rightCollapsed = floating && (layout.drawer || !rightOpen)
   const gap = floating ? CARD_GAP : 0
+  // Collapsed, a card shows nothing as selected: none of its views is open (Tamy, 2026-12-30).
   const leftNav = (
     <PanelNav
       side="left"
       open={leftShown}
       onToggle={toggleLeft}
       items={[
-        { label: 'Outline', icon: <ListBullets />, selected: !chatInColumn, onClick: () => { setLeftView('outline'); showLeft() } },
+        { label: 'Outline', icon: <ListBullets />, selected: leftShown && !chatInColumn, onClick: () => { setLeftView('outline'); showLeft() } },
         // Collapsed, the Outline's Add Question is out of reach: the card has it, above Ask AI (Tamy, 2026-12-30). Open, the Outline has its own.
         ...(!leftShown && !locked ? [{ label: 'Add Question', icon: <Plus />, selected: false, action: true, onClick: () => addQuestion() }] : []),
-        { label: 'Ask AI', icon: <Sparkle weight={chatInColumn ? 'fill' : 'regular'} />, selected: chatInColumn, onClick: openChat },
+        { label: 'Ask AI', icon: <Sparkle weight={leftShown && chatInColumn ? 'fill' : 'regular'} />, selected: leftShown && chatInColumn, onClick: openChat },
       ]}
     />
   )
   /** The study's tabs, as the right card's navigation. A tab picked in the collapsed card opens it. */
   const rightNav = (open: boolean) => {
-    const shown = shownTab(studyTab, activity)
+    const shown = open ? shownTab(studyTab, activity) : null
     const item = (tab: StudyTab, label: string, Icon: typeof FileText) => ({ label, icon: <Icon weight={shown === tab ? 'fill' : 'regular'} />, selected: shown === tab, onClick: () => { setStudyTab(tab); if (!open) showStudyTabs() } })
     return (
       <PanelNav

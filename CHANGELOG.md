@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- 768 to 1023px: a collapsed side card shows no icon as selected, since none of its views is open.
 - **Deployed** deploy-2026-12-30: 12701c0 to https://activity-builder-blush.vercel.app, 16 commits since the last deploy tag
 - 768 to 1023px: the collapsed left card has an Add Question button (a plus) above Ask AI, so a question can be added without opening the Outline.
 - Design and Launch are always in the middle of the top bar, from 768px up (below 1024px they followed the study's name).
