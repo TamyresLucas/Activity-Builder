@@ -65,7 +65,7 @@ function useCards() {
 }
 
 /** The toolbar's search takes the room the Filters button leaves; the button stays beside it when filter tags show under it. */
-const TOOLBAR = '[&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow'
+const TOOLBAR = 'rounded-md [&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow'
 
 interface SessionTableProps<T extends { id: string }> {
   label: string

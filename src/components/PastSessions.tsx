@@ -228,7 +228,7 @@ function InterviewMenu({ row }: InterviewCell) {
 
 /** A past interview or meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
 const SessionCard = ({ title, when, people, footer, menu }: { title: string; when: string; people: ReactNode; footer: ReactNode; menu: ReactNode }) => (
-  <Card className="min-w-0 flex-1 flex-row items-start gap-2 p-4">
+  <Card className="min-w-0 flex-1 flex-row items-start gap-2 rounded-md p-4">
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
       <span className="line-clamp-2 text-ui-label text-surface-foreground">{title}</span>
       <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
