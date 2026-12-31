@@ -13,7 +13,7 @@ import {
   TabNavigation,
   Tabs,
 } from '@discuss-ds/ui'
-import { CaretDown, Eye, FolderOpen, PaperPlaneTilt, WarningCircle } from '@phosphor-icons/react'
+import { CaretDown, CloudArrowUp, Eye, FolderOpen, WarningCircle } from '@phosphor-icons/react'
 import { timeAgo } from '../lib'
 import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
 import type { ActivityListItem } from '../state/useActivity'
@@ -212,7 +212,7 @@ export function PublishButton({ activity, onPublish, className }: { activity: Ac
     <Tooltip>
       <TooltipTrigger asChild>
         <Button className={className} aria-label="Publish" onClick={onPublish}>
-          <PaperPlaneTilt size={16} aria-hidden /> <span className="hidden lg:inline">Publish</span>
+          <CloudArrowUp size={16} aria-hidden /> <span className="hidden lg:inline">Publish</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">{next !== null ? `Publish version ${next}: respondents get your changes from now on.` : 'Publish the study so respondents can take it.'}</TooltipContent>

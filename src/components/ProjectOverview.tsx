@@ -60,6 +60,7 @@ import {
   ChartDonut,
   Check,
   ClipboardText,
+  CloudArrowUp,
   Copy,
   CopySimple,
   DotsThreeVertical,
@@ -854,7 +855,7 @@ function StudyMoreMenu({
             study from being published, choosing it shows an error notification saying what (App's `requestPublish`). */}
         {study.status === 'draft' && (
           <>
-            <DropdownMenuItem icon={<PaperPlaneTilt aria-hidden />} onSelect={onPublish}>
+            <DropdownMenuItem icon={<CloudArrowUp aria-hidden />} onSelect={onPublish}>
               Publish study
             </DropdownMenuItem>
             <DropdownMenuSeparator />
