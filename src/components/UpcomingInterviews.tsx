@@ -34,14 +34,16 @@ export function UpcomingInterviews() {
               <li key={i.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-4">
                 <div className="flex min-w-0 flex-col items-start gap-2 text-body-small text-surface-foreground">
                   <span className="text-ui-label">{i.respondent}</span>
-                  <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
+                  <span className="flex flex-col gap-1 text-body-xs text-secondary-muted-foreground">
+                    <span>{whenIn(timezone, i)}</span>
+                    <span>Moderator: {i.moderator}</span>
+                  </span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Tag variant="default">{i.study}</Tag>
                     <span className="flex items-center gap-1.5">
                       <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
                       {i.language}
                     </span>
-                    <span className="text-secondary-muted-foreground">Moderator: {i.moderator}</span>
                   </span>
                 </div>
                 <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
