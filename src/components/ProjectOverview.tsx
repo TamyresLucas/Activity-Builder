@@ -95,6 +95,7 @@ import {
   VideoCamera,
   X,
 } from '@phosphor-icons/react'
+import { AccountMenu } from './AccountMenu'
 import avatarUrl from '../assets/avatar.png'
 import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
@@ -213,7 +214,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
           <>
             {/* The account, under a divider (Figma "Account"). */}
             <div className="flex w-full justify-center border-t border-border pt-3">
-              <Avatar src={avatarUrl} name="Your account" />
+              <AccountMenu side="right">
+                <button type="button" aria-label="Your account" className="rounded-full outline-offset-2">
+                  <Avatar src={avatarUrl} name="Your account" aria-hidden="true" />
+                </button>
+              </AccountMenu>
             </div>
           </>
         }
@@ -604,9 +609,13 @@ function NavigationSheet() {
               </ul>
             </nav>
           ))}
-          <div className="mt-auto flex items-center gap-3 border-t border-border pt-4 text-ui-label text-surface-foreground">
-            <Avatar src={avatarUrl} name="Your account" />
-            Your account
+          <div className="mt-auto border-t border-border pt-4">
+            <AccountMenu side="top">
+              <button type="button" className="flex w-full items-center gap-3 rounded-md text-left text-ui-label text-surface-foreground outline-offset-2">
+                <Avatar src={avatarUrl} name="Your account" aria-hidden="true" />
+                Your account
+              </button>
+            </AccountMenu>
           </div>
         </SheetBody>
       </SheetContent>

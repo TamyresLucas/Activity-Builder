@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- The account picture on the project page (and Your account in the phone's menu) opens a menu to switch the whole app between light and dark; the choice is kept in that browser.
 - **Deployed** deploy-2026-12-30-2: 59f5850 to https://activity-builder-blush.vercel.app, 5 commits since deploy-2026-12-30 (one of them only its log line).
 - 768 to 1023px: removed the right card with Summary, Settings and AI Moderator; the research goal, audience profile and learning objectives show above the Welcome card, as on phones, and the settings are in the menu.
 - 768 to 1023px: the top bar has the phone's menu (the study's numbers, Design, Launch, Settings, Return to projects) in place of the back arrow.

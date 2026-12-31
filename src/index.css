@@ -1,5 +1,10 @@
 @import "@discuss-ds/ui/styles.css";
 
+/* The browser's own parts (scrollbars, date pickers) follow the theme picked in the account menu (theme.ts). */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 /* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
 @layer base {
   button:not(:disabled), [role="button"], a[href], summary, label[for], select {
