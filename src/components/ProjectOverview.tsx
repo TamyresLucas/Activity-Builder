@@ -453,7 +453,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
-            <Card title="Insights" actions={<Button variant="outline">Explore Insights</Button>}>
+            <Card title="Insights" actionsBeside actions={<Button variant="outline" aria-label="Explore Insights">Explore</Button>}>
               {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
                   rounded track crops it, and a 2px line in the surface token (white, or the dark surface in
                   dark mode) separates the two (Tamy, 2026-11-30). */}
@@ -624,13 +624,13 @@ function NavigationSheet() {
   )
 }
 
-function Card({ title, className = '', actions, children }: { title: string; className?: string; actions?: ReactNode; children: ReactNode }) {
+function Card({ title, className = '', actions, actionsBeside = false, children }: { title: string; className?: string; actions?: ReactNode; /** The actions stay at the right of the title on a phone too: one short button (Insights; Tamy, 2026-12-31). */ actionsBeside?: boolean; children: ReactNode }) {
   return (
     <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
         {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
-        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">{actions}</div>}
+        {actions && <div className={`flex flex-wrap items-center gap-2 ${actionsBeside ? 'ml-auto' : 'max-sm:w-full max-sm:flex-col max-sm:items-stretch'}`}>{actions}</div>}
       </div>
       {children}
     </section>
