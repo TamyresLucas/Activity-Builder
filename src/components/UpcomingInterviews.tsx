@@ -44,7 +44,7 @@ export function UpcomingInterviews() {
                     <span className="text-secondary-muted-foreground">Moderator: {i.moderator}</span>
                   </span>
                 </div>
-                <Button variant="outline" size="sm" className="shrink-0" aria-label={`Join ${i.study} with ${i.respondent}`}>Join</Button>
+                <Button size="sm" className="shrink-0" aria-label={`Join ${i.study} with ${i.respondent}`}>Join</Button>
               </li>
             ))}
           </ul>
