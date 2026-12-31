@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- An upcoming live interview shows its moderator's avatar and name without the word Moderator, which screen readers still say.
 - An upcoming live interview's card has the language beside the interviewee's name, and ends with a row that has its study's badge on the left and Join on the right.
 - An upcoming live interview shows its moderator with their avatar in All, and not at all in Assigned to me, where it is always the researcher.
 - An upcoming live interview shows its moderator right under the date and time.

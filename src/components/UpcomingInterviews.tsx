@@ -43,8 +43,8 @@ export function UpcomingInterviews() {
                 <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
                 {/* Assigned to me has no moderator: it is always the researcher (Tamy, 2026-12-31). */}
                 {tab === 'all' && (
-                  <span className="flex flex-wrap items-center gap-1.5 text-body-xs text-secondary-muted-foreground">
-                    Moderator <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
+                  <span className="relative text-body-xs text-secondary-muted-foreground">
+                    <span className="sr-only">Moderator: </span><Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
                   </span>
                 )}
                 {/* The study and Join share the card's last row (Tamy, 2026-12-31). */}
