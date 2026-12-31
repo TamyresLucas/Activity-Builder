@@ -6,6 +6,9 @@ import { expect, it } from 'vitest'
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === '__tests__' ? [] : e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
 
+/** Kept without one on purpose (Tamy, 2026-12-31). */
+const EXCEPTIONS = ['Watch recordings']
+
 /** The labelled buttons of a file, ghost and link ones left out, whose first child is not an icon. */
 function withoutIcon(file: string): string[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -15,7 +18,7 @@ function withoutIcon(file: string): string[] {
       const attr = (name: string) => node.openingElement.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name)?.initializer?.getText() ?? ''
       const first = node.children.find((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && !c.expression))
       const icon = first && (ts.isJsxSelfClosingElement(first) || (ts.isJsxExpression(first) && (first.expression!.getText() === 'icon' || /<[A-Z]\w* [^>]*aria-hidden/.test(first.getText()))))
-      if (!/^"(ghost|link)"$/.test(attr('variant')) && !attr('size').includes('icon') && !icon) found.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`)
+      if (!/^"(ghost|link)"$/.test(attr('variant')) && !attr('size').includes('icon') && !icon && !EXCEPTIONS.includes(node.children.map((c) => c.getText()).join('').trim())) found.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`)
     }
     ts.forEachChild(node, visit)
   }

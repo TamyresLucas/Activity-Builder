@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
-import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple, VideoCamera } from '@phosphor-icons/react'
+import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple, PaperPlaneTilt } from '@phosphor-icons/react'
 import { MODERATORS, STUDIES, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn, type UpcomingInterview } from '../upcomingInterviews'
 import { InterviewLayout, Person, StudyBadge } from './PastSessions'
 import avatarUrl from '../assets/avatar.png'
@@ -68,7 +68,7 @@ export function UpcomingInterviews() {
                       <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined}><CaretDown aria-hidden className="shrink-0" /></Person>
                     </Picker>
                   }
-                  action={<Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}><VideoCamera aria-hidden /> Join</Button>}
+                  action={<Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Join</Button>}
                 />
               </li>
             ))}

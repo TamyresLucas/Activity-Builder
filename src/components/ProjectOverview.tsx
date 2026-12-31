@@ -80,7 +80,6 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   PencilSimpleLine,
-  Play,
   Plus,
   PresentationChart,
   Sliders,
@@ -89,7 +88,6 @@ import {
   Trash,
   UserCircle,
   Users,
-  VideoCamera,
   X,
 } from '@phosphor-icons/react'
 import { AccountMenu } from './AccountMenu'
@@ -178,7 +176,7 @@ const PROJECT_ITEMS = [
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
   // With interviews listed, their Join is the primary button (Tamy, 2026-12-31).
   const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button variant={HAS_UPCOMING ? 'outline' : 'default'} aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
-  const roomActions = <><Button variant="outline"><VideoCamera aria-hidden /> <LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline"><VideoCamera aria-hidden /> Join Room</Button></>
+  const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline"><PaperPlaneTilt aria-hidden /> Join Room</Button></>
   const { viewport, covering } = useCovering()
   /** The recordings uploaded from elsewhere: five placeholders and the ones added here, until the page is left. */
   const [uploaded, setUploaded] = useState(5)
@@ -431,12 +429,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             {/* What is uploaded and the space used, then the upload area, then what it is for (Tamy, 2026-12-31). */}
             <Card
               title="Upload Off-Platform Research"
-              besideFrom="32rem"
-              belowClass={HALF_EACH}
+              besideFrom="36rem"
+              belowClass={BY_LABEL}
               actions={
                 <>
                   <Button variant="ghost" aria-label="Learn more about uploads">Learn more</Button>
-                  <Button variant="outline" aria-label="Watch uploaded recordings"><Play aria-hidden /> Watch</Button>
+                  {/* No icon, the one exception to the rule (Tamy, 2026-12-31; buttonIcons.test.ts). */}
+                  <Button variant="outline">Watch recordings</Button>
                 </>
               }
               // A status, so a finished upload's new count is announced. The space used is a placeholder.
@@ -654,11 +653,14 @@ const HAS_UPCOMING = UPCOMING_INTERVIEWS.length > 0
 
 /** On a phone, two actions share a row, half each. */
 const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
+/** The same, by the length of each label: two that don't fit in half a narrow phone. */
+const BY_LABEL = 'max-sm:grid max-sm:w-full max-sm:grid-cols-[auto_auto] max-sm:[&>button]:px-2'
 
 /** Where a card's buttons fit beside its title, by the card's own room. Whole class names, for Tailwind to find. */
 const BESIDE_FROM = {
   '18rem': { beside: 'hidden @min-[18rem]:flex', below: '@min-[18rem]:hidden' },
   '32rem': { beside: 'hidden @min-[32rem]:flex', below: '@min-[32rem]:hidden' },
+  '36rem': { beside: 'hidden @min-[36rem]:flex', below: '@min-[36rem]:hidden' },
 }
 
 /**
