@@ -65,6 +65,7 @@ import {
   DownloadSimple,
   EnvelopeSimple,
   Eye,
+  Files,
   FolderOpen,
   Globe,
   GearSix,
@@ -78,10 +79,10 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   PencilSimpleLine,
+  PresentationChart,
   SmileyMeh,
   Sliders,
   Tag as TagIcon,
-  UploadSimple,
   UserCircle,
   Users,
   VideoCamera,
@@ -95,6 +96,7 @@ import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
 import { InfoTip } from './InfoTip'
 import { UpcomingInterviews } from './UpcomingInterviews'
+import { UploadRecordings } from './UploadRecordings'
 import { UPCOMING_INTERVIEWS } from '../upcomingInterviews'
 import { PastInterviews, PastMeetings } from './PastSessions'
 import { COVERING, useCovering } from './useCovering'
@@ -174,6 +176,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
   const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button variant={HAS_UPCOMING ? 'outline' : 'default'} aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
   const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>
   const { viewport, covering } = useCovering()
+  /** The recordings uploaded from elsewhere: five placeholders and the ones added here, until the page is left. */
+  const [uploaded, setUploaded] = useState(5)
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -422,18 +426,17 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Upload Off-Platform Research"
-              besideFrom="30rem"
-              actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}
               support={
                 <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
                   <p>Uncover insights from your previously recorded research</p>
-                  <p>10 GB max per file. <Button variant="link" size="sm">View supported formats.</Button></p>
+                  <Button variant="link" size="sm" className="self-start">View supported formats.</Button>
                   <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
                 </div>
               }>
+              <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
               <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
               <div className="flex items-center justify-between border-t border-border pt-4">
-                <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
+                <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera className="shrink-0" aria-hidden /> {uploaded} uploaded recordings in this project</span>
                 <Button variant="outline">Watch Recordings</Button>
               </div>
             </Card>
@@ -441,8 +444,15 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             <Card title="Documents">
               {/* The rows touch the card's borders, as every row with a caret in a card (Tamy, 2026-12-31): the negative margins are the card's padding. */}
               <ul className="-mx-5 -mb-5 flex flex-col">
-                {[['Stimuli', 'Empty'], ['Consent Forms', '1 file(s)'], ['Custom Vocabulary Lists', 'Empty'], ['Reports', 'Empty'], ['Other documents', 'Empty']].map(([name, count]) => (
-                  <li key={name}><Row label={name} value={count} trailing={<CaretRight aria-hidden />} /></li>
+                {/* The icons of Interview Materials where the item is the same (Tamy, 2026-12-31). */}
+                {([
+                  [Images, 'Stimuli', 'Empty'],
+                  [Certificate, 'Consent Forms', '1 file(s)'],
+                  [Globe, 'Custom Vocabulary Lists', 'Empty'],
+                  [PresentationChart, 'Reports', 'Empty'],
+                  [Files, 'Other documents', 'Empty'],
+                ] as const).map(([ItemIcon, name, count]) => (
+                  <li key={name}><Row icon={<ItemIcon aria-hidden />} label={name} value={count} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
               </ul>
             </Card>
@@ -646,7 +656,6 @@ const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button
 /** Where a card's buttons fit beside its title, by the card's own room. Whole class names, for Tailwind to find. */
 const BESIDE_FROM = {
   '18rem': { beside: 'hidden @min-[18rem]:flex', below: '@min-[18rem]:hidden' },
-  '30rem': { beside: 'hidden @min-[30rem]:flex', below: '@min-[30rem]:hidden' },
   '32rem': { beside: 'hidden @min-[32rem]:flex', below: '@min-[32rem]:hidden' },
 }
 
@@ -687,10 +696,13 @@ function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full ma
 }
 
 /** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
-function Row({ label, value, trailing }: { label: string; value?: string; trailing: ReactNode }) {
+function Row({ icon, label, value, trailing }: { icon: ReactNode; label: string; value?: string; trailing: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 border-t border-border px-4 py-3 text-body-small text-surface-foreground [&>svg]:size-4">
-      <span className="flex-1">{label}</span>
+    <div className="flex items-center gap-4 border-t border-border px-4 py-3 text-body-small text-surface-foreground [&>svg]:size-4 [&>svg]:shrink-0">
+      <span className="flex flex-1 items-center gap-2 [&>svg]:size-5 [&>svg]:shrink-0">
+        {icon}
+        {label}
+      </span>
       {value && <span className="w-1/3 text-secondary-muted-foreground">{value}</span>}
       {trailing}
     </div>
