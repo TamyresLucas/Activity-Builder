@@ -34,8 +34,6 @@ interface Props {
   onTabChange: (tab: StudyTab) => void
   /** The panel is a drawer over the study (narrow windows): it has a close button. */
   onClose?: () => void
-  /** The panel's card has the tabs as a navigation above it (tablet widths; `PanelNav`), so it shows no header. */
-  noHeader?: boolean
   /** A phone's review step about one of the study's texts: only its card shows (Tamy, 2026-12-29). */
   only?: BriefStepField | null
 }
@@ -47,13 +45,13 @@ export const shownTab = (tab: StudyTab, activity: Activity): StudyTab => (tab ==
  * The activity panel (on the right): the study type's name and three tabs. Summary (the language, the numbers, the research goal and the target
  * audience), Settings (the activity-level settings) and AI Moderator (the voice; only for methods with an AI moderator).
  */
-export function ActivityPanel({ tab, onTabChange, onClose, noHeader, only, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
+export function ActivityPanel({ tab, onTabChange, onClose, only, activity, onGoalChange, onAudienceChange, onBackgroundChange, onConfirmBackground, onRejectBackground, onObjectivesChange, onConfirmBrief, onRejectBrief, onResearchTypeChange, onConfirmResearchType, onRejectResearchType, onOptionsChange, onConfirmInferred, onRejectInferred, viewLanguage, translatingTo, translateError, onViewLanguageChange }: Props) {
   const hasModerator = METHODS[activity.method].options.interviewer
   const shown: StudyTab = only === 'background' ? 'moderator' : only ? 'summary' : shownTab(tab, activity)
 
   return (
     <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px))] ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
-      {!only && !noHeader && <div className="flex flex-col gap-4">
+      {!only && <div className="flex flex-col gap-4">
 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-section text-surface-foreground">
             {/* Sentence case, as in the design: "AI interview". */}

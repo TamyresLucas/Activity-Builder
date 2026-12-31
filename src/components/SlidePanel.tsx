@@ -12,6 +12,9 @@ export const ASK_AI_WIDTH = `var(--ask-ai-width, ${PANEL_WIDTH})`
 export const MIN_ASK_AI = SIDE_PANEL
 export const MAX_ASK_AI = 720
 
+/** The card an open panel is in on tablet widths; the panel scrolls in what is left of the window's height. */
+export const FLOATING_CARD = 'pointer-events-auto relative flex max-h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-border bg-surface [&>aside]:min-h-0 [&>aside]:w-full! [&>aside]:shrink [&>aside]:border-x-0'
+
 /** How long a panel takes to slide in or out (keep in step with `duration-500` below). */
 export const SLIDE_MS = 500
 
@@ -19,7 +22,7 @@ export const SLIDE_MS = 500
  * A side panel that slides to its screen edge when hidden (and back in when shown): its width animates to 0 while the panel keeps its own
  * width, anchored to the edge it leaves through, so it moves off-screen instead of squashing. Hidden content stays mounted but inert.
  */
-export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, covered = false, floating = false, half, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; /** Open, but under another panel (a phone's chat): it can't be reached. */ covered?: boolean; /** It holds a floating card (tablet widths): it opens and collapses at once, as the project page's navigation, and the study can be reached around the card. */ floating?: boolean; /** A phone's review: this panel takes only the top or the bottom half of the screen. */ half?: 'top' | 'bottom'; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
+export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, drawer = false, covered = false, floating = false, half, ref, children }: { open: boolean; side: 'left' | 'right'; width?: string; /** While the researcher drags its edge: no slide animation, so the width follows the pointer. */ resizing?: boolean; /** Over the study instead of beside it (a window too narrow for every column); the content stays mounted when this changes. */ drawer?: boolean; /** Open, but under another panel (a phone's chat): it can't be reached. */ covered?: boolean; /** It holds a floating card (tablet widths): it opens and closes at once, and the study can be reached around the card. */ floating?: boolean; /** A phone's review: this panel takes only the top or the bottom half of the screen. */ half?: 'top' | 'bottom'; ref?: Ref<HTMLDivElement>; children: ReactNode }) {
   return (
     <div
       ref={ref}

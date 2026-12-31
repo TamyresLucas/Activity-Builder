@@ -8,10 +8,10 @@ const SidebarSquare = (props: IconProps) => <IconBase {...props} weights={WEIGHT
 
 const LABELS = { left: ['Hide outline', 'Show outline'], right: ['Hide side panel', 'Show side panel'] } as const
 
-/** Focuses a side panel's toggle, where the panel's own controls went with it: a button by its label, or the first one of a nav by its name (`PanelNav`'s Collapse or Expand). */
-export const focusToggle = (label: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`:is(button[aria-label="${label}"], nav[aria-label="${label}"] button):not([inert], [inert] *)`)?.focus({ preventScroll: true }))
+/** Focuses the button that shows a side panel again, by its label, once the panel's own controls went with it. */
+export const focusToggle = (label: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`button[aria-label="${label}"]:not([inert], [inert] *)`)?.focus({ preventScroll: true }))
 
-/** Hides or shows a side panel, from the top bar. At 768 to 1023px the panels have their own (`PanelNav`). */
+/** Hides or shows a side panel, from the top bar. Not below 1024px. */
 export function PanelToggle({ side, open, onToggle, className }: { side: 'left' | 'right'; open: boolean; onToggle: () => void; className?: string }) {
   const [hide, show] = LABELS[side]
   return (

@@ -38,7 +38,7 @@ describe('panelWidths', () => {
   })
   it('gives the Outline the right column\'s room when that is hidden or a drawer', () => {
     expect(panelWidths(1280, { ...asDragged, rightShown: false }).outline).toBe(560)
-    expect(panelWidths(900, asDragged)).toMatchObject({ outline: 537, right: 560, layout: { drawer: true } })
+    expect(panelWidths(900, asDragged)).toMatchObject({ outline: 560, right: 560, layout: { drawer: true } })
   })
   it('lets the Outline be narrower than its default', () => {
     expect(panelWidths(1280, { ...asDragged, outline: MIN_OUTLINE }).outline).toBe(264)
@@ -49,8 +49,8 @@ describe('widestChat', () => {
   it('leaves the study its least room', () => {
     expect(widestChat(1440, 720)).toBe(720)
     expect(widestChat(1069, 720)).toBe(720)
-    expect(widestChat(1000, 720)).toBe(637)
-    expect(widestChat(768, 720)).toBe(405)
+    expect(widestChat(1000, 720)).toBe(699)
+    expect(widestChat(768, 720)).toBe(467)
     expect(widestChat(600, 720)).toBe(SIDE_PANEL)
   })
 })

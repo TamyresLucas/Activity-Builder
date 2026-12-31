@@ -11,6 +11,6 @@ describe("double-clicking the chat's edge", () => {
     expect(doubleClickWidth(264, 560)).toBe(328)
   })
   it('never goes past what the window allows', () => {
-    expect(doubleClickWidth(328, widestChat(1000, 720))).toBe(637)
+    expect(doubleClickWidth(328, widestChat(1000, 720))).toBe(699)
   })
 })

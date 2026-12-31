@@ -67,7 +67,7 @@ export function TopBar({ activity, activities, onSwitchActivity, creating, draft
   const [, tick] = useState(0)
   const windowWidth = useWindowWidth()
   const phone = isPhone(windowWidth)
-  /** The right panel collapses from its own card, and the study's name gets the room (Tamy, 2026-12-30). */
+  /** Tablets have no panel buttons, so the study's name gets the room (Tamy, 2026-12-30). */
   const tablet = isTablet(windowWidth)
 
   // Keep "Edited x min ago" fresh.

@@ -2,9 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 /** The left rail's width, px. */
 const RAIL = 64
-/** A floating card's gap to the window's edge, px (`pl-4`), and what a collapsed one takes with it: 36px icons, 4px of padding and its border. */
+/** A floating card's gap to the window's edge, px (`pl-4`). */
 export const CARD_GAP = 16
-export const COLLAPSED_CARD = CARD_GAP + 46
 /** A side panel's default width, px, left and right (Tamy, 2026-12-29: narrower, it was 419, so the study has more room). */
 export const SIDE_PANEL = 328
 /** How far the side panels can be dragged, px (Tamy, 2026-12-30: "allow me to resize the width … but having a minimum width"). The right one's least is its default: its tabs need it. */
@@ -25,9 +24,9 @@ const STUDY_PADDING = 64
 /** The study's least width with its cards at MIN_CARD, px. */
 export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING
 
-/** What the window's sides take besides the open panels, px: the rail, or on tablet widths the cards' gaps and the right one's collapsed card (the left has none: the chat is opened from the Ask AI box). */
+/** What the window's sides take besides the open panels, px: the rail, or on tablet widths the open cards' gaps. */
 const sides = (windowWidth: number, leftOpen: boolean, rightBeside: boolean) =>
-  isTablet(windowWidth) ? (leftOpen ? CARD_GAP : 0) + (rightBeside ? CARD_GAP : COLLAPSED_CARD) : RAIL
+  isTablet(windowWidth) ? (leftOpen ? CARD_GAP : 0) + (rightBeside ? CARD_GAP : 0) : RAIL
 
 export interface PanelLayout {
   /** The right column doesn't fit beside the study: it opens as a drawer over it. */
@@ -74,7 +73,7 @@ const subscribe = (onChange: () => void) => {
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
-/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail or the Outline, and Ask AI is the box at the bottom of the study (Tamy, 2026-12-30), and the top bar has the phone's menu in place of the project. */
+/** Tablet widths (Tailwind's md to lg): as on a phone, the menu and the Ask AI box in place of the rail and the side panels (Tamy, 2026-12-30); the chat and a question's settings are floating cards beside the study. */
 export const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)

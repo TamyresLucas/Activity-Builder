@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- 768 to 1023px: removed the right card with Summary, Settings and AI Moderator; the research goal, audience profile and learning objectives show above the Welcome card, as on phones, and the settings are in the menu.
 - 768 to 1023px: the top bar has the phone's menu (the study's numbers, Design, Launch, Settings, Return to projects) in place of the back arrow.
 - 768 to 1023px: the left card (Outline, Add Question, Ask AI) is gone; the Ask AI box sits at the bottom of the study, as on phones, and sending opens the chat as a card beside the study. The Add question button under each card always shows there.
 - 768 to 1023px: a collapsed side card shows no icon as selected, since none of its views is open.

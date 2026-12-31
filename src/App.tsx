@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { FileText, ListBullets, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
+import { ListBullets, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -76,8 +76,7 @@ import { useCoverageReview } from './ai/useCoverageReview'
 import { useMessageReview } from './ai/useMessageReview'
 import type { Finding } from './quality/types'
 import { BuilderLoading, LOADING_MS } from './components/BuilderLoading'
-import { FLOATING_CARD, PANEL_NAV, PanelNav } from './components/PanelNav'
-import { ASK_AI_WIDTH, MAX_ASK_AI, MIN_ASK_AI, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
+import { ASK_AI_WIDTH, FLOATING_CARD, MAX_ASK_AI, MIN_ASK_AI, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ResizeEdge } from './components/ResizeEdge'
 import { useStoredWidth } from './storedWidth'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
@@ -86,7 +85,7 @@ import { PhoneAskAi } from './components/PhoneAskAi'
 import { LaunchPanel } from './components/LaunchPanel'
 import { ActivitySummary } from './components/ActivitySummary'
 import { NO_TRANSLATION, PhoneSettings } from './components/PhoneSettings'
-import { ActivityPanel, shownTab, type StudyTab } from './components/ActivityPanel'
+import { ActivityPanel, type StudyTab } from './components/ActivityPanel'
 import { EditQuestionPanel } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
@@ -101,7 +100,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { CARD_GAP, COLLAPSED_CARD, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
+import { CARD_GAP, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -604,16 +603,20 @@ export default function App() {
   /** The sidebar chat is showing in the left panel. */
   const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
   const windowWidth = useWindowWidth()
-  /** Tablet widths: the right panel is a floating card that collapses to a small one of icons, like the project page's navigation, in place of the top bar's button; on the left there is only the chat, a card opened from the Ask AI box, without the rail or the Outline (Tamy, 2026-12-30). */
+  /** Tablet widths, close to a phone (Tamy, 2026-12-30): no rail, Outline or study panel. The study's texts are above the Welcome card and its settings in the menu; the chat, opened from the Ask AI box, and a question's settings are floating cards beside the study. */
   const floating = isTablet(windowWidth)
-  /** The study's tabs are open in the drawer, or in the floating card, which only the researcher opens and collapses, beside the study or over it. Apart from `activityOpen`, so the column is as the researcher left it when the window is wide again. */
+  /** The study's tabs are open in the drawer (or on phones and tablets, a review step's card). Apart from `activityOpen`, so the column is as the researcher left it when the window is wide again. */
   const [drawerOpen, setDrawerOpen] = useState(false)
+  /** The study text the open review step is about, if it is one: on a phone only its card shows. */
+  const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
   /** Tablet widths: the chat's card is open. Apart from `sideOpen`, so a wide window has its left panel as it was left. */
   const [chatCard, setChatCard] = useState(false)
+  /** Tablets: a review step about the background context, the one text that isn't above the Welcome card there, shows it on the right while the chat that asks about it is open. */
+  const contextStep = floating && chatCard && drawerOpen && reviewField === 'background'
   /** The chat is as wide as it was dragged, or less where the study would keep too little room. */
   const maxChat = widestChat(windowWidth, MAX_ASK_AI)
   const chatWidth = Math.min(askAiWidth, maxChat)
-  const widths = panelWidths(windowWidth, { left: !(floating ? chatCard && chatInColumn : sideOpen) ? null : chatInColumn ? { chat: chatWidth } : 'outline', outline: outlineDragged, right: rightDragged, rightShown: (floating ? drawerOpen : activityOpen) || hasSettings })
+  const widths = panelWidths(windowWidth, { left: !(floating ? chatCard && chatInColumn : sideOpen) ? null : chatInColumn ? { chat: chatWidth } : 'outline', outline: outlineDragged, right: rightDragged, rightShown: (floating ? contextStep : activityOpen) || hasSettings })
   const layout = widths.layout
   /** Small windows (Tamy, 2026-12-29): the left panel is a drawer too. Apart from `sideOpen` for the same reason. Only one drawer is open at a time. */
   const [leftDrawer, setLeftDrawer] = useState(false)
@@ -627,10 +630,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floating])
   // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button does.
-  /** The study text the open review step is about, if it is one: on a phone only its card shows. */
-  const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
   // On a phone the drawer is a question's or the goodbye message's settings, or a review step's card: the study's own settings are in the menu.
-  const rightOpen = layout.fullWidth ? drawerOpen && (hasSettings || !!reviewField) : hasSettings || (layout.drawer || floating ? drawerOpen : activityOpen)
+  const rightOpen = layout.fullWidth ? drawerOpen && (hasSettings || !!reviewField) : hasSettings || (floating ? contextStep : layout.drawer ? drawerOpen : activityOpen)
   const showStudyTabs = () => {
     if (!layout.drawer && !floating) return setActivityOpen(true)
     setDrawerOpen(true)
@@ -673,7 +674,7 @@ export default function App() {
       const drawer = drawerShown === 'left' ? leftDrawerRef.current : drawerRef.current
       if (!drawer || drawer.contains(active)) return
       if (!inDrawer) beforeDrawer.current = active
-      if (active?.closest('header, [inert], nav[aria-label="Left panel"], nav[aria-label="Right panel"]')) drawer.focus({ preventScroll: true })
+      if (active?.closest('header, [inert], nav[aria-label="Left panel"]')) drawer.focus({ preventScroll: true })
     } else if (beforeDrawer.current) {
       if (!active || active === document.body || inDrawer) beforeDrawer.current.focus({ preventScroll: true })
       beforeDrawer.current = null
@@ -744,8 +745,8 @@ export default function App() {
     } else if (!reviewOpen && leftBeforeReview.current !== null) {
       // Where there is no Outline to go back to (tablets and phones) the chat stays, with what the review ended on.
       if (!layout.fullWidth && !floating) setLeftView(leftBeforeReview.current)
-      // On a phone what its last step showed above the chat closes with it.
-      if (layout.fullWidth) setDrawerOpen(false)
+      // What its last step showed closes with it.
+      if (layout.fullWidth || floating) setDrawerOpen(false)
       leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -755,21 +756,7 @@ export default function App() {
   // On phones and tablets the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29 and 2026-12-30).
   const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : (floating ? chatCard && chatInColumn : sideOpen) && !leftAside
   const toggleLeft = () => (leftShown ? setSideOpen(false) : showLeft())
-  /** The right one's collapsed card keeps its place under an open drawer, so the study doesn't move when it opens. */
-  const rightCollapsed = floating && (layout.drawer || !rightOpen)
   const gap = floating ? CARD_GAP : 0
-  /** The study's tabs, as the right card's navigation. A tab picked in the collapsed card opens it. Collapsed, it shows nothing as selected: none of its views is open (Tamy, 2026-12-30). */
-  const rightNav = (open: boolean) => {
-    const shown = open ? shownTab(studyTab, activity) : null
-    const item = (tab: StudyTab, label: string, Icon: typeof FileText) => ({ label, icon: <Icon weight={shown === tab ? 'fill' : 'regular'} />, selected: shown === tab, onClick: () => { setStudyTab(tab); if (!open) showStudyTabs() } })
-    return (
-      <PanelNav
-        open={open}
-        onToggle={toggleRight}
-        items={[item('summary', 'Summary', FileText), item('settings', 'Settings', SlidersHorizontal), ...(METHODS[activity.method].options.interviewer ? [item('moderator', 'AI Moderator', Sparkle)] : [])]}
-      />
-    )
-  }
   /** The left panel's edge: the chat and the Outline each keep their own width. In a floating card it is the card's own right edge. */
   const leftEdge = leftShown && !layout.fullWidth && (
     <ResizeEdge
@@ -869,8 +856,8 @@ export default function App() {
         else el.focus()
       }, 400)
     const q = (selector: string) => () => document.querySelector<HTMLElement>(selector)
-    // On a phone the study's texts are above the Welcome card.
-    if (layout.fullWidth && (f.target === 'goal' || f.target === 'audience' || f.target === 'objectives')) {
+    // On phones and tablets the study's texts are above the Welcome card.
+    if (askAiBox && (f.target === 'goal' || f.target === 'audience' || f.target === 'objectives')) {
       setSelectedId(null)
       setDrawerOpen(false)
       setLeftDrawer(false)
@@ -1848,6 +1835,7 @@ export default function App() {
                 setStudyTab('summary')
               }
             }
+            if (floating && key === 'goal') scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })
             // What the step changes is selected on the canvas: a question (by its id in the key: q:<id>:…, split:<id>, combine:<kept id>:…), or the welcome or goodbye.
             const id = /^(?:q|split|combine):([^:]+)/.exec(key)?.[1] ?? (key === 'welcome' || key === 'goodbye' ? key : null)
             setReviewFocus(id)
@@ -1921,7 +1909,11 @@ export default function App() {
             // The text a brief step is about is on its tab of the right panel: the Summary, or AI Moderator for the background context.
             if (field) {
               setStudyTab(field === 'background' ? 'moderator' : 'summary')
-              if (!layout.fullWidth) showStudyTabs()
+              if (floating) {
+                setSelectedId(null)
+                setDrawerOpen(field === 'background')
+                if (field !== 'background') scroller.current?.scrollTo({ top: 0, behavior: 'smooth' })
+              } else if (!layout.fullWidth) showStudyTabs()
             }
             // On a phone what the step is about takes the half above the chat: the study's texts, a question's settings, or the canvas.
             if (layout.fullWidth) {
@@ -2161,7 +2153,7 @@ export default function App() {
 
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
-            <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right + gap - (rightCollapsed ? COLLAPSED_CARD : 0) : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
+            <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right + gap : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none" onClick={() => select(null)}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
@@ -2169,7 +2161,7 @@ export default function App() {
                 <Canvas
                   phone={layout.fullWidth}
                   activity={view}
-                  intro={layout.fullWidth ? (
+                  intro={askAiBox ? (
                     <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
                       <ActivitySummary noStats activity={activity} {...briefProps} />
                     </AskAiContext.Provider>
@@ -2202,17 +2194,15 @@ export default function App() {
             <div className={floating ? 'flex min-h-0 w-full flex-col py-6 pr-4' : 'contents'} style={floating ? ({ '--phone-ask-ai-room': '0px' } as React.CSSProperties) : undefined}>
             <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
             {!layout.fullWidth && (
-              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? PANEL_NAV : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 left-0" />
+              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? 'Open the conversation' : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 left-0" />
             )}
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
-            {floating && !hasSettings && rightNav(true)}
             {!hasSettings && (
               <ActivityPanel
                 tab={studyTab}
                 onTabChange={setStudyTab}
-                noHeader={floating}
-                only={phoneReview ? reviewField : null}
+                only={phoneReview || floating ? reviewField : null}
                 onClose={layout.drawer ? () => setDrawerOpen(false) : undefined}
                 activity={activity}
                 {...briefProps}
@@ -2253,7 +2243,6 @@ export default function App() {
             {/* A floating or full-screen chat sits over the page (the top bar stays); the sidebar chat is in the column above. */}
             {rightPanel === 'chat' && chatLayout !== 'sidebar' && renderChat()}
             </>)}
-            {rightCollapsed && <div className={`flex shrink-0 py-6 pr-4 ${rightOpen ? 'invisible' : ''}`} inert={rightOpen}>{rightNav(false)}</div>}
           </div>
           )}
           {layout.fullWidth && askAiBoxShown && askAiBoxView}

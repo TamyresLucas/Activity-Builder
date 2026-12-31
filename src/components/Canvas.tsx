@@ -26,7 +26,7 @@ import type { ActivityAction } from '../state/activityReducer'
 interface Props {
   /** A phone's screen, where the cards fit the width and get their narrow layout. Beside the panels they keep a least width instead (`MIN_CARD`). */
   phone?: boolean
-  /** On a phone, what shows between the study's name and the Welcome card: its goal, audience and objectives. */
+  /** On phones and tablets, what shows between the study's name and the Welcome card: its goal, audience and objectives. */
   intro?: ReactNode
   activity: Activity
   selectedId: string | null
@@ -166,8 +166,8 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
         <div className="mt-3 h-0.5 w-[74px] rounded-full bg-accent" />
       </div>
 
-      {/* On a phone, the study's research goal, audience profile and learning objectives (Tamy, 2026-12-29). A click in them is theirs: it doesn't clear the selection. */}
-      {intro && !single && <div onClick={(e) => e.stopPropagation()}>{intro}</div>}
+      {/* On phones, and on tablets since 2026-12-30, the study's research goal, audience profile and learning objectives (Tamy, 2026-12-29). A click in them is theirs: it doesn't clear the selection. */}
+      {intro && !single && <div className={narrow ? '' : 'mr-10'} onClick={(e) => e.stopPropagation()}>{intro}</div>}
 
       {shows('welcome') && <MessageCard
         id="welcome"
