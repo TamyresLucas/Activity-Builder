@@ -45,16 +45,13 @@ export function UpcomingInterviews() {
                   <InterviewMenu interview={i} />
                 </div>
                 <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
-                {/* Assigned to me has no moderator: it is always the researcher (Tamy, 2026-12-31). */}
-                {tab === 'all' && (
-                  <span className="relative text-body-xs text-secondary-muted-foreground">
+                {/* A long study name wraps. */}
+                <Tag variant="default" className="h-auto min-w-0 whitespace-normal">{i.study}</Tag>
+                {/* The moderator and Join share the card's last row, in both tabs (Tamy, 2026-12-31). */}
+                <div className="flex w-full items-center justify-between gap-3">
+                  <span className="relative min-w-0 text-body-xs text-secondary-muted-foreground">
                     <span className="sr-only">Moderator: </span><Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
                   </span>
-                )}
-                {/* The study and Join share the card's last row (Tamy, 2026-12-31). */}
-                <div className="flex w-full items-center justify-between gap-3">
-                  {/* A long study name wraps, so Join stays in the card. */}
-                  <Tag variant="default" className="h-auto min-w-0 shrink whitespace-normal">{i.study}</Tag>
                   <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
                 </div>
               </li>
