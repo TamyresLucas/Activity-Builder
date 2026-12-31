@@ -233,7 +233,7 @@ function InterviewTranscript({ row }: InterviewCell) {
   const { nameOf, available } = use(InterviewContext)!
   const s = row.original
   return available(s) ? (
-    <Button variant="link" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}>View transcript</Button>
+    <Button variant="outline" size="sm" aria-label={`View transcript of ${nameOf(s.id)}`}><FileText aria-hidden /> View transcript</Button>
   ) : (
     <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
   )
@@ -431,7 +431,7 @@ const MeetingDuration = ({ row }: MeetingCell) => `${row.original.minutes} min`
 
 const MeetingTranscript = ({ row }: MeetingCell) =>
   row.original.transcript === 'ready' ? (
-    <Button variant="link" size="sm" aria-label={`View transcript of ${whenOf(row.original)}`}>View transcript</Button>
+    <Button variant="outline" size="sm" aria-label={`View transcript of ${whenOf(row.original)}`}><FileText aria-hidden /> View transcript</Button>
   ) : (
     <None>{MEETING_TRANSCRIPTS[row.original.transcript]}</None>
   )

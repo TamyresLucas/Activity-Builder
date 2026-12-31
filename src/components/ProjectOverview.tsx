@@ -273,10 +273,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Asynchronous Studies"
+              className="@container"
+              actionsClass={BY_LABEL}
               actions={
                 <>
-                  <Button onClick={onNewInterview}><Plus aria-hidden /> New AI Interview</Button>
-                  <Button><Plus aria-hidden /> New Self-Paced Study <CaretDown aria-hidden /></Button>
+                  {/* Side by side, with shorter labels where the card is too narrow for the full ones (Tamy, 2026-12-31): the plus says new, the card says studies. */}
+                  <Button onClick={onNewInterview} aria-label="New AI Interview"><Plus aria-hidden /> <span><span className="@max-[26rem]:hidden">New </span>AI Interview</span></Button>
+                  <Button aria-label="New Self-Paced Study"><Plus aria-hidden /> <span><span className="@max-[26rem]:hidden">New </span>Self-Paced<span className="@max-[26rem]:hidden"> Study</span></span> <CaretDown aria-hidden /></Button>
                 </>
               }
             >

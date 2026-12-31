@@ -3,6 +3,8 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- New AI Interview and New Self-Paced Study are side by side in narrow cards too, as "AI Interview" and "Self-Paced" (one under the other only on the narrowest phones). View transcript is an outline button everywhere, no longer a link.
+- **Deployed** deploy-2026-12-31: 07d5a11 to https://activity-builder-blush.vercel.app, pull request 1 (narrow windows and the project page)
 - Publish has its own icon, a cloud with an up arrow, in the top bar, its dialog and the study's More menu; the paper airplane is for sending and joining.
 - The first sample upcoming interview always starts a few minutes after the page opens, so there is always one with the primary Join interview.
 - Explore and Watch recordings have a right arrow after the label, and no icon before it.
