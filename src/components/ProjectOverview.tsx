@@ -427,15 +427,14 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             <Card
               title="Upload Off-Platform Research"
               support={
-                <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
-                  <p>Uncover insights from your previously recorded research</p>
-                  <Button variant="link" size="sm" className="self-start">View supported formats.</Button>
-                  <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
-                </div>
+                // One paragraph, so the links read as part of the text (Tamy, 2026-12-31).
+                <p className="text-body-small text-surface-foreground">
+                  Uncover insights from your previously recorded research. <Button variant="link" size="sm">View supported formats</Button> or <Button variant="link" size="sm">learn how to get started</Button>.
+                </p>
               }>
               <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
               <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
-              <div className="flex items-center justify-between border-t border-border pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera className="shrink-0" aria-hidden /> {uploaded} uploaded recordings in this project</span>
                 <Button variant="outline">Watch Recordings</Button>
               </div>
