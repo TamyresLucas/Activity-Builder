@@ -1,7 +1,7 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
 import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple, PaperPlaneTilt } from '@phosphor-icons/react'
-import { MODERATORS, STUDIES, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn, type UpcomingInterview } from '../upcomingInterviews'
+import { canJoin, MODERATORS, STUDIES, timeToJoin, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn, type UpcomingInterview } from '../upcomingInterviews'
 import { InterviewLayout, Person, StudyBadge } from './PastSessions'
 import avatarUrl from '../assets/avatar.png'
 
@@ -17,6 +17,12 @@ export function UpcomingInterviews() {
   /** What the last pick did, for screen readers: a card can leave Assigned to me with it. */
   const [said, setSaid] = useState('')
   const mineTab = useRef<HTMLButtonElement>(null)
+  /** The time, looked at twice a minute, so Join interview stands out when it is time with the page left open. */
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(tick)
+  }, [])
   const change = (id: string, to: Partial<Pick<UpcomingInterview, 'study' | 'moderator'>>) => setInterviews((all) => all.map((i) => (i.id === id ? { ...i, ...to } : i)))
   return (
     <Tabs value={whose} onValueChange={setWhose} className="relative flex flex-col gap-3">
@@ -68,7 +74,14 @@ export function UpcomingInterviews() {
                       <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined}><CaretDown aria-hidden className="shrink-0" /></Person>
                     </Picker>
                   }
-                  action={<Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Join</Button>}
+                  action={
+                    canJoin(i) ? (
+                      <Button size="sm" variant={timeToJoin(i, now) ? 'default' : 'outline'} className="shrink-0" aria-label={`Join interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Join interview</Button>
+                    ) : (
+                      // Never primary: it is not a way in yet (Tamy, 2026-12-31).
+                      <Button size="sm" variant="outline" className="shrink-0" aria-label={`Request to join interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Request to join</Button>
+                    )
+                  }
                 />
               </li>
             ))}

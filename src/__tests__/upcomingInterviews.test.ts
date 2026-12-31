@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn } from '../upcomingInterviews'
+import { canJoin, timeToJoin, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn } from '../upcomingInterviews'
 
 describe("an upcoming interview's time", () => {
   const evening = { start: '2027-01-08T01:30:00Z', minutes: 60 }
@@ -31,5 +31,22 @@ describe('the timezone selector', () => {
     expect(timezoneName('Asia/Kolkata', winter)).toBe('Kolkata (GMT+5:30)')
     expect(timezoneName('Asia/Calcutta', winter)).toBe('Kolkata (GMT+5:30)')
     expect(timezoneName('UTC', winter)).toBe('UTC (GMT)')
+  })
+})
+
+describe('time to join', () => {
+  const interview = { start: '2027-01-05T19:00:00Z', minutes: 60 }
+  const at = (time: string) => timeToJoin(interview, Date.parse(`2027-01-05T${time}Z`))
+  it('is from 15 minutes before the start until the end', () => {
+    expect(['18:44:59', '18:45:00', '19:00:00', '19:59:59', '20:00:00'].map(at)).toEqual([false, true, true, true, false])
+  })
+})
+
+describe('joining an interview', () => {
+  it('is for its moderator, and for an invited observer or guest', () => {
+    expect(canJoin({ moderator: 'You' })).toBe(true)
+    expect(canJoin({ moderator: 'Ana Souza', invitedAs: 'observer' })).toBe(true)
+    expect(canJoin({ moderator: 'Ana Souza', invitedAs: 'guest' })).toBe(true)
+    expect(canJoin({ moderator: 'Ana Souza' })).toBe(false)
   })
 })

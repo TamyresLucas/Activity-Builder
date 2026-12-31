@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Join is now "Join interview": primary from 15 minutes before an upcoming interview until it ends, outline the rest of the time. Only interviews the researcher moderates, or is invited to as an observer or guest, have it; the others have "Request to join".
 - Upload Off-Platform Research: Watch is now "Watch recordings", without an icon. Join buttons have the paper airplane, not a camera.
 - Every button with a label has an icon at its left, except ghost buttons and links.
 - Upload Off-Platform Research says how many recordings are uploaded and the space used in a line under its title, in place of a notice; Learn more and Watch are with the title.

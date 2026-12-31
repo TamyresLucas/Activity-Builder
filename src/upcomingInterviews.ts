@@ -13,13 +13,28 @@ export interface UpcomingInterview {
   market: 'US' | 'BR'
   language: 'English' | 'Spanish' | 'Portuguese'
   moderator: string
+  /** What the researcher was invited as, to an interview someone else moderates. */
+  invitedAs?: 'observer' | 'guest'
 }
 
 export const UPCOMING_INTERVIEWS: UpcomingInterview[] = [
   { id: 'INT-1214', study: 'Pausing a Subscription', start: '2027-01-05T19:00:00Z', minutes: 60, respondent: 'Alicia F.', market: 'US', language: 'English', moderator: 'You' },
   { id: 'INT-1216', study: 'Weekly Menu Choice', start: '2027-01-06T14:00:00Z', minutes: 45, respondent: 'Bruno S.', market: 'BR', language: 'Portuguese', moderator: 'Ana Souza' },
   { id: 'INT-1219', study: 'Reasons for Cancelling', start: '2027-01-08T01:30:00Z', minutes: 60, respondent: 'Hector V.', market: 'US', language: 'Spanish', moderator: 'You' },
+  { id: 'INT-1222', study: 'Price and Value', start: '2027-01-08T16:00:00Z', minutes: 45, respondent: 'Grace T.', market: 'US', language: 'English', moderator: 'Priya Nair', invitedAs: 'observer' },
 ]
+
+/** Whether the researcher can join: they moderate the interview, or were invited to it as an observer or guest; otherwise they can ask to (Tamy, 2026-12-31). */
+export const canJoin = ({ moderator, invitedAs }: Pick<UpcomingInterview, 'moderator' | 'invitedAs'>) => moderator === 'You' || !!invitedAs
+
+/** How long before its start an interview is close enough for joining it to be the thing to do. */
+const JOIN_MINUTES = 15
+
+/** Whether it is time to join: from 15 minutes before the start until the end (Tamy, 2026-12-31: primary "when the time is very close"). */
+export function timeToJoin({ start, minutes }: Pick<UpcomingInterview, 'start' | 'minutes'>, now: number): boolean {
+  const from = Date.parse(start)
+  return now >= from - JOIN_MINUTES * 60_000 && now < from + minutes * 60_000
+}
 
 /** The project's live studies and people, to pick an interview's study and moderator from. Placeholders too. */
 export const STUDIES = ['Family Plan Needs', 'First Box Experience', 'Pausing a Subscription', 'Price and Value', 'Reasons for Cancelling', 'Skipped Deliveries', 'Weekly Menu Choice', 'Win-Back Offers']
