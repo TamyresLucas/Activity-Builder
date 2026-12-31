@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Under 1024px, a card's ⋮ menu has lines between its groups of actions, like the studies' menu on the project page.
 - Under 1024px, the Welcome and Goodbye cards' ⋮ menus no longer have Ask AI either; the Goodbye card has no ⋮ on tablets, where only the unfinished Preview would be left.
 - Under 1024px, a question's ⋮ menu no longer has Ask AI, as a tap on the card does it; keyboards and screen readers have an Ask AI button on the card.
 - Under 1024px, a tap on anything inside a card selects it, its buttons, fields and ⋮ menu included.

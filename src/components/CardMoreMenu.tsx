@@ -100,8 +100,11 @@ export function CardMoreMenu({ name, order, askAi, onSettings, onAddBelow, onDup
             )}
             {/* Does nothing yet, as the card's Preview button on desktop. */}
             <DropdownMenuItem icon={<Eye aria-hidden />} disabled>Preview (coming soon)</DropdownMenuItem>
+            {/* Groups with a line between them, as the studies' menu on the Overview (Tamy, 2026-12-31): what adds a question, then Delete on its own. */}
+            {(onAddBelow || onDuplicate) && <DropdownMenuSeparator />}
             {onAddBelow && <DropdownMenuItem icon={<Plus aria-hidden />} onSelect={onAddBelow}>Add question below</DropdownMenuItem>}
             {onDuplicate && <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate</DropdownMenuItem>}
+            {onDelete && <DropdownMenuSeparator />}
             {onDelete && <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
