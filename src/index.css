@@ -15,6 +15,11 @@
   background-color: var(--sys-color-input);
 }
 
+/* The area behind a video is the page background, not purple (Tamy, 2026-12-30), until the design system's `VideoPlayer` with this colour is released (fix/switch-off-contrast). */
+[data-slot="video-area"] {
+  background-color: var(--sys-color-background);
+}
+
 /* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
 @layer base {
   button:not(:disabled), [role="button"], a[href], summary, label[for], select {
