@@ -10,25 +10,6 @@
   scrollbar-color: var(--sys-color-input-muted) transparent;
 }
 
-/* An off switch is easy to see in both themes (Tamy, 2026-12-30: "not enough contrast"), until the design system's `Switch` with this colour is released (fix/switch-off-contrast). */
-[role="switch"][data-state="unchecked"] {
-  background-color: var(--sys-color-input);
-}
-
-/* The area behind a video is the page background, not purple (Tamy, 2026-12-30), until the design system's `VideoPlayer` with this colour is released (fix/switch-off-contrast). */
-[data-slot="video-area"] {
-  background-color: var(--sys-color-background);
-}
-
-/* In dark mode the video controls sit on near-black, not purple (Tamy, 2026-12-30), and the play button has a thin edge so it still shows on it, until the design system's `VideoPlayer` with these colours is released (fix/switch-off-contrast). */
-[data-theme="dark"] {
-  --sys-color-media: var(--sys-color-plum-gray-950);
-}
-
-[data-theme="dark"] [data-slot="video-big-play"] {
-  border: 1px solid color-mix(in srgb, var(--sys-color-white) 24%, transparent);
-}
-
 /* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
 @layer base {
   button:not(:disabled), [role="button"], a[href], summary, label[for], select {
