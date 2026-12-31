@@ -112,7 +112,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
               question cards (Tamy, 2026-12-18; it was beside the card); while it is on, the actions stay showing. */}
           <div className="flex items-center gap-1">
             {inMenu ? (
-              <CardMoreMenu name={label.toLowerCase()} onAskAi={() => onToggleAskAi(true)} onSettings={onOpenSettings} onAddBelow={onAddBelow} />
+              <CardMoreMenu name={label.toLowerCase()} askAi={{ label: `Edit the ${label.toLowerCase()} with AI`, pressed: askAiPressed, onPress: () => onToggleAskAi(true) }} onSettings={onOpenSettings} onAddBelow={onAddBelow} />
             ) : (
               <>
                 <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>

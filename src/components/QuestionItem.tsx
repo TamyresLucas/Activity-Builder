@@ -188,21 +188,13 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         actions={
           <>
             {inMenu ? (
-              <span className="relative inline-flex">
-                {/* A tap on the card tags the question in the Ask AI box (Tamy, 2026-12-31). The card itself can't be reached by keyboard, so this button shows beside the menu, taking no room,
-                    only when the keyboard is on it (WCAG 2.1.1). The press has tagged the question by then (`tapInside`), so it only ever turns on. */}
-                {!overlay && (
-                  <span className="pointer-events-none absolute right-full mr-1 rounded-sm bg-surface opacity-0 has-focus-visible:opacity-100">
-                    <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={() => onToggleAskAi(question, index, true)} />
-                  </span>
-                )}
-                <CardMoreMenu
-                  name={`question ${index + 1}`}
-                  onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
-                  // Nothing moves, and nothing is added or deleted, while a translation is being edited.
-                  {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
-                />
-              </span>
+              <CardMoreMenu
+                name={`question ${index + 1}`}
+                askAi={overlay ? undefined : { label: 'Edit question with AI', pressed: askAiPressed, onPress: () => onToggleAskAi(question, index, true) }}
+                onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
+                // Nothing moves, and nothing is added or deleted, while a translation is being edited.
+                {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
+              />
             ) : !locked && (
               <>
                 <IconTip label="Duplicate">
