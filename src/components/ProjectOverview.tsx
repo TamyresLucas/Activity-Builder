@@ -476,7 +476,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               className="pointer-coarse:max-lg:order-1"
               besideFrom="18rem"
               actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}
-              support={<p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>}>
+              support={<p className="text-body-small text-secondary-muted-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>}>
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
@@ -533,7 +533,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
             </Card>
 
             <Card title="Quick Downloads">
-              <p className="text-body-small text-surface-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
+              <p className="text-body-small text-secondary-muted-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
               <div className="flex flex-wrap gap-3 [&>*]:min-w-fit [&>*]:flex-1">
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Transcripts</Button>
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Recordings</Button>
