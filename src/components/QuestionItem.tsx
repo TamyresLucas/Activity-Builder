@@ -1,11 +1,11 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, SlidersHorizontal, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
+import { CardMoreMenu } from './CardMoreMenu'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
-import { QuestionMoreMenu } from './QuestionMoreMenu'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
@@ -70,7 +70,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
-  /** Tablets and phones: Move up, Move down, Preview, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  /** Tablets and phones: Settings (phones only), Ask AI, Move up, Move down, Preview, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
   const windowWidth = useWindowWidth()
   const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
@@ -148,7 +148,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       onClick={(e) => {
         e.stopPropagation()
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
-        if (!active && !locked && !overlay && !onControl) setOpenTitle(true)
+        // Not on tablets and phones: the on-screen keyboard would cover the Ask AI box, where the tap has just tagged the question. A tap on the text itself edits it.
+        if (!active && !locked && !overlay && !inMenu && !onControl) setOpenTitle(true)
         onSelect(question.id)
       }}
     >
@@ -182,16 +183,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // it was briefly removed because it read as show or hide. A question deleted by mistake comes back with the Undo on the toast that follows.
         actions={
           <>
-            {onOpenSettings && (
-              <IconTip label="Settings">
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Question ${index + 1} settings`} onClick={(e) => { e.stopPropagation(); onOpenSettings(question.id) }}>
-                  <SlidersHorizontal size={16} aria-hidden />
-                </Button>
-              </IconTip>
-            )}
-            {!locked && (inMenu ? (
-              <QuestionMoreMenu index={index} count={count} onMove={(toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex })} onDuplicate={duplicate} onDelete={askDelete} />
-            ) : (
+            {inMenu ? (
+              <CardMoreMenu
+                name={`question ${index + 1}`}
+                onAskAi={() => onToggleAskAi(question, index, true)}
+                onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
+                // Nothing moves, and nothing is added or deleted, while a translation is being edited.
+                {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
+              />
+            ) : !locked && (
               <>
                 <IconTip label="Duplicate">
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={duplicate}>
@@ -204,14 +204,15 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                   </Button>
                 </IconTip>
               </>
-            ))}
+            )}
             {!inMenu && <IconTip label="Preview (coming soon)">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
                 <Eye size={16} aria-hidden />
               </Button>
             </IconTip>}
             {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
-            {!overlay && (
+            {/* On tablets and phones a tap on the card tags the question in the Ask AI box instead (Tamy, 2026-12-31), and Ask AI is in the menu. */}
+            {!overlay && !inMenu && (
               <IconTip label="Edit with AI" wrap>
                 <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
               </IconTip>
@@ -330,7 +331,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           {moveButtons}
         </div>
       )}
-      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${inMenu ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
+      {/* On tablets and phones it is in the More menu (Tamy, 2026-12-31). */}
+      {!locked && !overlay && !inMenu && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className="right-10">
           Add question
         </AddBelowButton>}
     </section>

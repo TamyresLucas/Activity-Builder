@@ -1,6 +1,6 @@
 import type { BriefStepField } from '../ai/useGeminiChat'
 import { FEATURES } from '../features'
-import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
+import { ASK_AI_TEXT_IDS, CardAskAi, useTapToAsk } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Card, Field, InlineEdit, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
@@ -74,6 +74,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
   const textProps = markProps(proofread, proofreadKey, value, onChange)
   const fromReview = useProposal(target ?? '', value)
   const proposed = given !== undefined && given.trim() !== value.trim() ? given : fromReview
+  const tap = useTapToAsk(askAi?.id)
   const cardRef = useRef<HTMLDivElement>(null)
   // When a review step's rewording shows or goes (Apply or Dismiss), an editor left open in the card is cancelled (Escape keeps the text as it is), so the card is back in its resting
   // state with no field border and no stale draft that would overwrite what Apply wrote (Tamy, 2026-12-04).
@@ -94,10 +95,11 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
       ref={cardRef}
       data-text-card=""
       interactive
-      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused ? 'selected' : 'default'}
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused || tap?.tagged ? 'selected' : 'default'}
       className={`group/ask cursor-text ${focused ? 'shadow-lg' : ''}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
+        if (tap) return tap.onClick(e)
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
         // Not while a review step's rewording is shown (Tamy, 2026-12-04): the editor is hidden then, and one opened under it stayed open, with the old text, after Apply or Dismiss.
@@ -161,6 +163,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   const objectives = objectivesOf(activity)
   const findings = withoutAiNotes(useQuality().report.byTarget.objectives ?? [])
   const [open, setOpen] = useState(false)
+  const tap = useTapToAsk(ASK_AI_TEXT_IDS.objectives)
   // An objective is fulfilled when a question is linked to it and, once the AI has read the questions against the objectives, it did not find the topic uncovered.
   const review = activity.coverageReview && activity.coverageReview.key === coverageKey(activity) ? activity.coverageReview : undefined
   const fulfilled = (o: LearningObjective) => activity.questions.some((q) => q.objectiveId === o.id) && !review?.gaps.some((g) => g.objectiveId === o.id)
@@ -175,10 +178,11 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   return (
     <Card
       interactive
-      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : 'default'}
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : tap?.tagged ? 'selected' : 'default'}
       className="group/ask cursor-text"
       onMouseDown={keepEditing}
       onClick={(e) => {
+        if (tap) return tap.onClick(e)
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
         if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
       }}

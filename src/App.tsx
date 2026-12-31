@@ -650,6 +650,7 @@ export default function App() {
   /** Small windows: a card's own Settings button, as selecting it doesn't open them (Tamy, 2026-12-29). */
   const openSettings = (id: string) => {
     select(id)
+    toggleAskAi(id, true)
     setLeftDrawer(false)
     setDrawerOpen(true)
   }
@@ -1312,6 +1313,27 @@ export default function App() {
     const anchor = lastPressed.current ?? (document.activeElement as HTMLElement | null)
     setCommentFor({ id, rect: anchor?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) })
   }
+  /** A card tapped on the canvas. On tablets and phones it is tagged in the Ask AI box, in place of a button on the card (Tamy, 2026-12-31); tapping elsewhere clears that tag. */
+  const selectCard = (id: string | null) => {
+    if (reviewOpen) return
+    select(id)
+    if (!askAiBox) return
+    if (id) toggleAskAi(id, true)
+    else setQuotes((q) => q.filter((x) => x.comment))
+  }
+  /** The same for the study's text cards (Tamy, same day). A question's guidance is in that question's settings, which stay open; the others take the selection from the card that had it. */
+  const tapTextCard = (id: string) => {
+    if (reviewOpen) return
+    if (!id.startsWith('context:')) setSelectedId(null)
+    toggleAskAi(id, true)
+  }
+  /** Ask AI in a card's menu, on tablets and phones: tags it and goes to the message box. */
+  const askAiAbout = (id: string) => {
+    // Selected too on a phone; on a tablet that would open its settings.
+    if (layout.fullWidth) select(id)
+    toggleAskAi(id, true)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Message the AI assistant"]:not(:disabled, [inert] *)')?.focus({ preventScroll: true }))
+  }
   /**
    * Sending the comment box sends the comment to the chat as a message of its own, about the item its toggle belongs to (Tamy, 2026-12-04: "just like a direct message … but with the
    * context of the item"), not a quote above the chat box. While the AI is still answering, it waits as a quote and goes with the next message.
@@ -1350,6 +1372,8 @@ export default function App() {
     dispatch({ type: 'ADD_QUESTION', question, index })
     setFresh(question.id)
     setSelectedId(question.id)
+    // The Ask AI box's tag follows the selected card on tablets and phones.
+    if (askAiBox) toggleAskAi(question.id, true)
     setLeftDrawer(false)
     setPendingScroll(question.id)
   }
@@ -2159,14 +2183,14 @@ export default function App() {
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right + gap : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none transition-[margin] duration-500 ease-in-out motion-reduce:transition-none" style={{ marginLeft: gutterLeft, marginRight: gutterRight }} onClick={() => select(null)}>
+            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none transition-[margin] duration-500 ease-in-out motion-reduce:transition-none" style={{ marginLeft: gutterLeft, marginRight: gutterRight }} onClick={() => (reviewOpen ? select(null) : selectCard(null))}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
               <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8 transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={layout.fullWidth ? undefined : { minWidth: MIN_STUDY_CONTENT - (floating ? CARD_GUTTER : 0) - gutterLeft - gutterRight, paddingLeft: STUDY_PADDING / 2 - gutterLeft, paddingRight: STUDY_PADDING / 2 - gutterRight }}>
                 <Canvas
                   phone={layout.fullWidth}
                   activity={view}
                   intro={askAiBox ? (
-                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
+                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi, tap: askAiBox ? tapTextCard : undefined }}>
                       <ActivitySummary noStats activity={activity} {...briefProps} />
                     </AskAiContext.Provider>
                   ) : undefined}
@@ -2175,12 +2199,12 @@ export default function App() {
                   focusedId={reviewFocus}
                   proposal={reviewProposal}
                   only={reviewCard}
-                  onSelect={(id) => !reviewOpen && select(id)}
+                  onSelect={selectCard}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
-                  onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
-                  onToggleAskAiMessage={toggleAskAi}
+                  onToggleAskAi={(q, _i, pressed) => (askAiBox ? askAiAbout(q.id) : toggleAskAi(q.id, pressed))}
+                  onToggleAskAiMessage={(id, pressed) => (askAiBox ? askAiAbout(id) : toggleAskAi(id, pressed))}
                   onPreview={showPreview}
                   onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
                   onConfirmMessage={confirmMessage}
@@ -2202,7 +2226,7 @@ export default function App() {
             )}
             <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
-            <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
+            <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi, tap: askAiBox ? tapTextCard : undefined }}>
             {!hasSettings && (
               <ActivityPanel
                 tab={studyTab}

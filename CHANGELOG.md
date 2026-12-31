@@ -3,6 +3,9 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- On phones, a question's Settings is in the card's ⋮ menu, so the card shows fewer icons.
+- Under 1024px, Add question below is in the ⋮ menu instead of a button under every card, and the Welcome and Goodbye cards have the same ⋮ menu as questions.
+- Under 1024px, tapping a card (a question, the Welcome, the Goodbye, the research goal, audience profile or learning objectives, a question's guidance) tags it in the Ask AI box, so the cards no longer show an Ask AI button; keyboards and screen readers still have one, or Ask AI in the ⋮ menu.
 - Under 1024px, a question is moved by dragging its "Question N" tag, now easier to grab with a finger, or with Move up and Move down in its ⋮ menu; the arrows are gone from the card there. Desktop keeps them.
 - Under 1024px (tablets and phones), a question card's Preview, Duplicate and Delete are in a menu behind one ⋮ button, so the card shows fewer icons; desktop keeps its buttons.
 - The side panels' edges are easier to grab (24px instead of 4px, with the same thin line), and a click on one opens a menu to make the panel wider or narrower without dragging. Widening the window while typing in a question's settings no longer moves the focus out of them.

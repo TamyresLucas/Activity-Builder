@@ -9,7 +9,7 @@ interface Props {
   ref?: Ref<HTMLDivElement>
   draft: string
   onDraftChange: (v: string) => void
-  /** The card picked with its Ask AI button, one at a time (Tamy, 2026-12-29): what the next request is about. */
+  /** The card picked with a tap (a question, the welcome or the goodbye; Tamy, 2026-12-31) or its Ask AI button, one at a time (Tamy, 2026-12-29): what the next request is about. */
   quotes: { key: string; label: string; comment: string }[]
   onRemoveQuote: (key: string) => void
   /** The file that goes with the message. */
@@ -71,6 +71,7 @@ export function PhoneAskAi({ ref, draft, onDraftChange, quotes, onRemoveQuote, f
   )
   return (
     <div ref={ref} tabIndex={-1} role="group" aria-label="Ask AI" className="phone-ask-ai pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))] outline-none">
+      <span role="status" className="sr-only">{quotes.length > 0 ? `Asking about ${quotes.map((q) => quoteName(q.label)).join(', ')}` : ''}</span>
       <input
         ref={picker}
         type="file"
