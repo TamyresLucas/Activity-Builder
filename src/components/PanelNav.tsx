@@ -7,6 +7,8 @@ export interface PanelNavItem {
   icon: ReactNode
   selected: boolean
   onClick: () => void
+  /** It does something in the study instead of opening the card on a view, so the card stays as it is and the focus isn't moved to it. */
+  action?: boolean
 }
 
 /** The nav's name on each side; `focusToggle` finds its Collapse or Expand by it. */
@@ -33,14 +35,14 @@ export function PanelNav({ side, open, onToggle, items }: { side: 'left' | 'righ
       // The first part holds Collapse / Expand: on the right its icon shows a panel on the right.
       className={`${open ? 'w-full rounded-none border-0 border-b' : ''} ${side === 'right' ? '[&>:first-child_svg]:-scale-x-100' : ''}`}
     >
-      {items.map(({ onClick, ...item }) => (
+      {items.map(({ onClick, action, ...item }) => (
         <SidebarNavItem
           key={item.label}
           {...item}
           onClick={() => {
             onClick()
             // The collapsed card is gone once it opens: the focus goes to the open one.
-            if (!open) focusToggle(PANEL_NAV[side])
+            if (!open && !action) focusToggle(PANEL_NAV[side])
           }}
         />
       ))}

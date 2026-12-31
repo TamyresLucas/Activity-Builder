@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { FileText, ListBullets, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
+import { FileText, ListBullets, Plus, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -757,6 +757,8 @@ export default function App() {
       onToggle={toggleLeft}
       items={[
         { label: 'Outline', icon: <ListBullets />, selected: !chatInColumn, onClick: () => { setLeftView('outline'); showLeft() } },
+        // Collapsed, the Outline's Add Question is out of reach: the card has it, above Ask AI (Tamy, 2026-12-30). Open, the Outline has its own.
+        ...(!leftShown && !locked ? [{ label: 'Add Question', icon: <Plus />, selected: false, action: true, onClick: () => addQuestion() }] : []),
         { label: 'Ask AI', icon: <Sparkle weight={chatInColumn ? 'fill' : 'regular'} />, selected: chatInColumn, onClick: openChat },
       ]}
     />
