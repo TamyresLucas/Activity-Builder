@@ -193,6 +193,15 @@
 [data-narrow] .group\/option button[aria-label="Add option"] {
   display: none;
 }
+/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30): a card's own, its answers', and an attached file's X. The app's
+   own buttons do it with `md:max-lg:opacity-100`. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .group\/header > .justify-between > div,
+  .group\/option > div:last-child:not(:first-child),
+  .group\/file > button {
+    opacity: 1;
+  }
+}
 /* A wrapped answer keeps a review's marks: crossed out when the review drops it, green when it adds it, hidden under the diff when it changes it. */
 [data-option-removed] [data-wrapped-label],
 [data-review-remove] [data-wrapped-label] {

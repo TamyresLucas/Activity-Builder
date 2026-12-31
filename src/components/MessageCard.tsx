@@ -118,7 +118,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 size="icon-sm"
                 aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
                 onClick={onPreview}
-                className={askAiPressed ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100'}
+                className={askAiPressed ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 md:max-lg:opacity-100'}
               >
                 <Eye size={16} aria-hidden />
               </Button>
@@ -130,7 +130,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 pressed={askAiPressed}
                 onPressedChange={onToggleAskAi}
                 onClick={(e) => e.stopPropagation()}
-                className={narrow ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}
+                className={narrow ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 md:max-lg:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}
               />
             </IconTip>
           </div>

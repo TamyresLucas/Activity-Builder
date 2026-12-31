@@ -110,8 +110,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     e.stopPropagation()
                     dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
                   }}
-                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
-                  className={narrow ? undefined : 'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50'}
+                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered (always on a tablet).
+                  className={narrow ? undefined : 'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50 md:max-lg:opacity-100 md:max-lg:disabled:opacity-50'}
                 >
                   <Arrow size={16} aria-hidden />
                 </Button>

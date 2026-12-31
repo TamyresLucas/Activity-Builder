@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-30
+- 768 to 1023px: the buttons on question, welcome and goodbye cards, and on their answers, always show instead of only on hover.
 - In dark mode the text of the Research goal, Audience profile and Learning objectives cards is softer than their titles, so the cards are easier to scan.
 - The account picture on the project page (and Your account in the phone's menu) opens a menu to switch the whole app between light and dark; the choice is kept in that browser.
 - **Deployed** deploy-2026-12-30-2: 59f5850 to https://activity-builder-blush.vercel.app, 5 commits since deploy-2026-12-30 (one of them only its log line).
