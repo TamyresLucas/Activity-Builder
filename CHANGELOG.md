@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Under 1024px (tablets and phones), a question card's Preview, Duplicate and Delete are in a menu behind one ⋮ button, so the card shows fewer icons; desktop keeps its buttons.
 - The side panels' edges are easier to grab (24px instead of 4px, with the same thin line), and a click on one opens a menu to make the panel wider or narrower without dragging. Widening the window while typing in a question's settings no longer moves the focus out of them.
 
 ## 2026-12-30

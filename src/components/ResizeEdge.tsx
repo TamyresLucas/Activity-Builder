@@ -106,7 +106,6 @@ export function ResizeEdge({ label, side, width, min, max, onResize, onCollapse,
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
-        className="w-48"
         onCloseAutoFocus={(e) => {
           e.preventDefault()
           edge.current?.focus({ preventScroll: true })

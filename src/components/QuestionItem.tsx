@@ -5,11 +5,13 @@ import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, SlidersHorizontal, Tr
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
+import { QuestionMoreMenu } from './QuestionMoreMenu'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
 import { withoutAiNotes } from '../quality/aiNotes'
 import { useHover } from '../hover'
+import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
@@ -67,6 +69,18 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
+  /** Tablets and phones: Preview, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  const windowWidth = useWindowWidth()
+  const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
+  const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
+  // Every delete asks first, a blank question too, and the toast after it offers Undo (Kirsten's walkthrough, Tamy 2026-12-02; a blank one was deleted at once with no undo since Zolin, 2026-11-17).
+  const askDelete = () => {
+    const remove = () => {
+      dispatch({ type: 'DELETE_QUESTION', id: question.id })
+      if (active) onSelect(null)
+    }
+    confirmDelete({ title: `Delete question ${index + 1}?`, body: <>The question and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
+  }
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const errors = findings.filter((f) => f.severity === 'blocking')
@@ -174,35 +188,23 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 </Button>
               </IconTip>
             )}
-            {!locked && (
+            {!locked && (inMenu ? (
+              <QuestionMoreMenu name={`question ${index + 1}`} onDuplicate={duplicate} onDelete={askDelete} />
+            ) : (
               <>
                 <IconTip label="Duplicate">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={duplicate}>
                     <Copy size={16} aria-hidden />
                   </Button>
                 </IconTip>
                 <IconTip label="Delete">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon-sm"
-                    aria-label={`Delete question ${index + 1}`}
-                    // Every delete asks first, a blank question too, and the toast after it offers Undo (Kirsten's walkthrough, Tamy 2026-12-02; a blank one was deleted at once
-                    // with no undo since Zolin, 2026-11-17).
-                    onClick={() => {
-                      const remove = () => {
-                        dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                        if (active) onSelect(null)
-                      }
-                      confirmDelete({ title: `Delete question ${index + 1}?`, body: <>The question and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
-                    }}
-                  >
+                  <Button type="button" variant="destructive" size="icon-sm" aria-label={`Delete question ${index + 1}`} onClick={askDelete}>
                     <Trash size={16} aria-hidden />
                   </Button>
                 </IconTip>
               </>
-            )}
-            {!narrow && <IconTip label="Preview (coming soon)">
+            ))}
+            {!inMenu && <IconTip label="Preview (coming soon)">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
                 <Eye size={16} aria-hidden />
               </Button>
