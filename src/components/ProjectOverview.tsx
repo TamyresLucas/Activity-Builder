@@ -405,7 +405,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               belowClass={HALF_EACH}
               actions={HAS_UPCOMING && interviewActions}
               support={
-                <p className="text-body-small text-surface-foreground">
+                <p className="text-body-small text-secondary-muted-foreground">
                   Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
                   <Button variant="link" size="sm">Learn how to get started</Button>
                 </p>
@@ -427,7 +427,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               title="Upload Off-Platform Research"
               support={
                 // One paragraph, so the links read as part of the text (Tamy, 2026-12-31).
-                <p className="text-body-small text-surface-foreground">
+                <p className="text-body-small text-secondary-muted-foreground">
                   Uncover insights from your previously recorded research. <Button variant="link" size="sm">View supported formats</Button> or <Button variant="link" size="sm">learn how to get started</Button>.
                 </p>
               }>
