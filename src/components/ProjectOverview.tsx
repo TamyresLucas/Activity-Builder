@@ -85,7 +85,6 @@ import {
   Tag as TagIcon,
   UserCircle,
   Users,
-  VideoCamera,
   X,
 } from '@phosphor-icons/react'
 import { AccountMenu } from './AccountMenu'
@@ -433,11 +432,22 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                 </p>
               }>
               <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
-              <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera className="shrink-0" aria-hidden /> {uploaded} uploaded recordings in this project</span>
-                <Button variant="outline">Watch Recordings</Button>
-              </div>
+              {/* What is uploaded and what is left, in one notice (Tamy, 2026-12-31). Its bold first line is the design system toast's title, which the inline one has no prop for. */}
+              <ToastInline
+                variant="info"
+                className="p-4"
+                actionsPlacement="bottom"
+                actions={
+                  <>
+                    {/* The negative margin is the ghost button's padding: its words line up with the text above. */}
+                    <Button variant="ghost" size="sm" className="-ml-2.5" aria-label="Learn more about uploads">Learn more</Button>
+                    <Button variant="outline" size="sm" aria-label="Watch uploaded recordings">Watch</Button>
+                  </>
+                }
+              >
+                <span className="block font-semibold text-surface-foreground">{uploaded} uploaded recordings</span>
+                1788.8 GB or 2834 files left
+              </ToastInline>
             </Card>
 
             <Card title="Documents">
