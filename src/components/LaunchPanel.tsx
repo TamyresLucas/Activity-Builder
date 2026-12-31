@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { Check, Copy } from '@phosphor-icons/react'
+import { ArrowSquareOut, Check, Copy, UsersThree } from '@phosphor-icons/react'
 import type { Activity } from '../types'
 import { RESPONDENT_URL, studyLink } from '../respondentPreview'
 
 /** A button for a part of the platform this prototype does not have: shown as it is today, saying so on hover. */
-function Elsewhere({ label, variant }: { label: string; variant?: 'outline' }) {
+function Elsewhere({ label, icon, variant }: { label: string; icon: ReactNode; variant?: 'outline' }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button variant={variant} aria-disabled onClick={(e) => e.preventDefault()}>
+          {icon}
           {label}
         </Button>
       </TooltipTrigger>
@@ -40,7 +41,7 @@ export function LaunchPanel({ activity }: { activity: Activity }) {
             <h2 id="launch-find" className="text-heading-h4 text-surface-foreground">Find Your Participants</h2>
             <p className="text-body-base text-secondary-muted-foreground">Use recruitment credits to recruit your target audience, build a screener, and choose respondents in minutes.</p>
           </div>
-          <Elsewhere label="Recruit from Panel" />
+          <Elsewhere label="Recruit from Panel" icon={<UsersThree size={16} aria-hidden />} />
         </section>
         <section className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between" aria-labelledby="launch-invite">
           <div className="flex max-w-150 flex-col gap-2">
@@ -48,13 +49,13 @@ export function LaunchPanel({ activity }: { activity: Activity }) {
             <p className="text-body-base text-secondary-muted-foreground">Use Respondent Hub to send the study invites to your selected respondents, or copy a shareable link to this study that you can send directly in emails, screeners, or more.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
-            <Elsewhere label="Respondent Hub" variant="outline" />
+            <Elsewhere label="Respondent Hub" icon={<ArrowSquareOut size={16} aria-hidden />} variant="outline" />
             {RESPONDENT_URL ? (
               <Button variant="outline" onClick={copy} aria-live="polite">
                 {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? 'Link copied' : 'Copy Link'}
               </Button>
             ) : (
-              <Elsewhere label="Copy Link" variant="outline" />
+              <Elsewhere label="Copy Link" icon={<Copy size={16} aria-hidden />} variant="outline" />
             )}
           </div>
         </section>

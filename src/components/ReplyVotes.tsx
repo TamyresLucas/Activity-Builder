@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, Textarea } from '@discuss-ds/ui'
-import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { Check, PaperPlaneTilt, Plus, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 import { FEEDBACK_REASONS, sendVote, type FeedbackSurface } from '../ai/votes'
 
 type Rated = { rating: 'up' | 'down'; sent?: boolean }
@@ -70,6 +70,7 @@ export function useReplyVotes(surface: FeedbackSurface) {
                   const on = reasons.includes(reason)
                   return (
                     <Button key={reason} size="sm" variant={on ? 'secondary' : 'outline'} aria-pressed={on} onClick={() => setReasons((rs) => (on ? rs.filter((x) => x !== reason) : [...rs, reason]))}>
+                      {on ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
                       {reason}
                     </Button>
                   )
@@ -81,7 +82,7 @@ export function useReplyVotes(surface: FeedbackSurface) {
               <Button variant="ghost" onClick={() => cancel(id)}>
                 Cancel
               </Button>
-              <Button onClick={() => submit(id, logId)}>Send</Button>
+              <Button onClick={() => submit(id, logId)}><PaperPlaneTilt size={16} aria-hidden /> Send</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

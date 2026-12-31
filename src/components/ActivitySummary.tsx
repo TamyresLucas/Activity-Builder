@@ -1,6 +1,6 @@
 import type { BriefStepField } from '../ai/useGeminiChat'
 import { FEATURES } from '../features'
-import { ASK_AI_TEXT_IDS, CardAskAi } from './CardAskAi'
+import { ASK_AI_TEXT_IDS, CardAskAi, useTapToAsk } from './CardAskAi'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AIMiniAvatar, Button, Card, Field, InlineEdit, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatCard, DiffText } from '@discuss-ds/ui'
 import { CheckCircle, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
@@ -13,7 +13,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { LineListEdit } from './LineListEdit'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { InfoTip } from './InfoTip'
 import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
@@ -74,6 +74,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
   const textProps = markProps(proofread, proofreadKey, value, onChange)
   const fromReview = useProposal(target ?? '', value)
   const proposed = given !== undefined && given.trim() !== value.trim() ? given : fromReview
+  const tap = useTapToAsk(askAi?.id)
   const cardRef = useRef<HTMLDivElement>(null)
   // When a review step's rewording shows or goes (Apply or Dismiss), an editor left open in the card is cancelled (Escape keeps the text as it is), so the card is back in its resting
   // state with no field border and no stale draft that would overwrite what Apply wrote (Tamy, 2026-12-04).
@@ -94,10 +95,12 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
       ref={cardRef}
       data-text-card=""
       interactive
-      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused ? 'selected' : 'default'}
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused || tap?.tagged ? 'selected' : 'default'}
       className={`group/ask cursor-text ${focused ? 'shadow-lg' : ''}`}
       onMouseDown={keepEditing}
+      {...tap?.handlers}
       onClick={(e) => {
+        if (tap) return
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
         // Not while a review step's rewording is shown (Tamy, 2026-12-04): the editor is hidden then, and one opened under it stayed open, with the old text, after Apply or Dismiss.
@@ -108,8 +111,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
       <div className="flex flex-col gap-2 p-4">
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {label}
-          {tip && <InfoTip about={label.toLowerCase()}>{tip}</InfoTip>}
-          {tag}
+          {tip && <InfoTip about={label.toLowerCase().replace(/\bai\b/g, 'AI')}>{tip}</InfoTip>}
           {(askAi || action) && (
             <span className="ml-auto flex items-center gap-1">
               {askAi && <CardAskAi id={askAi.id} label={askAi.label} />}
@@ -142,6 +144,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
             {below}
           </div>
         )}
+        {tag && <InferredRow>{tag}</InferredRow>}
       </div>
       {footer && (
         <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -161,6 +164,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   const objectives = objectivesOf(activity)
   const findings = withoutAiNotes(useQuality().report.byTarget.objectives ?? [])
   const [open, setOpen] = useState(false)
+  const tap = useTapToAsk(ASK_AI_TEXT_IDS.objectives)
   // An objective is fulfilled when a question is linked to it and, once the AI has read the questions against the objectives, it did not find the topic uncovered.
   const review = activity.coverageReview && activity.coverageReview.key === coverageKey(activity) ? activity.coverageReview : undefined
   const fulfilled = (o: LearningObjective) => activity.questions.some((q) => q.objectiveId === o.id) && !review?.gaps.some((g) => g.objectiveId === o.id)
@@ -175,10 +179,12 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
   return (
     <Card
       interactive
-      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : 'default'}
+      tone={findings.some((f) => f.severity === 'blocking') ? 'error' : tap?.tagged ? 'selected' : 'default'}
       className="group/ask cursor-text"
       onMouseDown={keepEditing}
+      {...tap?.handlers}
       onClick={(e) => {
+        if (tap) return
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
         if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
       }}
@@ -187,7 +193,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           Learning objectives
           <InfoTip about="learning objectives">The topics you want to find out about</InfoTip>
-          {tag}
           <span className="ml-auto">
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
           </span>
@@ -206,6 +211,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           open={open}
           onEditingChange={(now) => !now && setOpen(false)}
         />
+        {tag && <InferredRow>{tag}</InferredRow>}
       </div>
     </Card>
   )
@@ -321,7 +327,7 @@ export function ActivitySummary({ only, noStats, activity, onGoalChange, onAudie
   const { report } = quality
   const listedActivity = activityFindings(report.findings).filter((f) => f.rule !== 'QLT-4')
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col gap-6 ${noStats ? 'max-lg:gap-4' : ''}`}>
       {/* Only when there is a translation to switch to: with Autotranslate off the activity has one language, so there is nothing to choose. */}
       {SHOW_LANGUAGE_SWITCH && availableLanguages(activity.options).length > 1 && (
         <Field description={translateError ?? undefined} status={translateError ? 'error' : undefined}>

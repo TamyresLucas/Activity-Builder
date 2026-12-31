@@ -30,7 +30,7 @@ import {
   Switch,
   Textarea,
 } from '@discuss-ds/ui'
-import { NotePencil, Paperclip, Play, Stop, UploadSimple } from '@phosphor-icons/react'
+import { NotePencil, Paperclip, Play, Plus, Stop, UploadSimple, X } from '@phosphor-icons/react'
 import { ASK_AI_TEXT_IDS } from './CardAskAi'
 import { InferredTag } from './InferredTag'
 import { fileCardLabel } from '../ai/attachedFile'
@@ -165,6 +165,7 @@ export function ActivitySettings(props: SettingsProps) {
                     setTypeDescription('')
                   }}
                 >
+                  <Plus size={16} aria-hidden />
                   Add and use
                 </Button>
               </div>
@@ -541,6 +542,7 @@ function BackgroundFile({ name, type, text, onRemove }: { name: string; type: st
             </DialogBody>
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(false)}>
+                <X size={16} aria-hidden />
                 Close
               </Button>
             </DialogFooter>
@@ -665,6 +667,7 @@ export function BackgroundContext({ activity, onChange, onConfirm, onReject }: {
               Cancel
             </Button>
             <Button disabled={!body.trim()} onClick={addText}>
+              <Plus size={16} aria-hidden />
               Add note
             </Button>
           </DialogFooter>

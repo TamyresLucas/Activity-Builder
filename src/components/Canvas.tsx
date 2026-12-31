@@ -15,6 +15,7 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { InlineEdit } from '@discuss-ds/ui'
+import type { SettingsSection } from './EditQuestionPanel'
 import { MessageCard } from './MessageCard'
 import { METHODS } from '../methods'
 import { QuestionItem } from './QuestionItem'
@@ -46,6 +47,8 @@ interface Props {
   onPreview: () => void
   /** Small windows, where selecting a card doesn't open its settings: each card gets a Settings button. */
   onOpenSettings?: (id: string) => void
+  /** Opens a question's settings at one of their sections. */
+  onOpenSection?: (id: string, section: SettingsSection) => void
   dispatch: (a: ActivityAction) => void
   onAddQuestion: (index?: number, kind?: QuestionKind) => void
   /** A translation is being edited: only text can change (no reordering, duplicating, deleting or adding questions or choices). */
@@ -69,6 +72,7 @@ interface SortableProps {
   locked?: boolean
   narrow?: boolean
   onOpenSettings?: (id: string) => void
+  onOpenSection?: (id: string, section: SettingsSection) => void
   proposedText?: string
   proposedOptions?: string[]
   reviewFocused?: boolean
@@ -108,7 +112,7 @@ function useNarrow(ref: RefObject<HTMLElement | null>) {
   return narrow
 }
 
-export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
+export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal, only, onSelect, askAiIds, onToggleAskAi, onToggleAskAiMessage, onPreview, onOpenSettings, onOpenSection, dispatch, onAddQuestion, locked, onConfirmMessage, onRejectMessage }: Props) {
   const main = useRef<HTMLElement>(null)
   const tight = useNarrow(main)
   const narrow = !!phone && tight
@@ -145,12 +149,13 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
     return i >= 0 ? `question ${i + 1}` : 'question'
   }
 
+  // Below 1024px 16px, as that button is in the More menu there (Tamy, 2026-12-31).
   // 40px between the cards (and from the welcome card, the last question and the goodbye card): room for the hover Add question button, 4px above and below it, so it
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
     <NarrowContext value={narrow}>
-    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
-      <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
+    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] max-lg:max-w-200 flex-col gap-10 max-lg:gap-4 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
+      <div className={`-mb-4 max-lg:mb-2 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10 max-lg:mr-0'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -167,7 +172,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
       </div>
 
       {/* On phones, and on tablets since 2026-12-30, the study's research goal, audience profile and learning objectives (Tamy, 2026-12-29). A click in them is theirs: it doesn't clear the selection. */}
-      {intro && !single && <div className={narrow ? '' : 'mr-10'} onClick={(e) => e.stopPropagation()}>{intro}</div>}
+      {intro && !single && <div className={narrow ? '' : 'mr-10 max-lg:mr-0'} onClick={(e) => e.stopPropagation()}>{intro}</div>}
 
       {shows('welcome') && <MessageCard
         id="welcome"
@@ -212,7 +217,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
         }}
       >
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-          <div className={single && !ids.includes(onlyId!) ? 'hidden' : 'flex flex-col gap-10'}>
+          <div className={single && !ids.includes(onlyId!) ? 'hidden' : 'flex flex-col gap-10 max-lg:gap-4'}>
             {activity.questions.map((question, index) => (
               <Fragment key={question.id}>
               {/* A question the review makes closed shows as it would be, in its place (Tamy, 2026-12-01); the card itself stays mounted, hidden, for the drag list. */}
@@ -237,8 +242,8 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
                 onAddBelow={single ? undefined : (i) => onAddQuestion(i + 1)}
                 count={activity.questions.length}
                 locked={locked}
-                narrow={narrow}
                 onOpenSettings={onOpenSettings}
+                onOpenSection={onOpenSection}
               />
               </div>
               {/* The second half of a question the review splits, as a ghost card right below it until the review ends (Tamy, 2026-12-01). */}
@@ -252,7 +257,6 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
           {dragged ? (
             <QuestionItem
               overlay
-              narrow={narrow}
               question={dragged}
               method={activity.method}
               index={draggedIndex}
@@ -273,8 +277,8 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
       {/* Gone once Apply has added it (the review may still be open). */}
       {proposal?.add && proposal.id === 'new' && !added && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
-      {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. Below 1024px, with no Outline and often no hover, the button
-          under every card always shows (Tamy, 2026-12-29). */}
+      {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. Below 1024px the More menu
+          of each question and of the Welcome card adds one below it (Tamy, 2026-12-31). */}
 
       {shows('goodbye') && <MessageCard
         id="goodbye"

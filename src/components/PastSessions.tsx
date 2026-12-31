@@ -36,12 +36,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tag,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   type DataTableColumnDef,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
+import { CaretDown, Check, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, Trash, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 import { SessionTable, type SessionFilter } from './SessionTable'
 
@@ -172,6 +173,44 @@ interface InterviewCell {
   row: { original: PastInterview }
 }
 
+function CardStudy({ row }: InterviewCell) {
+  const { nameOf } = use(InterviewContext)!
+  return <StudyBadge>{nameOf(row.original.id)}</StudyBadge>
+}
+
+/** One person of a role and how many more there were, which open the details. */
+function useMore({ row }: InterviewCell) {
+  const { onOpen, onDetails } = use(InterviewContext)!
+  return (people: string[]) =>
+    people.length > 1 && (
+      <More
+        names={people.slice(1)}
+        count={people.length - 1}
+        onClick={(button) => {
+          onOpen(button)
+          onDetails(row.original)
+        }}
+      />
+    )
+}
+
+/**
+ * Who was interviewed, by first name and last initial, never the email (Tamy, 2026-12-24), as the title, like an upcoming interview's (Tamy, 2026-12-31). A group shows the first one and a
+ * count; "No respondent" when nobody came.
+ */
+function CardRespondents({ row }: InterviewCell) {
+  const people = row.original.people.Respondent ?? []
+  const more = useMore({ row })
+  return <span className="flex items-center gap-1.5 text-body-section text-surface-foreground [&>button]:flex">{people[0] ?? 'No respondent'}{more(people)}</span>
+}
+
+function CardModerator({ row }: InterviewCell) {
+  const people = row.original.people.Moderator ?? []
+  const more = useMore({ row })
+  if (!people.length) return <None>None</None>
+  return <span className="flex items-center gap-1.5 text-body-xs text-surface-foreground [&>button]:flex"><Person name={people[0]} src={people[0] === 'You' ? avatarUrl : undefined} />{more(people)}</span>
+}
+
 function InterviewName({ row }: InterviewCell) {
   const { nameOf } = use(InterviewContext)!
   return <span className="block min-w-22 whitespace-normal text-surface-foreground">{nameOf(row.original.id)}</span>
@@ -207,6 +246,18 @@ const InterviewMarket = ({ row }: InterviewCell) => {
 
 const InterviewLanguage = ({ row }: InterviewCell) => <span className="text-surface-foreground">{row.original.language}</span>
 
+/* The same, as a card shows it (Tamy, 2026-12-31). */
+
+function CardTranscript({ row }: InterviewCell) {
+  const { nameOf, available } = use(InterviewContext)!
+  const s = row.original
+  return available(s) ? (
+    <Button variant="outline" size="sm" aria-label={`View transcript of ${s.people.Respondent?.[0] ?? 'the interview'}, ${nameOf(s.id)}`}><FileText aria-hidden /> View transcript</Button>
+  ) : (
+    <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
+  )
+}
+
 function InterviewMenu({ row }: InterviewCell) {
   const { onOpen, labels, setLabels, nameOf, available, onDetails, onRename, onDelete } = use(InterviewContext)!
   const s = row.original
@@ -226,12 +277,12 @@ function InterviewMenu({ row }: InterviewCell) {
   )
 }
 
-/** A past interview or meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
+/** A past meeting on a narrow screen, laid out as the studies' cards; it isn't clickable, as its row in the table isn't (Tamy, 2026-12-24). */
 const SessionCard = ({ title, when, people, footer, menu }: { title: string; when: string; people: ReactNode; footer: ReactNode; menu: ReactNode }) => (
-  <Card className="min-w-0 flex-1 flex-row items-start gap-2 p-4">
+  <Card className="min-w-0 flex-1 flex-row items-start gap-2 rounded-md p-4">
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 text-body-small text-surface-foreground">
-      <span className="line-clamp-2 text-ui-label text-surface-foreground">{title}</span>
-      <span className="text-body-xs text-secondary-muted-foreground">{when}</span>
+      <span className="line-clamp-2 text-body-section text-surface-foreground">{title}</span>
+      <span className="text-body-small text-secondary-muted-foreground">{when}</span>
       {people}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{footer}</span>
     </div>
@@ -239,19 +290,50 @@ const SessionCard = ({ title, when, people, footer, menu }: { title: string; whe
   </Card>
 )
 
-function InterviewCard({ row }: InterviewCell) {
-  const { nameOf } = use(InterviewContext)!
-  const s = row.original
-  return (
-    <SessionCard
-      title={nameOf(s.id)}
-      when={`${s.date} · ${s.time}`}
-      people={<InterviewRespondents row={row} />}
-      footer={<><InterviewTranscript row={row} /><span className="flex items-center gap-1.5"><InterviewMarket row={row} /><InterviewLanguage row={row} /></span></>}
-      menu={<InterviewMenu row={row} />}
-    />
-  )
-}
+/** A study's name in a badge: a long one wraps. */
+export const StudyBadge = ({ children }: { children: ReactNode }) => <Tag variant="default" className="h-auto min-w-0 text-left whitespace-normal">{children}</Tag>
+
+const MarketLanguage = ({ market, language }: { market: keyof typeof MARKETS; language: string }) => (
+  <span className="flex items-center gap-1.5 text-body-small text-surface-foreground">
+    <span role="img" aria-label={MARKETS[market].name}>{MARKETS[market].flag}</span>
+    {language}
+  </span>
+)
+
+/**
+ * What a live interview's card holds, the same for one coming up and one that is over (Tamy, 2026-12-31): the person interviewed with the language beside them and the menu at the right, when it is, its study,
+ * then a last row with the moderator on the left and what to do with it on the right.
+ */
+export const InterviewLayout = ({ name, market, language, menu, when, study, moderator, action }: { name: ReactNode; market: keyof typeof MARKETS; language: string; menu: ReactNode; when: string; study: ReactNode; moderator: ReactNode; action: ReactNode }) => (
+  <div className="flex w-full min-w-0 flex-col items-start gap-2 rounded-md border border-border bg-surface p-4 text-body-small text-surface-foreground">
+    <div className="flex w-full items-start justify-between gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-body-section">{name}</span>
+        <MarketLanguage market={market} language={language} />
+      </div>
+      <div className="-my-0.5 shrink-0 [&_svg]:size-5">{menu}</div>
+    </div>
+    <span className="text-body-small text-secondary-muted-foreground">{when}</span>
+    {study}
+    <div className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      {moderator}
+      <span className="ml-auto shrink-0">{action}</span>
+    </div>
+  </div>
+)
+
+const InterviewCard = ({ row }: InterviewCell) => (
+  <InterviewLayout
+    name={<CardRespondents row={row} />}
+    market={row.original.market}
+    language={row.original.language}
+    menu={<InterviewMenu row={row} />}
+    when={`${row.original.date} · ${row.original.time}`}
+    study={<CardStudy row={row} />}
+    moderator={<span className="relative"><span className="sr-only">Moderator: </span><CardModerator row={row} /></span>}
+    action={<CardTranscript row={row} />}
+  />
+)
 
 /** The live interviews that are over, in the Upcoming Live Interviews card. */
 export function PastInterviews() {
@@ -309,6 +391,7 @@ export function PastInterviews() {
           card={InterviewCard}
           rows={PAST_INTERVIEWS}
           columns={columns}
+          stacked
           filters={filters}
           searchText={(s) => [s.id, nameOf(s.id), ...Object.values(s.people).flat(), ...(s.people.Respondent ?? []).map((name) => RESPONDENT_IDS[name])].join('\n')}
         />
@@ -495,10 +578,11 @@ const More = ({ names, count, onClick }: { names: string[]; count: number; onCli
 )
 
 /** A person in a round outline, 2px around the avatar (Tamy, 2026-12-24). The avatar is hidden from screen readers: the name beside it says who it is. */
-const Person = ({ name, src }: { name: string; src?: string }) => (
+export const Person = ({ name, src, children }: { name: string; src?: string; children?: ReactNode }) => (
   <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface p-0.5 pr-2.5">
     <Avatar size="sm" className="rounded-full" src={src} name={name} aria-hidden="true" />
     {name}
+    {children}
   </span>
 )
 
@@ -701,6 +785,7 @@ function RenameInterviewDialog({ name, onSave, onCancel, onCloseAutoFocus }: { o
             Cancel
           </Button>
           <Button disabled={!trimmed} onClick={save}>
+            <Check aria-hidden />
             Save
           </Button>
         </DialogFooter>
@@ -725,6 +810,7 @@ function DeleteRecordingDialog({ name, onDelete, onCancel, onCloseAutoFocus }: {
             Cancel
           </Button>
           <Button variant="destructive" onClick={onDelete}>
+            <Trash aria-hidden />
             Delete recording
           </Button>
         </DialogFooter>
@@ -735,23 +821,24 @@ function DeleteRecordingDialog({ name, onDelete, onCancel, onCloseAutoFocus }: {
 
 const None = ({ children }: { children: ReactNode }) => <span className="text-body-small italic text-secondary-muted-foreground">{children}</span>
 
-/** A row that opens and closes the table under it; closed at first. The whole row is the button. */
+/** A row that opens and closes the table under it; closed at first. The whole row is the button. Last in its card, it touches the card's borders, with 16px at each side inside (Tamy, 2026-12-31):
+    the negative margins are the Overview card's padding (`p-5`). */
 function PastList({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="-mx-5 -mb-5 flex min-w-0 flex-col border-t border-border">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className="flex w-full cursor-pointer items-center gap-4 border-b border-border py-3 text-left text-body-small text-surface-foreground transition-colors hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className={`flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left text-body-small text-surface-foreground transition-colors hover:text-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${open ? '' : 'rounded-b-lg'}`}
       >
         <span className="flex-1">{label}</span>
         <CaretDown aria-hidden className={`size-4 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div id={id} className="min-w-0">{children}</div>}
+      {open && <div id={id} className="min-w-0 px-4 pb-4">{children}</div>}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Textarea } from '@discuss-ds/ui'
-import { PencilSimple } from '@phosphor-icons/react'
+import { PaperPlaneTilt, PencilSimple } from '@phosphor-icons/react'
 
 /**
  * Editing the researcher's last message in a chat (Fiamma's usability test, 2026-11-17; Tamy, 2026-11-20: "yes, allow this", the last message only): a pencil beside Copy opens the message
@@ -50,6 +50,7 @@ export function useEditLast(onEdit?: (text: string) => void) {
             Cancel
           </Button>
           <Button size="sm" disabled={!text.trim()} onClick={send}>
+            <PaperPlaneTilt size={16} aria-hidden />
             Send
           </Button>
         </div>

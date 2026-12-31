@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Field, Input, Textarea } from '@discuss-ds/ui'
-import { ArrowLeft } from '@phosphor-icons/react'
+import { ArrowLeft, Plus } from '@phosphor-icons/react'
 import { detailsProblems, EMPTY_SCRATCH_PLAN, planReady, type ScratchPlan } from '../scratchPlan'
 import { NAME_LENGTH } from '../types'
 
@@ -76,6 +76,7 @@ export function ScratchSetup({ onCreate, onBack }: Props) {
             <ArrowLeft size={16} aria-hidden /> Back
           </Button>
           <Button type="submit" disabled={!ready}>
+            <Plus size={16} aria-hidden />
             Create study
           </Button>
         </div>

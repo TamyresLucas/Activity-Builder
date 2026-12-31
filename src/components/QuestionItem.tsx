@@ -1,15 +1,19 @@
 import { useConfirmDelete } from './ConfirmDelete'
 import { FEATURES } from '../features'
 import { useState, type ComponentPropsWithRef } from 'react'
-import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, SlidersHorizontal, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
+import { CardMoreMenu } from './CardMoreMenu'
+import { tapInside } from './CardAskAi'
+import type { SettingsSection } from './EditQuestionPanel'
 import { IconTip } from './IconTip'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
 import { withoutAiNotes } from '../quality/aiNotes'
 import { useHover } from '../hover'
+import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
 import { TranslateNotice } from './TranslateNotice'
@@ -40,10 +44,10 @@ interface Props {
   count: number
   /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
   locked?: boolean
-  /** The study's column is narrow (Tamy, 2026-12-29): the card takes all of it, with its buttons and the move arrows on a line of their own, always showing. */
-  narrow?: boolean
   /** Small windows: opens the question's settings, as selecting the card doesn't there. */
   onOpenSettings?: (id: string) => void
+  /** Opens the question's settings at one of their sections: from the follow-ups badge, or Add stimulus. */
+  onOpenSection?: (id: string, section: SettingsSection) => void
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
   proposedText?: string
   /** New answer options a review step proposes: the ones dropped are crossed out, the ones added shown in green, until Apply. */
@@ -56,8 +60,11 @@ interface Props {
   proposedFollowUps?: number
 }
 
+/** A finger's grab area around the 24px "Question N" tag, 44px tall as the design system's icon buttons have. */
+const DRAG_TARGET = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1'
+
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, narrow, onOpenSettings, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, onOpenSection, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -67,6 +74,18 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
+  /** Tablets and phones: Settings (phones only), Move up, Move down, Preview, Add stimulus, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  const windowWidth = useWindowWidth()
+  const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
+  const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
+  // Every delete asks first, a blank question too, and the toast after it offers Undo (Kirsten's walkthrough, Tamy 2026-12-02; a blank one was deleted at once with no undo since Zolin, 2026-11-17).
+  const askDelete = () => {
+    const remove = () => {
+      dispatch({ type: 'DELETE_QUESTION', id: question.id })
+      if (active) onSelect(null)
+    }
+    confirmDelete({ title: `Delete question ${index + 1}?`, body: <>The question and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
+  }
   const quality = useQuality()
   const findings = withoutAiNotes(quality.report.byTarget[question.id] ?? [])
   const errors = findings.filter((f) => f.severity === 'blocking')
@@ -94,7 +113,44 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // itself: not one on its buttons, fields, menus or drag handle, not a selection from the Outline or the chat, not the chat review's highlight. Asked again after the card is deselected.
   const [openTitle, setOpenTitle] = useState(false)
   if (!active && openTitle) setOpenTitle(false)
-  /** One place up or down: beside the card, or among its buttons when it is narrow. */
+  const followUpsBadge = (
+    <Tag variant="default" className={onOpenSection ? 'cursor-pointer' : undefined}>
+      <ChatCircle size={14} aria-hidden />
+      {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
+        <span>
+          <del className="text-destructive-foreground">{question.followUps}</del> <ins className="text-success-foreground no-underline">{proposedFollowUps}</ins> {proposedFollowUps === 1 ? 'follow-up' : 'follow-ups'}
+        </span>
+      ) : question.followUps === 0 ? (
+        'No follow-ups'
+      ) : (
+        `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`
+      )}
+    </Tag>
+  )
+  /** A click or tap on the badge opens the question's settings at their Follow-ups section (Tamy, 2026-12-31). Only a badge while a translation is edited or a review is open. */
+  const followUpsTag = onOpenSection && !overlay ? (
+    <button
+      type="button"
+      aria-label={`${question.followUps === 0 ? 'No' : question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}. Open the follow-up settings of question ${index + 1}`}
+      className="relative rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0"
+      data-follow-ups=""
+      onClick={() => onOpenSection(question.id, 'followUps')}
+    >
+      {followUpsBadge}
+    </button>
+  ) : followUpsBadge
+  /** At the bottom of the card, at the right of the follow-ups and Guidance missing badges when they show (Tamy, 2026-12-31). */
+  const inferredTag = !FEATURES.builderInferredTags ? null : improvedKeys.length > 0 ? (
+    <InferredTag
+      improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
+      onConfirm={() => keep(improvedKeys)}
+      onReject={(wanted) => reject(improvedKeys, wanted)}
+      onRevert={() => revert(improvedKeys)}
+    />
+  ) : written ? (
+    <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />
+  ) : null
+  /** One place up or down, beside the card on desktop; tablets and phones have them in the More menu (Tamy, 2026-12-31). */
   const moveButtons = ([-1, 1] as const).map((direction) => {
             const disabled = direction === -1 ? index === 0 : index === count - 1
             const Arrow = direction === -1 ? ArrowUp : ArrowDown
@@ -110,8 +166,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     e.stopPropagation()
                     dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
                   }}
-                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered (always on a tablet).
-                  className={narrow ? undefined : 'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50 md:max-lg:opacity-100 md:max-lg:disabled:opacity-50'}
+                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
+                  className={'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50'}
                 >
                   <Arrow size={16} aria-hidden />
                 </Button>
@@ -129,10 +185,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       data-review-remove={proposedRemoval ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
-      className={`group/ask group/editor relative flex items-stretch ${narrow ? '' : 'pr-10'} ${locked || narrow ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      className={`group/ask group/editor relative flex items-stretch ${inMenu ? '' : 'pr-10'} ${locked || inMenu ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      // On tablets and phones a tap on anything in the card selects it, its buttons and menus included (Tamy, 2026-12-31).
+      {...(inMenu && !overlay ? tapInside(() => onSelect(question.id)) : {})}
       onClick={(e) => {
         e.stopPropagation()
+        if (inMenu) return
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
+        // Not on tablets and phones (above): the on-screen keyboard would cover the Ask AI box, where the tap has just tagged the question. A tap on the text itself edits it.
         if (!active && !locked && !overlay && !onControl) setOpenTitle(true)
         onSelect(question.id)
       }}
@@ -167,53 +227,41 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // it was briefly removed because it read as show or hide. A question deleted by mistake comes back with the Undo on the toast that follows.
         actions={
           <>
-            {onOpenSettings && (
-              <IconTip label="Settings">
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Question ${index + 1} settings`} onClick={(e) => { e.stopPropagation(); onOpenSettings(question.id) }}>
-                  <SlidersHorizontal size={16} aria-hidden />
-                </Button>
-              </IconTip>
-            )}
-            {!locked && (
+            {inMenu ? (
+              <CardMoreMenu
+                name={`question ${index + 1}`}
+                askAi={overlay ? undefined : { label: 'Edit question with AI', pressed: askAiPressed, onPress: () => onToggleAskAi(question, index, true) }}
+                onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
+                // One stimulus a question; a screen recording's site is its material.
+                onAddStimulus={onOpenSection && !question.stimulus && question.kind !== 'screen-recording' ? () => onOpenSection(question.id, 'stimulus') : undefined}
+                // Nothing moves, and nothing is added or deleted, while a translation is being edited.
+                {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
+              />
+            ) : !locked && (
               <>
                 <IconTip label="Duplicate">
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={() => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })}>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Duplicate question ${index + 1}`} onClick={duplicate}>
                     <Copy size={16} aria-hidden />
                   </Button>
                 </IconTip>
                 <IconTip label="Delete">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon-sm"
-                    aria-label={`Delete question ${index + 1}`}
-                    // Every delete asks first, a blank question too, and the toast after it offers Undo (Kirsten's walkthrough, Tamy 2026-12-02; a blank one was deleted at once
-                    // with no undo since Zolin, 2026-11-17).
-                    onClick={() => {
-                      const remove = () => {
-                        dispatch({ type: 'DELETE_QUESTION', id: question.id })
-                        if (active) onSelect(null)
-                      }
-                      confirmDelete({ title: `Delete question ${index + 1}?`, body: <>The question and its settings will be deleted. You can undo it right after.</>, acknowledge: false, undoable: true, onConfirm: remove })
-                    }}
-                  >
+                  <Button type="button" variant="destructive" size="icon-sm" aria-label={`Delete question ${index + 1}`} onClick={askDelete}>
                     <Trash size={16} aria-hidden />
                   </Button>
                 </IconTip>
               </>
             )}
-            {!narrow && <IconTip label="Preview (coming soon)">
+            {!inMenu && <IconTip label="Preview (coming soon)">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Preview question ${index + 1} (coming soon)`}>
                 <Eye size={16} aria-hidden />
               </Button>
             </IconTip>}
             {/* Ask AI in the card's top-right corner, as on the other cards (Tamy, 2026-12-04; it was beside the card). The header keeps the actions showing while it is on. */}
-            {!overlay && (
+            {!overlay && !inMenu && (
               <IconTip label="Edit with AI" wrap>
                 <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
               </IconTip>
             )}
-            {narrow && !overlay && !locked && moveButtons}
           </>
         }
         meta={
@@ -240,15 +288,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            {FEATURES.builderInferredTags && written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}
-            {FEATURES.builderInferredTags && improvedKeys.length > 0 && (
-              <InferredTag
-                improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
-                onConfirm={() => keep(improvedKeys)}
-                onReject={(wanted) => reject(improvedKeys, wanted)}
-                onRevert={() => revert(improvedKeys)}
-              />
-            )}
           </>
         }
         maxLength={MAX_QUESTION_LENGTH}
@@ -258,7 +297,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // While a rewording shows, -1 opens the slot it reads in even for a blank question (0 characters is not over 0; Tamy, 2026-12-04).
         titleRecommendedMax={proposing ? -1 : RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
-        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: `pl-1 [&>svg]:block ${DRAG_TARGET}` } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}
@@ -295,40 +334,31 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           locked={locked}
         />
         {/* Where the AI moderator probes the question, how many probes: at the bottom of the card, on the left (Tamy, 2026-11-05). */}
-        {hasFollowUps(method, question.kind) && (
+        {(hasFollowUps(method, question.kind) || inferredTag) && (
           // The follow-ups and, when they can't be asked, a Guidance missing badge beside them (Tamy, 2026-11-25; it was a red message under them, Tamy, 2026-11-16).
-          <div className="flex flex-wrap items-center gap-2">
+          <InferredRow>
             {/* Called follow-ups, with a speech bubble on the left (Tamy, 2026-11-25). */}
-            <Tag variant="default">
-              <ChatCircle size={14} aria-hidden />
-              {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
-                <span>
-                  <del className="text-destructive-foreground">{question.followUps}</del> <ins className="text-success-foreground no-underline">{proposedFollowUps}</ins> {proposedFollowUps === 1 ? 'follow-up' : 'follow-ups'}
-                </span>
-              ) : question.followUps === 0 ? (
-                'No follow-ups'
-              ) : (
-                `${question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}`
-              )}
-            </Tag>
+            {hasFollowUps(method, question.kind) && followUpsTag}
             {/* The one error a question can have: follow-ups on with no guidance for the AI moderator. The researcher adds it in the question's settings, or accepts the one the chat review recommends. */}
-            {errors.some((f) => f.rule === 'ERR-7') && (
+            {hasFollowUps(method, question.kind) && errors.some((f) => f.rule === 'ERR-7') && (
               <Tag variant="destructive" role="status">
                 <WarningCircle size={14} aria-hidden />
                 Guidance missing
                 <span className="sr-only">: the AI moderator needs guidance to know what to listen for before it can ask follow-ups.</span>
               </Tag>
             )}
-          </div>
+            {inferredTag}
+          </InferredRow>
         )}
       </QuestionEditorCard>
       {/* Move the question up or down one place: up at the top of the column beside the card, down at the bottom (Tamy, 2026-12-04). */}
-      {!overlay && !locked && !narrow && (
+      {!overlay && !locked && !inMenu && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between">
           {moveButtons}
         </div>
       )}
-      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
+      {/* On tablets and phones it is in the More menu (Tamy, 2026-12-31). */}
+      {!locked && !overlay && !inMenu && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className="right-10">
           Add question
         </AddBelowButton>}
     </section>

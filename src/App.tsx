@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { ListBullets, Sparkle } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowSquareOut, ListBullets, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -78,6 +78,7 @@ import type { Finding } from './quality/types'
 import { BuilderLoading, LOADING_MS } from './components/BuilderLoading'
 import { ASK_AI_WIDTH, FLOATING_CARD, MAX_ASK_AI, MIN_ASK_AI, RIGHT_PANEL_WIDTH, SlidePanel } from './components/SlidePanel'
 import { ResizeEdge } from './components/ResizeEdge'
+import { useFieldAboveKeyboard } from './fieldAboveKeyboard'
 import { useStoredWidth } from './storedWidth'
 import { ChatPanel, isOpenReview, type ChatLayout } from './components/ChatPanel'
 import { Canvas } from './components/Canvas'
@@ -86,7 +87,7 @@ import { LaunchPanel } from './components/LaunchPanel'
 import { ActivitySummary } from './components/ActivitySummary'
 import { NO_TRANSLATION, PhoneSettings } from './components/PhoneSettings'
 import { ActivityPanel, type StudyTab } from './components/ActivityPanel'
-import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { EditQuestionPanel, type SettingsSection } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
@@ -100,7 +101,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { CARD_GAP, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
+import { CARD_GAP, CARD_GUTTER, EDGE_GUTTER, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, STUDY_PADDING, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -650,12 +651,29 @@ export default function App() {
   /** Small windows: a card's own Settings button, as selecting it doesn't open them (Tamy, 2026-12-29). */
   const openSettings = (id: string) => {
     select(id)
+    toggleAskAi(id, true)
     setLeftDrawer(false)
     setDrawerOpen(true)
   }
+  /** The question whose follow-ups badge or Add stimulus was clicked: its settings open at that section, once. */
+  const [sectionOf, setSectionOf] = useState<{ id: string; section: SettingsSection } | null>(null)
+  /** That question, for the focus to go back to its badge or menu when the settings close. A phone's drawer does it by itself. */
+  const openedFrom = useRef<{ id: string; section: SettingsSection } | null>(null)
+  const openSection = (id: string, section: SettingsSection) => {
+    setSectionOf({ id, section })
+    openedFrom.current = { id, section }
+    // Selecting it opens the settings, except on a phone.
+    if (layout.fullWidth) openSettings(id)
+    else selectCard(id)
+  }
   const closeSettings = () => {
-    if (layout.fullWidth) setDrawerOpen(false)
-    else setSelectedId(null)
+    if (layout.fullWidth) return setDrawerOpen(false)
+    setSelectedId(null)
+    if (selectedId && openedFrom.current?.id === selectedId) {
+      const badge = `[id="question-${selectedId}"] ${openedFrom.current.section === 'stimulus' ? '[aria-label^="More for question"]' : '[data-follow-ups]'}`
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(badge)?.focus({ preventScroll: true }))
+    }
+    openedFrom.current = null
   }
   /** The researcher opened the left panel again while a question's settings had put it aside. */
   const [leftKept, setLeftKept] = useState(false)
@@ -676,6 +694,8 @@ export default function App() {
       if (!inDrawer) beforeDrawer.current = active
       if (active?.closest('header, [inert], nav[aria-label="Left panel"]')) drawer.focus({ preventScroll: true })
     } else if (beforeDrawer.current) {
+      // A wider window turns the drawer into a column, still open: focus stays where it is in it, and what had it before is kept for when it is a drawer again.
+      if (inDrawer && !active?.closest('[inert]')) return
       if (!active || active === document.body || inDrawer) beforeDrawer.current.focus({ preventScroll: true })
       beforeDrawer.current = null
     }
@@ -757,12 +777,12 @@ export default function App() {
   const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : (floating ? chatCard && chatInColumn : sideOpen) && !leftAside
   const toggleLeft = () => (leftShown ? setSideOpen(false) : showLeft())
   const gap = floating ? CARD_GAP : 0
-  /** The left panel's edge: the chat and the Outline each keep their own width. In a floating card it is the card's own right edge. */
+  /** The left panel's edge: the chat and the Outline each keep their own width. On tablet widths it is as tall as the floating card. */
   const leftEdge = leftShown && !layout.fullWidth && (
     <ResizeEdge
       key={chatInColumn ? 'chat' : 'outline'}
       side="left"
-      className={floating ? 'absolute inset-y-0 right-0' : 'relative -ml-1'}
+      className={`relative -mr-5 -ml-1 ${floating ? 'my-6' : ''}`}
       onCollapse={() => (floating ? closeChatPanel() : setSideOpen(false))}
       reopen={floating ? 'Open the conversation' : 'Show outline'}
       onDragging={setResizing}
@@ -771,6 +791,9 @@ export default function App() {
         : { label: 'Resize the outline', width: widths.outline, min: MIN_OUTLINE, max: widths.maxOutline, onResize: setOutlineWidth })}
     />
   )
+  /** What the study's scroller leaves free for the panels' edges: beside the right column, or the drawer the study keeps clear of. */
+  const gutterLeft = leftEdge ? EDGE_GUTTER.left : 0
+  const gutterRight = rightOpen && !layout.fullWidth && (!layout.drawer || leftAside) ? EDGE_GUTTER.right : 0
   // A question's settings, another stage or another study leave the study's tabs: they start on the Summary again.
   const tabsLeft = hasSettings || creating || stage !== 'design' || loadingStudy
   useEffect(() => {
@@ -782,6 +805,7 @@ export default function App() {
   const phoneReview = leftShown && layout.fullWidth && reviewOpen
   /** Phones, and tablets since 2026-12-30 (Tamy): the Ask AI box at the bottom, which opens the chat: over the screen on a phone (2026-12-29), as a card beside the study on a tablet. */
   const askAiBox = layout.fullWidth || floating
+  useFieldAboveKeyboard(askAiBox)
   const askAiBoxShown = askAiBox && !creating && stage === 'design' && !leftShown
   /** Phones: the open assistant has the whole screen, without the top bar (Tamy, 2026-12-29). */
   const phoneChatOpen = layout.fullWidth && !creating && stage === 'design' && leftShown
@@ -1307,6 +1331,34 @@ export default function App() {
     const anchor = lastPressed.current ?? (document.activeElement as HTMLElement | null)
     setCommentFor({ id, rect: anchor?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) })
   }
+  /** A card tapped on the canvas. On tablets and phones it is tagged in the Ask AI box, in place of a button on the card (Tamy, 2026-12-31); tapping elsewhere clears that tag. */
+  const selectCard = (id: string | null) => {
+    if (reviewOpen) return
+    select(id)
+    if (!askAiBox) return
+    if (id) toggleAskAi(id, true)
+    else setQuotes((q) => q.filter((x) => x.comment))
+  }
+  /** The same for the study's text cards (Tamy, same day). A question's guidance is in that question's settings, which stay open; the others take the selection from the card that had it. */
+  const tapTextCard = (id: string) => {
+    if (reviewOpen) return
+    if (!id.startsWith('context:')) setSelectedId(null)
+    toggleAskAi(id, true)
+  }
+  /** Ask AI in a card's menu, on tablets and phones: tags it and goes to the message box. */
+  const askAiAbout = (id: string) => {
+    // Selected too on a phone; on a tablet that would open its settings.
+    if (layout.fullWidth) select(id)
+    toggleAskAi(id, true)
+    focusAskAiBox()
+  }
+  const focusAskAiBox = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-label="Message the AI assistant"]:not(:disabled, [inert] *)')?.focus({ preventScroll: true }))
+  /** The Ask AI button of a text card. On tablets and phones only the keyboard reaches it: it does what a tap does and goes to the message box. */
+  const askAiAboutText = (id: string, pressed: boolean) => {
+    if (!askAiBox) return toggleAskAi(id, pressed)
+    tapTextCard(id)
+    focusAskAiBox()
+  }
   /**
    * Sending the comment box sends the comment to the chat as a message of its own, about the item its toggle belongs to (Tamy, 2026-12-04: "just like a direct message … but with the
    * context of the item"), not a quote above the chat box. While the AI is still answering, it waits as a quote and goes with the next message.
@@ -1345,6 +1397,8 @@ export default function App() {
     dispatch({ type: 'ADD_QUESTION', question, index })
     setFresh(question.id)
     setSelectedId(question.id)
+    // The Ask AI box's tag follows the selected card on tablets and phones.
+    if (askAiBox) toggleAskAi(question.id, true)
     setLeftDrawer(false)
     setPendingScroll(question.id)
   }
@@ -2144,25 +2198,24 @@ export default function App() {
                 noteRequest={noteRequest}
               />
               )}
-              {floating && leftEdge}
               </div>
               </div>
             </SlidePanel>
-            {!floating && leftEdge}
+            {leftEdge}
             </div>
 
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right + gap : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none" onClick={() => select(null)}>
+            <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none transition-[margin] duration-500 ease-in-out motion-reduce:transition-none" style={{ marginLeft: gutterLeft, marginRight: gutterRight }} onClick={() => (reviewOpen ? select(null) : selectCard(null))}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
-              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8" style={{ minWidth: layout.fullWidth ? undefined : MIN_STUDY_CONTENT }}>
+              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8 transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={layout.fullWidth ? undefined : { minWidth: MIN_STUDY_CONTENT - (floating ? CARD_GUTTER : 0) - gutterLeft - gutterRight, paddingLeft: STUDY_PADDING / 2 - gutterLeft, paddingRight: STUDY_PADDING / 2 - gutterRight }}>
                 <Canvas
                   phone={layout.fullWidth}
                   activity={view}
                   intro={askAiBox ? (
-                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
+                    <AskAiContext.Provider value={{ ids: askAiIds, toggle: askAiAboutText, tap: askAiBox ? tapTextCard : undefined }}>
                       <ActivitySummary noStats activity={activity} {...briefProps} />
                     </AskAiContext.Provider>
                   ) : undefined}
@@ -2171,18 +2224,21 @@ export default function App() {
                   focusedId={reviewFocus}
                   proposal={reviewProposal}
                   only={reviewCard}
-                  onSelect={(id) => !reviewOpen && select(id)}
+                  onSelect={selectCard}
                   dispatch={canvasDispatch}
                   onAddQuestion={addQuestion}
                   askAiIds={askAiIds}
-                  onToggleAskAi={(q, _i, pressed) => toggleAskAi(q.id, pressed)}
-                  onToggleAskAiMessage={toggleAskAi}
+                  onToggleAskAi={(q, _i, pressed) => (askAiBox && pressed ? askAiAbout(q.id) : toggleAskAi(q.id, pressed))}
+                  onToggleAskAiMessage={(id, pressed) => (askAiBox ? askAiAbout(id) : toggleAskAi(id, pressed))}
                   onPreview={showPreview}
                   onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
+                  onOpenSection={!locked && !reviewOpen ? openSection : undefined}
                   onConfirmMessage={confirmMessage}
                   onRejectMessage={rejectMessage}
                 />
               </div>
+              {/* Room to bring the last field up from under the on-screen keyboard. Not padding above: that changes over half a second, and the field is scrolled to at once. */}
+              <div aria-hidden style={{ height: 'var(--keyboard, 0px)' }} />
             </div>
             {/* On a tablet the Ask AI box is in the study's column, clear of the right card. */}
             {floating && askAiBoxShown && askAiBoxView}
@@ -2192,12 +2248,13 @@ export default function App() {
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
             <SlidePanel ref={drawerRef} open={rightOpen} side="right" floating={floating} width={`calc(${RIGHT_PANEL_WIDTH} + ${gap}px)`} resizing={resizing || layout.fullWidth} drawer={layout.drawer} covered={layout.fullWidth && leftShown && !phoneReview} half={phoneReview ? 'top' : undefined}>
             <div className={floating ? 'flex min-h-0 w-full flex-col py-6 pr-4' : 'contents'} style={floating ? ({ '--phone-ask-ai-room': '0px' } as React.CSSProperties) : undefined}>
-            <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
+            <div className={floating ? 'pointer-events-auto relative flex min-h-0 flex-col' : 'contents'}>
             {!layout.fullWidth && (
-              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? 'Open the conversation' : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 left-0" />
+              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? 'Open the conversation' : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 -left-3" />
             )}
+            <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
-            <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
+            <AskAiContext.Provider value={{ ids: askAiIds, toggle: askAiAboutText, tap: askAiBox ? tapTextCard : undefined }}>
             {!hasSettings && (
               <ActivityPanel
                 tab={studyTab}
@@ -2223,6 +2280,8 @@ export default function App() {
               <EditQuestionPanel
                 key={selected.id}
                 onlyGuidance={phoneReview}
+                showSection={sectionOf?.id === selected.id ? sectionOf.section : undefined}
+                onSectionShown={() => setSectionOf(null)}
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}
@@ -2237,6 +2296,7 @@ export default function App() {
               />
             )}
             </AskAiContext.Provider>
+            </div>
             </div>
             </div>
             </SlidePanel>
@@ -2281,6 +2341,7 @@ export default function App() {
                     Dismiss
                   </Button>
                   <Button size="sm" variant="outline" onClick={undoNotice}>
+                    <ArrowCounterClockwise size={16} aria-hidden />
                     Undo
                   </Button>
                 </>
@@ -2328,6 +2389,7 @@ export default function App() {
                       openActivity(id)
                     }}
                   >
+                    <ArrowSquareOut size={16} aria-hidden />
                     Open
                   </Button>
                 </ToastAction>

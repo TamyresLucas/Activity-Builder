@@ -2,7 +2,76 @@
 
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
+## 2026-12-31
+- Publish has its own icon, a cloud with an up arrow, in the top bar, its dialog and the study's More menu; the paper airplane is for sending and joining.
+- The first sample upcoming interview always starts a few minutes after the page opens, so there is always one with the primary Join interview.
+- Explore and Watch recordings have a right arrow after the label, and no icon before it.
+- Join interview is a subtle button, not outline, until 15 minutes before the interview.
+- Join is now "Join interview": primary from 15 minutes before an upcoming interview until it ends, outline the rest of the time. Only interviews the researcher moderates, or is invited to as an observer or guest, have it; the others have "Request to join".
+- Upload Off-Platform Research: Watch is now "Watch recordings", without an icon. Join buttons have the paper airplane, not a camera.
+- Every button with a label has an icon at its left, except ghost buttons and links.
+- Upload Off-Platform Research says how many recordings are uploaded and the space used in a line under its title, in place of a notice; Learn more and Watch are with the title.
+- Upload Off-Platform Research starts with the uploaded recordings and the space left, under its title; its description is below the upload area.
+- The descriptions of Services and Quick Downloads are in the secondary text colour, like the project page's other cards.
+- Each item in Interview Materials and Documents is one button, the whole row, with plain text in place of a link.
+- The descriptions of Upcoming Live Interviews and Upload Off-Platform Research are in the secondary text colour, like Interview Materials.
+- The uploaded recordings notice has the design system's oat background and its smaller padding.
+- Uploaded recordings are an info notice: how many there are, the space left, Learn more and Watch.
+- The links in Upload Off-Platform Research are part of its description, in place of a line each.
+- "Upload a recording" looks like a button in the upload area, so it is clear on a phone that a tap opens the files.
+- The support text of the cards inside a card on the project page is as big as the outer cards' descriptions.
+- Interview Materials has the same rows as Documents: the full width of the card, with a divider between each.
+- Each item in the project's Documents card has an icon, the same as in Interview Materials where the item is the same.
+- Upload Off-Platform Research has the stimulus's upload area, showing the formats and the 10 GB limit, in place of its button; a wrong or too big file says why.
+- On phones and tablets, a study's card shows when it was updated and its responses right under its name, above the badges.
+- Links are the primary colour in light mode, and on the project page every card inside a card has the same title style as the live interviews.
+- Upcoming live interviews start in the researcher's own timezone, and the timezones have readable names, like "Toronto (EST, GMT-5)".
+- Past interviews are a sortable table on desktop again, as before; only their cards on phones and tablets look like the upcoming ones.
+- Past interviews are the same cards as the upcoming ones, at every width: respondent and language, date, study, then the moderator and View transcript. Search, filters and pages stay.
+- On an upcoming live interview, clicking the study or the moderator opens a list to pick another one.
+- On the project page, every card, table and clip inside a card has the same 8px corners, one step less round than the card around it.
+- An upcoming live interview shows its study under the date and its moderator beside Join, in Assigned to me too.
+- An upcoming live interview shows the interviewee's name bigger and bolder than the language, in the design system's section title style.
+- An upcoming live interview has an actions menu at the right of the interviewee's name: Reschedule, Copy invite link, Copy session ID and Cancel interview (only Copy session ID works yet).
+- An upcoming live interview shows its moderator's avatar and name without the word Moderator, which screen readers still say.
+- An upcoming live interview's card has the language beside the interviewee's name, and ends with a row that has its study's badge on the left and Join on the right.
+- An upcoming live interview shows its moderator with their avatar in All, and not at all in Assigned to me, where it is always the researcher.
+- An upcoming live interview shows its moderator right under the date and time.
+- Schedule is an outline button when live interviews are listed, so Join stands out; it stays primary in the empty state.
+- An upcoming live interview is titled with the person who will be interviewed, with its study in a badge.
+- Join is a primary button on each upcoming live interview.
+- On the project page, Services and Upload Off-Platform Research keep their description right under the title too; their button comes after it when it doesn't fit beside the title.
+- On the project page, Upcoming Live Interviews lists sample interviews; Assigned to me filters them and the timezone changes their times.
+- On the project page, with live interviews scheduled, their description stays right under the title when Invites and Schedule don't fit beside it; the buttons come after it.
+- On the project page, Upcoming Live Interviews says No live interviews scheduled, with Invites and Schedule under it, instead of the tabs and the timezone when there are none.
+- On the project page, Select Translator Type is the size of the builder's card titles, and that it applies to future sessions is in an info icon beside it.
+- On the project page, Copy Link and Join Room go under the translator options when they don't fit beside the Personal Meeting Room title.
+- On the project page, Invites and Schedule are side by side on phones too.
+- Under 1024px, a question's ⋮ menu has Add stimulus, which opens its settings at Stimulus.
+- The Inferred tag and its thumbs are at the bottom of a card instead of beside its title.
+- Under 1024px: typing in a long text no longer jumps back to its start; a question added from a card's ⋮ menu scrolls into view; the ⋮ shows on a phone held sideways; hovering an underlined mistake no longer selects its card.
+- The project page's Latest Insight shows a photo of someone speaking to the camera instead of the meal kit ad, and one tap on a video's large play button plays it on touch screens.
+- A video's large play button is a near-black circle with a white icon in both themes, over 10:1 on any frame, and the project page's Latest Insight shows a sample clip.
+- On the project page, the Insights card's button says Explore and sits at the right of the title at every width, phones included.
+- On a phone, what an info icon says keeps 16px from the screen's edges.
+- A question's Stimulus has an Image tab and a Video tab, each with an upload area that names and takes only its own formats and size.
+- Add a YouTube link is hidden from a question's Stimulus, as it isn't part of the feature release; images, GIFs and videos are uploaded. A study that already has a YouTube video keeps it.
+- Clicking or tapping a question's follow-ups badge opens its settings at the Follow-ups section. What the guidance for the AI moderator is for is in an info icon beside its title, as on the other cards, and so is where respondents see a stimulus.
+- Under 1024px: an answer option's Add and Delete are in a ⋮ menu, with Move up and Move down; a text field being written in scrolls clear of the on-screen keyboard; "Saved … ago" is under the study's name; cards are 16px apart.
+- On the project page, rows with a caret inside a card (Past Meetings, Past Interviews and the Documents list) run edge to edge and touch the card's borders, with 16px of padding inside.
+- Under 1024px, a card's ⋮ menu has lines between its groups of actions, like the studies' menu on the project page.
+- Under 1024px, the Welcome and Goodbye cards' ⋮ menus no longer have Ask AI either; the Goodbye card has no ⋮ on tablets, where only the unfinished Preview would be left.
+- Under 1024px, a question's ⋮ menu no longer has Ask AI, as a tap on the card does it; keyboards and screen readers have an Ask AI button on the card.
+- Under 1024px, a tap on anything inside a card selects it, its buttons, fields and ⋮ menu included.
+- On phones, a question's Settings is in the card's ⋮ menu, so the card shows fewer icons.
+- Under 1024px, Add question below is in the ⋮ menu instead of a button under every card, and the Welcome and Goodbye cards have the same ⋮ menu as questions.
+- Under 1024px, tapping a card (a question, the Welcome, the Goodbye, the research goal, audience profile or learning objectives, a question's guidance) tags it in the Ask AI box, so the cards no longer show an Ask AI button; keyboards and screen readers still have one, or Ask AI in the ⋮ menu.
+- Under 1024px, a question is moved by dragging its "Question N" tag, now easier to grab with a finger, or with Move up and Move down in its ⋮ menu; the arrows are gone from the card there. Desktop keeps them.
+- Under 1024px (tablets and phones), a question card's Preview, Duplicate and Delete are in a menu behind one ⋮ button, so the card shows fewer icons; desktop keeps its buttons.
+- The side panels' edges are easier to grab (24px instead of 4px, with the same thin line), and a click on one opens a menu to make the panel wider or narrower without dragging. Widening the window while typing in a question's settings no longer moves the focus out of them.
+
 ## 2026-12-30
+- Adopted @discuss-ds/ui 0.65.1 to 0.65.2 and @discuss-ds/tokens 0.10.0 to 0.10.1: the off switch that is easy to see, the page background behind videos and the near-black video controls in dark mode now come from the design system; the app's own copies are gone.
 - **Deployed** deploy-2026-12-30-3: 61b25dc to https://activity-builder-blush.vercel.app, 8 commits since the last deploy tag
 - In dark mode a video's controls and play button sit on near-black instead of purple.
 - The empty area of a video (such as Latest Insight on the project page) has the page's background colour instead of purple.

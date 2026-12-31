@@ -10,23 +10,33 @@
   scrollbar-color: var(--sys-color-input-muted) transparent;
 }
 
-/* An off switch is easy to see in both themes (Tamy, 2026-12-30: "not enough contrast"), until the design system's `Switch` with this colour is released (fix/switch-off-contrast). */
-[role="switch"][data-state="unchecked"] {
-  background-color: var(--sys-color-input);
+/* A link is the primary colour in light mode until it is hovered (Tamy, 2026-12-31); dark mode keeps the text's colour. Until the design system's `link` Button with this colour is released
+   (fix/link-button-primary). */
+:root:not([data-theme="dark"]) :is(a, button).underline.text-surface-foreground {
+  color: var(--sys-color-primary);
+}
+/* Only with a mouse: a touch screen keeps the last link tapped in its hover state. */
+@media (hover: hover) {
+  :root:not([data-theme="dark"]) :is(a, button).underline.text-surface-foreground:hover {
+    color: var(--sys-color-accent-foreground);
+  }
 }
 
-/* The area behind a video is the page background, not purple (Tamy, 2026-12-30), until the design system's `VideoPlayer` with this colour is released (fix/switch-off-contrast). */
-[data-slot="video-area"] {
-  background-color: var(--sys-color-background);
+/* The video's large play button is near-black in both themes and dense enough for its white icon on any frame, with a thin edge for dark ones (Tamy, 2026-12-31: "keep the contrast ratio"), until the
+   design system's `VideoPlayer` with this colour is released (fix/video-play-button-contrast). */
+[data-slot="video-big-play"] {
+  border-color: color-mix(in srgb, var(--sys-color-white) 24%, transparent);
+  background-color: color-mix(in srgb, var(--sys-color-plum-gray-950) 80%, transparent);
+}
+[data-slot="video-big-play"]:hover {
+  background-color: color-mix(in srgb, var(--sys-color-plum-gray-950) 90%, transparent);
 }
 
-/* In dark mode the video controls sit on near-black, not purple (Tamy, 2026-12-30), and the play button has a thin edge so it still shows on it, until the design system's `VideoPlayer` with these colours is released (fix/switch-off-contrast). */
-[data-theme="dark"] {
-  --sys-color-media: var(--sys-color-plum-gray-950);
-}
-
-[data-theme="dark"] [data-slot="video-big-play"] {
-  border: 1px solid color-mix(in srgb, var(--sys-color-white) 24%, transparent);
+/* On a touch screen, pressing that button gave it the focus, which hid it before the tap counted, so the video never played: it stays until the video plays (same release). */
+@media (hover: none) {
+  [data-slot="video-big-play-area"] {
+    display: flex;
+  }
 }
 
 /* Everything clickable shows the pointer (Zolin, 2026-11-05): the design system's buttons and the app's own buttons keep the browser's arrow otherwise. A class such as cursor-text or cursor-not-allowed still wins. */
@@ -202,24 +212,20 @@
 [data-narrow] section .group\/header > .justify-between > div + div {
   gap: var(--spacing);
 }
-/* The selected card's options show their delete button. Adding is the card's Add choice. */
-[data-narrow] .group\/option > div:last-child:not(:first-child) {
-  opacity: 0;
-  pointer-events: none;
-}
-[data-narrow] [data-active] .group\/option > div:last-child:not(:first-child) {
-  opacity: 1;
-  pointer-events: auto;
-}
-[data-narrow] .group\/option button[aria-label="Add option"] {
+/* Under 1024px an option's actions are in its More menu (OptionMoreMenu.tsx), in place of the design system's Remove and Add buttons. */
+[data-option-menu] .group\/option > div:last-child:not(:first-child) {
   display: none;
 }
-/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30): a card's own, its answers', and an attached file's X. The app's
+/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30), an attached file's X here. The app's
    own buttons do it with `md:max-lg:opacity-100`. */
 @media (min-width: 48rem) and (max-width: 63.99rem) {
-  .group\/header > .justify-between > div,
-  .group\/option > div:last-child:not(:first-child),
   .group\/file > button {
+    opacity: 1;
+  }
+}
+/* A card's own actions show at every width below 1024px: a phone held sideways is too wide for the narrow cards above and too narrow for a tablet. */
+@media (max-width: 63.99rem) {
+  .group\/header > .justify-between > div {
     opacity: 1;
   }
 }

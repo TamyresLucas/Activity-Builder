@@ -1,8 +1,11 @@
-import { Clock, Eye, SlidersHorizontal } from '@phosphor-icons/react'
+import { Clock, Eye } from '@phosphor-icons/react'
+import { CardMoreMenu } from './CardMoreMenu'
+import { tapInside } from './CardAskAi'
 import { IconTip } from './IconTip'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
+import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
 import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { useTranslationSync } from '../translationSync'
@@ -52,6 +55,9 @@ interface Props {
 /** The welcome and goodbye cards: a tagged, editable header (the question-text style) over an editable paragraph that can be selected like a question. */
 export function MessageCard({ id, label, title, titlePlaceholder, value, placeholder, selected, askAiPressed, onSelect, onPreview, narrow, onOpenSettings, onToggleAskAi, onAddBelow, note, minutes, onMinutesChange, onTitleChange, onChange, minLength, maxLength, titleMaxLength, proofread: proofreadOn = true, onConfirmInferred, onRejectInferred }: Props) {
   const { hovered, hoverProps } = useHover(id)
+  /** Tablets and phones: the card's actions are in a More menu, as a question card's (Tamy, 2026-12-31). */
+  const windowWidth = useWindowWidth()
+  const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const proofread = useProofread()
   // In a translation, a message whose header or paragraph changed in the written language since it was translated says so, with a button to translate it.
   const stale = useTranslationSync().stale?.meta
@@ -66,11 +72,12 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
-      className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10'}`}
+      className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10 max-lg:pr-0'}`}
       onMouseDown={keepEditing}
+      {...(inMenu ? tapInside(onSelect) : {})}
       onClick={(e) => {
         e.stopPropagation()
-        onSelect()
+        if (!inMenu) onSelect()
       }}
     >
       {/* No padding on the card itself (it has its own): the body has it, so the feedback strip below can run edge to edge like a question card's. */}
@@ -98,41 +105,38 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
-            {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. Ask AI sits in the card's top-right corner, as on the
               question cards (Tamy, 2026-12-18; it was beside the card); while it is on, the actions stay showing. */}
           <div className="flex items-center gap-1">
-            {onOpenSettings && (
-              <IconTip label="Settings">
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`${label} settings`} onClick={(e) => { e.stopPropagation(); onOpenSettings() }}>
-                  <SlidersHorizontal size={16} aria-hidden />
-                </Button>
-              </IconTip>
+            {inMenu ? (
+              <CardMoreMenu name={label.toLowerCase()} askAi={{ label: `Edit the ${label.toLowerCase()} with AI`, pressed: askAiPressed, onPress: () => onToggleAskAi(true) }} onSettings={onOpenSettings} onAddBelow={onAddBelow} />
+            ) : (
+              <>
+                <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
+                    onClick={onPreview}
+                    className={askAiPressed ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100'}
+                  >
+                    <Eye size={16} aria-hidden />
+                  </Button>
+                </IconTip>
+                <IconTip label="Edit with AI" wrap>
+                  <AskAiToggle
+                    aria-label={`Edit the ${label.toLowerCase()} with AI`}
+                    type="action"
+                    pressed={askAiPressed}
+                    onPressedChange={onToggleAskAi}
+                    onClick={(e) => e.stopPropagation()}
+                    className={'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}
+                  />
+                </IconTip>
+              </>
             )}
-            {!narrow && <IconTip label={`Preview ${label.toLowerCase()} (coming soon)`}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Preview ${label.toLowerCase()} (coming soon)`}
-                onClick={onPreview}
-                className={askAiPressed ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 md:max-lg:opacity-100'}
-              >
-                <Eye size={16} aria-hidden />
-              </Button>
-            </IconTip>}
-            <IconTip label="Edit with AI" wrap>
-              <AskAiToggle
-                aria-label={`Edit the ${label.toLowerCase()} with AI`}
-                type="action"
-                pressed={askAiPressed}
-                onPressedChange={onToggleAskAi}
-                onClick={(e) => e.stopPropagation()}
-                className={narrow ? undefined : 'opacity-0 transition-opacity group-focus-within/header:opacity-100 group-hover/header:opacity-100 group-data-[hovered]/ask:opacity-100 md:max-lg:opacity-100 focus-visible:opacity-100 data-[state=on]:opacity-100'}
-              />
-            </IconTip>
           </div>
         </div>
         {/* The header is the same editable text the question cards use for their question. */}
@@ -168,6 +172,11 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         {/* A review step's proposed rewording, read inline in the text's place (reviewProposal.ts). */}
         {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
+        {(improved || onConfirmInferred) && (
+          <InferredRow>
+            {improved ? <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} /> : <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
+          </InferredRow>
+        )}
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}
@@ -180,7 +189,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           </div>
         )}
       </Card>
-      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
+      {!inMenu && onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className="right-10">
           Add question
         </AddBelowButton>}
     </section>

@@ -50,7 +50,7 @@ export function ActivityPanel({ tab, onTabChange, onClose, only, activity, onGoa
   const shown: StudyTab = only === 'background' ? 'moderator' : only ? 'summary' : shownTab(tab, activity)
 
   return (
-    <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px))] ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
+    <aside className={`flex w-(--right-panel-width) shrink-0 flex-col gap-6 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-4 pb-[calc(var(--sys-space-unit)*4+var(--phone-ask-ai-room,0px)+var(--keyboard,0px))] ${only ? 'bg-background pt-8' : 'border-l border-border bg-surface'}`} aria-label="Study">
       {!only && <div className="flex flex-col gap-4">
 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-body-section text-surface-foreground">

@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Tag, ToastInline } from '@discuss-ds/ui'
+import { PencilSimple, Plus } from '@phosphor-icons/react'
 import { QuestionTypeIcon } from '@discuss-ds/ui'
 import { useQuality } from '../quality/QualityContext'
 import { RecommendationRow } from './RecommendationRow'
+import { FixIcon } from './fixIcon'
 import { editActions } from '../quality/noteActions'
 import type { Finding, Impact } from '../quality/types'
+
+/** What the button that fixes these findings says. */
+const fixLabel = (findings: Finding[], busy: boolean): string =>
+  findings.every((f) => f.rule === 'ERR-7') ? (busy ? 'Adding…' : 'Add context') : findings.every((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5') ? (busy ? 'Removing…' : 'Remove') : findings.every((f) => COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) ? (busy ? 'Combining…' : 'Combine') : busy ? 'Applying…' : 'Apply'
 
 /** How a finding looks (the Persistent Message variants), by severity: Blocking red, Warning amber, Advisory the quiet grey. */
 const variantOf = (f: Finding) => (f.severity === 'blocking' ? 'destructive' : f.severity === 'warning' ? 'warning' : 'neutral')
@@ -134,6 +140,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
+                      <Plus size={16} aria-hidden />
                       {busy === g.key ? 'Creating…' : 'Create'}
                     </Button>
                   </div>
@@ -162,6 +169,7 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                   {/* The other ways out (Link to objective, Write the question, Write it yourself) open the field to change by hand (`editActions`). */}
                   {editActions(g.findings).map((a) => (
                     <Button key={a.label} size="sm" variant="outline" onClick={() => edit({ ...g.findings[0], fix: a.fix })}>
+                      <PencilSimple size={16} aria-hidden />
                       {a.label}
                     </Button>
                   ))}
@@ -177,7 +185,8 @@ export function FeedbackList({ findings }: { findings: Finding[] }) {
                         void fix(g.findings).finally(() => setBusy(null))
                       }}
                     >
-                      {g.findings.every((f) => f.rule === 'ERR-7') ? (busy === g.key ? 'Adding…' : 'Add context') : g.findings.every((f) => f.rule === 'ERR-2' || f.rule === 'QLT-5') ? (busy === g.key ? 'Removing…' : 'Remove') : g.findings.every((f) => COMBINE_RULES.has(f.rule) || f.summary.startsWith('Combine Options')) ? (busy === g.key ? 'Combining…' : 'Combine') : busy === g.key ? 'Applying…' : 'Apply'}
+                      <FixIcon label={fixLabel(g.findings, busy === g.key)} />
+                      {fixLabel(g.findings, busy === g.key)}
                     </Button>
                   )}
                 </div>

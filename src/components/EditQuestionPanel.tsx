@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { contextAskAiId } from './CardAskAi'
 import {
   Button,
@@ -18,6 +18,7 @@ import {
 import { FEATURES } from '../features'
 import { X } from '@phosphor-icons/react'
 import { InferredTag } from './InferredTag'
+import { InfoTip } from './InfoTip'
 import { TextCard } from './ActivitySummary'
 import { MIN_CONTEXT_LENGTH } from '../quality/rules/errors'
 import { writeVideoLeadIn } from '../ai/videoLeadIn'
@@ -37,6 +38,9 @@ import {
   type ResearchMethod,
 } from '../types'
 
+/** A section of a question's settings that can be opened directly. */
+export type SettingsSection = 'followUps' | 'stimulus'
+
 interface Props {
   question: Question
   method: ResearchMethod
@@ -55,6 +59,9 @@ interface Props {
   onBackToChat?: () => void
   /** A phone's review step about the guidance: only its card shows, named with its question (Tamy, 2026-12-29). */
   onlyGuidance?: boolean
+  /** Opened from the question's follow-ups badge or Add stimulus: scrolls to that section and puts the focus on its title, then says it is done. */
+  showSection?: SettingsSection
+  onSectionShown?: () => void
   /** The AI wrote a video's lead-in: it replaces the caption `from` (the template) if that is still the caption. */
   onLeadIn?: (from: string, to: string) => void
 }
@@ -62,7 +69,20 @@ interface Props {
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onlyGuidance, onLeadIn }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onlyGuidance, showSection, onSectionShown, onLeadIn }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const followUps = useRef<HTMLHeadingElement>(null)
+  const stimulus = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const [box, title] = [scroller.current, (showSection === 'stimulus' ? stimulus : followUps).current]
+    if (!showSection) return
+    if (box && title) {
+      title.focus({ preventScroll: true })
+      box.scrollTo({ top: box.scrollTop + title.getBoundingClientRect().top - box.getBoundingClientRect().top - 20, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+    onSectionShown?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSection])
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
@@ -81,8 +101,8 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
     <TextCard
       label={onlyGuidance ? `Question ${number} guidance` : 'Guidance for AI moderator'}
       // What the field is for, and its minimum up front, not only once it is broken (Kirsten's walkthrough, Tamy 2026-12-02).
-      // One line, what it is for (Tamy, 2026-12-02: no minimum character count here; the field's own counter shows it while editing).
-      support="What the AI moderator listens for and probes on"
+      // One line, what it is for (Tamy, 2026-12-02: no minimum character count here; the field's own counter shows it while editing), in an info icon as on the Summary's cards (Tamy, 2026-12-31).
+      tip="What the AI moderator listens for and probes on"
       askAi={{ id: contextAskAiId(question.id), label: `guidance for the AI moderator of question ${number}` }}
       tag={inferred.has('aiContext') && tag('aiContext')}
       value={question.aiContext}
@@ -121,7 +141,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-8 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-5 pb-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai-room,0px))]">
+      <div ref={scroller} className="flex flex-1 flex-col gap-8 scroll-pb-(--phone-ask-ai-room) overflow-y-auto p-5 pb-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai-room,0px)+var(--keyboard,0px))]">
         <section className="flex flex-col gap-4">
           <h3 className="text-base font-semibold text-surface-foreground">General</h3>
           {/* The type is shown and changed only from its tag on the question card (2026-11-13: people looked for it in two places; 2026-11-16: the line here went too). */}
@@ -234,7 +254,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
 
         {config.aiModerator && hasFollowUps(method, question.kind) && (
         <section className="flex flex-col gap-4">
-          <h3 className="text-base font-semibold text-surface-foreground">Follow-ups</h3>
+          <h3 ref={followUps} tabIndex={-1} className="text-base font-semibold text-surface-foreground outline-none">Follow-ups</h3>
           <div className="flex flex-col gap-2">
             <span className="flex items-center gap-2 text-sm font-medium text-surface-foreground">Ask up to{inferred.has('followUps') && tag('followUps')}</span>
             <div className="flex items-center gap-3 text-sm text-surface-foreground">
@@ -256,7 +276,13 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         {/* No stimulus on a screen recording task: the site is the material (Tamy, 2026-12-18). */}
         {question.kind !== 'screen-recording' && (
           <section className="flex flex-col gap-4">
-            <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
+            <div className="flex items-center gap-2">
+              <h3 ref={stimulus} tabIndex={-1} className="text-base font-semibold text-surface-foreground outline-none">Stimulus</h3>
+              {/* Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type. In an info icon, not in the upload area (Tamy, 2026-12-31). */}
+              <span className="-my-1 flex">
+                <InfoTip about="stimulus">Respondents see it with this question, open-ended or closed</InfoTip>
+              </span>
+            </div>
             <StimulusSection
               key={question.id}
               stimulus={question.stimulus}

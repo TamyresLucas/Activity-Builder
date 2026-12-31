@@ -10,11 +10,6 @@ import {
   ProjectSidebar,
   RadioGroup,
   RadioGroupFieldItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetBody,
   SheetClose,
@@ -31,9 +26,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TabItem,
-  TabNavigation,
-  Tabs,
   Toast,
   ToastInline,
   Dialog,
@@ -56,6 +48,7 @@ import {
   VideoPlayer,
 } from '@discuss-ds/ui'
 import {
+  ArrowRight,
   ArrowSquareOut,
   Book,
   Brain,
@@ -63,19 +56,21 @@ import {
   CaretDown,
   CaretRight,
   Certificate,
-  Check,
-  Copy,
-  CopySimple,
   ChartBar,
   ChartDonut,
+  Check,
   ClipboardText,
+  CloudArrowUp,
+  Copy,
+  CopySimple,
   DotsThreeVertical,
   DownloadSimple,
   EnvelopeSimple,
   Eye,
+  Files,
   FolderOpen,
-  Globe,
   GearSix,
+  Globe,
   House,
   Images,
   Lightbulb,
@@ -86,13 +81,14 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   PencilSimpleLine,
-  SmileyMeh,
+  Plus,
+  PresentationChart,
   Sliders,
+  SmileyMeh,
   Tag as TagIcon,
-  UploadSimple,
+  Trash,
   UserCircle,
   Users,
-  VideoCamera,
   X,
 } from '@phosphor-icons/react'
 import { AccountMenu } from './AccountMenu'
@@ -101,6 +97,10 @@ import type { ActivityListItem } from '../state/useActivity'
 import { fitName, NAME_LENGTH } from '../types'
 import { canSetComplete, canSetDraft } from '../studyStatus'
 import { StudyStatusTag } from './StudyStatusTag'
+import { InfoTip } from './InfoTip'
+import { UpcomingInterviews } from './UpcomingInterviews'
+import { UploadRecordings } from './UploadRecordings'
+import { upcomingInterviews } from '../upcomingInterviews'
 import { PastInterviews, PastMeetings } from './PastSessions'
 import { COVERING, useCovering } from './useCovering'
 
@@ -175,7 +175,12 @@ const PROJECT_ITEMS = [
 ]
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
+  // With interviews listed, their Join is the primary button (Tamy, 2026-12-31).
+  const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button variant={HAS_UPCOMING ? 'outline' : 'default'} aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
+  const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline"><PaperPlaneTilt aria-hidden /> Join Room</Button></>
   const { viewport, covering } = useCovering()
+  /** The recordings uploaded from elsewhere: five placeholders and the ones added here, until the page is left. */
+  const [uploaded, setUploaded] = useState(5)
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
   /** The last study can't be deleted: the builder always has one open. */
@@ -247,16 +252,22 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
         <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_clamp(15rem,36cqi,395px)]">
           <h1 className="pointer-coarse:max-lg:-order-2 text-heading-h1 text-surface-foreground lg:col-span-full">Overview</h1>
           <div className="flex min-w-0 flex-col gap-6 pointer-coarse:max-lg:contents">
-            <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
+            {/* Below 1024px, its buttons go under the translator options when they don't fit beside the title (28rem of the card's own room; Tamy, 2026-12-31). */}
+            <Card title="Personal Meeting Room" className="@container" actionsClass="max-lg:hidden max-lg:@min-[28rem]:flex" actions={roomActions}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">
-                <p className="text-ui-label text-surface-foreground">Select Translator Type <span className="text-body-small text-secondary-muted-foreground">(applies to future sessions)</span></p>
+                {/* The size of the builder's card titles, with its detail in an info icon as theirs (Tamy, 2026-12-31). */}
+                <p className="flex items-center gap-2 text-body-section text-surface-foreground">
+                  Select Translator Type
+                  <span className="-my-1 flex"><InfoTip about="translator type">Applies to future sessions</InfoTip></span>
+                </p>
                 <RadioGroup defaultValue="none" className="flex flex-row flex-wrap gap-x-6 gap-y-2" aria-label="Translator type">
                   <RadioGroupFieldItem value="none" label="No Translator" />
                   <RadioGroupFieldItem value="simultaneous" label="Test Simultaneous Translator" />
                   <RadioGroupFieldItem value="consecutive" label="Test Consecutive Translator" />
                 </RadioGroup>
               </div>
+              <div className="grid grid-cols-2 gap-2 lg:hidden @min-[28rem]:hidden [&>button]:px-2">{roomActions}</div>
               <PastMeetings />
             </Card>
 
@@ -264,8 +275,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               title="Asynchronous Studies"
               actions={
                 <>
-                  <Button onClick={onNewInterview}>New AI Interview</Button>
-                  <Button>New Self-Paced Study <CaretDown aria-hidden /></Button>
+                  <Button onClick={onNewInterview}><Plus aria-hidden /> New AI Interview</Button>
+                  <Button><Plus aria-hidden /> New Self-Paced Study <CaretDown aria-hidden /></Button>
                 </>
               }
             >
@@ -273,7 +284,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   the cards are two per row, and one per row when this card is under 544px. Beside the navigation, a table that doesn't fit scrolls sideways. Every column always shows in the table
                   (Tamy, 2026-11-27): the other columns are as narrow as their content allows, and the study name takes the room they leave and ends in "…". */}
               <div className="@container">
-              <div className="hidden overflow-x-auto lg:block @min-[52.875rem]:block">
+              <div className="hidden overflow-x-auto lg:block @min-[52.875rem]:block [&>div]:rounded-md">
                 <Table containerRef={viewport} className={`${covering ? COVERING : ''} min-w-211 table-fixed [&_td]:h-14 [&_td]:px-3 [&_td]:py-0 [&_th]:h-14 [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-0`}>
                   <TableHeader>
                     {/* The header row keeps its background on hover (the design system's rows turn accent-soft). Only a title that sorts the column (a sortable TableHead, which has aria-sort)
@@ -358,15 +369,16 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ul className="grid gap-3 @min-[34rem]:grid-cols-2 lg:hidden @min-[52.875rem]:hidden" aria-label="Studies">
                 {interviews.map((a) => (
                   <li key={a.id} className="flex">
-                    <DsCard interactive className="flex-row items-start gap-2 p-4">
+                    <DsCard interactive className="flex-row items-start gap-2 rounded-md p-4">
                       <button type="button" className="flex min-w-0 flex-1 flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-ring" onClick={() => onEdit(a.id)} aria-label={`Open ${a.name}`}>
-                        <span className="line-clamp-2 text-ui-label text-surface-foreground">{a.name}</span>
+                        <span className="line-clamp-2 text-body-section text-surface-foreground">{a.name}</span>
+                        <span className="text-body-small text-secondary-muted-foreground">
+                          Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
+                        </span>
+                        {/* The badges come last, as the study's badge does in a live interview's card (Tamy, 2026-12-31). */}
                         <span className="flex flex-wrap items-center gap-2">
                           <StudyStatusTag study={a} />
                           <Tag variant="default">{MODE_LABELS[a.method]}</Tag>
-                        </span>
-                        <span className="text-body-xs text-secondary-muted-foreground">
-                          Updated {shortDate(a.updatedAt)} · {responseCounts(a).complete} complete · {responseCounts(a).incomplete} incomplete
                         </span>
                       </button>
                       <StudyMoreMenu
@@ -393,50 +405,61 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Upcoming Live Interviews"
-              actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
-              <p className="text-body-small text-surface-foreground">
-                Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
-                <Button variant="link" size="sm">Learn how to get started</Button>
-              </p>
-              {/* All / Assigned to me (the right panel's tab style) starts the row under the description, with a small Timezone at its right end (Tamy, 2026-12-23), so the title's row has room for the
-                  buttons; Timezone goes under it when the card is too narrow for both. */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tabs defaultValue="all">
-                  <TabNavigation aria-label="Whose interviews">
-                    <TabItem value="all">All</TabItem>
-                    <TabItem value="mine">Assigned to me</TabItem>
-                  </TabNavigation>
-                </Tabs>
-                {/* No visible label (Tamy, 2026-12-23): the timezone's name says what it is, and aria-label names it for screen readers. */}
-                <Select defaultValue="toronto">
-                  <SelectTrigger size="sm" className="w-44" aria-label="Timezone"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="toronto">America/Toronto</SelectItem>
-                    <SelectItem value="sao-paulo">America/Sao_Paulo</SelectItem>
-                    <SelectItem value="london">Europe/London</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              besideFrom="32rem"
+              belowClass={HALF_EACH}
+              actions={HAS_UPCOMING && interviewActions}
+              support={
+                <p className="text-body-small text-secondary-muted-foreground">
+                  Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
+                  <Button variant="link" size="sm">Learn how to get started</Button>
+                </p>
+              }>
+              {/* With none scheduled there is nothing to filter or show times for: an empty state, with the two actions in it, takes the place of the tabs and the timezone (Tamy, 2026-12-31). */}
+              {HAS_UPCOMING ? (
+                <UpcomingInterviews />
+              ) : (
+                <div className="flex flex-col items-center gap-4 rounded-md border border-border bg-background px-4 py-6 text-center">
+                  <CalendarBlank size={24} className="text-secondary-muted-foreground" aria-hidden />
+                  <p className="text-ui-label text-surface-foreground">No live interviews scheduled</p>
+                  <div className={`flex flex-wrap justify-center gap-2 ${HALF_EACH}`}>{interviewActions}</div>
+                </div>
+              )}
               <PastInterviews />
             </Card>
 
-            <Card title="Upload Off-Platform Research" actions={<Button variant="outline"><UploadSimple aria-hidden /> Upload Recordings</Button>}>
-              <ToastInline variant="neutral" className="min-h-11.5" actions={<Button variant="ghost" size="sm" className="hover:bg-transparent hover:text-accent-foreground">Learn more</Button>}>1788.8 GB or 2834 files left</ToastInline>
-              <div className="flex flex-col gap-1 text-body-small text-surface-foreground">
-                <p>Uncover insights from your previously recorded research</p>
-                <p>10 GB max per file. <Button variant="link" size="sm">View supported formats.</Button></p>
-                <Button variant="link" size="sm" className="self-start">Learn how to get started.</Button>
-              </div>
-              <div className="flex items-center justify-between border-t border-border pt-4">
-                <span className="flex items-center gap-2 text-body-small text-surface-foreground"><VideoCamera aria-hidden /> 5 uploaded recordings in this project</span>
-                <Button variant="outline">Watch Recordings</Button>
-              </div>
+            {/* What is uploaded and the space used, then the upload area, then what it is for (Tamy, 2026-12-31). */}
+            <Card
+              title="Upload Off-Platform Research"
+              besideFrom="36rem"
+              belowClass={BY_LABEL}
+              actions={
+                <>
+                  <Button variant="ghost" aria-label="Learn more about uploads">Learn more</Button>
+                  {/* Its arrow is on the right, as Explore's is: the two exceptions to the icon rule (Tamy, 2026-12-31; buttonIcons.test.ts). */}
+                  <Button variant="outline">Watch recordings <ArrowRight aria-hidden /></Button>
+                </>
+              }
+              // A status, so a finished upload's new count is announced. The space used is a placeholder.
+              support={<p role="status" className="text-body-small text-secondary-muted-foreground">{uploaded} recordings uploaded · 50 of 200 GB used</p>}>
+              <UploadRecordings onUploaded={() => setUploaded((n) => n + 1)} />
+              {/* One paragraph, so the links read as part of the text (Tamy, 2026-12-31). */}
+              <p className="text-body-small text-secondary-muted-foreground">
+                Uncover insights from your previously recorded research. <Button variant="link" size="sm">View supported formats</Button> or <Button variant="link" size="sm">learn how to get started</Button>.
+              </p>
             </Card>
 
             <Card title="Documents">
-              <ul className="flex flex-col">
-                {[['Stimuli', 'Empty'], ['Consent Forms', '1 file(s)'], ['Custom Vocabulary Lists', 'Empty'], ['Reports', 'Empty'], ['Other documents', 'Empty']].map(([name, count]) => (
-                  <li key={name}><Row label={name} value={count} trailing={<CaretRight aria-hidden />} /></li>
+              {/* The rows touch the card's borders, as every row with a caret in a card (Tamy, 2026-12-31): the negative margins are the card's padding. */}
+              <ul className="-mx-5 -mb-5 flex flex-col">
+                {/* The icons of Interview Materials where the item is the same (Tamy, 2026-12-31). */}
+                {([
+                  [Images, 'Stimuli', 'Empty'],
+                  [Certificate, 'Consent Forms', '1 file(s)'],
+                  [Globe, 'Custom Vocabulary Lists', 'Empty'],
+                  [PresentationChart, 'Reports', 'Empty'],
+                  [Files, 'Other documents', 'Empty'],
+                ] as const).map(([ItemIcon, name, count]) => (
+                  <li key={name}><Row icon={<ItemIcon aria-hidden />} label={name} value={count} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
               </ul>
             </Card>
@@ -447,12 +470,16 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <Button variant="outline" className="self-start"><Users aria-hidden /> Manage Members</Button>
             </Card>
 
-            <Card title="Services" className="pointer-coarse:max-lg:order-1" actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}>
-              <p className="text-body-small text-surface-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>
+            <Card
+              title="Services"
+              className="pointer-coarse:max-lg:order-1"
+              besideFrom="18rem"
+              actions={<Button variant="outline"><ArrowSquareOut aria-hidden /> Request Services</Button>}
+              support={<p className="text-body-small text-secondary-muted-foreground">No services have been requested for this project yet. Our experts can help you with recruitment, scheduling, document creation and more.</p>}>
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
-            <Card title="Insights" actions={<Button variant="outline">Explore Insights</Button>}>
+            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights">Explore <ArrowRight aria-hidden /></Button>}>
               {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
                   rounded track crops it, and a 2px line in the surface token (white, or the dark surface in
                   dark mode) separates the two (Tamy, 2026-11-30). */}
@@ -465,7 +492,11 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               />
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-ui-label text-surface-foreground">Latest Insight</p>
+                {/* A sample clip that looks like an interview, so the thumbnail and the play button on it can be seen (Tamy, 2026-12-31): a still photo with no sound, by SHVETS production on Pexels (free license, https://www.pexels.com/photo/7516247/). `#t` shows a frame of it before it plays, in iPhone Safari too. */}
                 <VideoPlayer
+                  // Its title and support text in the style of every card in a card (text-body-section, text-body-small); the player has no prop for it.
+                  className="rounded-md [&_p.text-ui-caption]:text-body-small [&_p.text-ui-label]:text-body-section"
+                  src="/samples/interview-clip.mp4#t=0.1"
                   aspect="video"
                   compactInfo
                   controls="hover"
@@ -482,7 +513,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card title="Interview Materials">
               <p className="text-body-small text-secondary-muted-foreground">Our suite of integrated features enables you to customize your research experience to your needs.</p>
-              <ul className="flex flex-col gap-1">
+              {/* The Documents card's rows, to the card's borders with a divider between (Tamy, 2026-12-31). */}
+              <ul className="-mx-5 -mb-5 flex flex-col">
                 {/* The platform's icons for each material, in the regular (outlined) weight. */}
                 {([
                   [<Certificate />, 'Consent Forms', '1 created'],
@@ -494,19 +526,13 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   [<Newspaper />, 'Takeaways', 'Not Customized'],
                   [<Monitor />, 'Video Test Question', 'Not Customized'],
                 ] as const).map(([icon, name, status]) => (
-                  <li key={name} className="flex min-h-8 flex-wrap items-center justify-between gap-x-4">
-                    <span className="flex items-center gap-2 text-surface-foreground [&>svg]:size-5 [&>svg]:shrink-0">
-                      {icon}
-                      <Button variant="link" size="sm">{name}</Button>
-                    </span>
-                    <span className="ml-auto whitespace-nowrap text-body-xs italic text-secondary-muted-foreground">{status}</span>
-                  </li>
+                  <li key={name}><Row icon={icon} label={name} value={status} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
               </ul>
             </Card>
 
             <Card title="Quick Downloads">
-              <p className="text-body-small text-surface-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
+              <p className="text-body-small text-secondary-muted-foreground">One-click to download all the transcripts or recordings from your studies and interviews in this project.</p>
               <div className="flex flex-wrap gap-3 [&>*]:min-w-fit [&>*]:flex-1">
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Transcripts</Button>
                 <Button variant="outline"><DownloadSimple aria-hidden /> All Recordings</Button>
@@ -623,27 +649,72 @@ function NavigationSheet() {
   )
 }
 
-function Card({ title, className = '', actions, children }: { title: string; className?: string; actions?: ReactNode; children: ReactNode }) {
+/** Without live interviews coming up, their card shows its empty state. */
+const HAS_UPCOMING = upcomingInterviews(Date.now()).length > 0
+
+/** On a phone, two actions share a row, half each. */
+const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
+/** The same, by the length of each label, one under the other when they don't fit side by side. */
+const BY_LABEL = 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:[&>button]:grow max-sm:[&>button]:px-2'
+
+/** Where a card's buttons fit beside its title, by the card's own room. Whole class names, for Tailwind to find. */
+const BESIDE_FROM = {
+  '18rem': { beside: 'hidden @min-[18rem]:flex', below: '@min-[18rem]:hidden' },
+  '32rem': { beside: 'hidden @min-[32rem]:flex', below: '@min-[32rem]:hidden' },
+  '36rem': { beside: 'hidden @min-[36rem]:flex', below: '@min-[36rem]:hidden' },
+}
+
+/**
+ * A card of the page, 12px at the corners (`rounded-lg`). Whatever has a border inside it (a study, an interview, a table, a clip) is one step down, 8px (`rounded-md`), so
+ * its corners never look rounder than the card's (Tamy, 2026-12-31): the design system's Card, tables and video player are rounder by default. Its title is
+ * `text-body-section`, like a live interview's (Tamy, same day).
+ */
+interface CardProps {
+  title: string
+  className?: string
+  actions?: ReactNode
+  /** Where the actions go on a phone: one under the other by default, `ml-auto` beside the title (one short button). */
+  actionsClass?: string
+  /** What the card is for. With `besideFrom` it is always right under the title: the actions come after it where they don't fit beside the title (Tamy, 2026-12-31). */
+  support?: ReactNode
+  /** The room the title and the actions need to share a row. */
+  besideFrom?: keyof typeof BESIDE_FROM
+  /** How the actions are laid out after the support text. */
+  belowClass?: string
+  children: ReactNode
+}
+
+function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full max-sm:flex-col max-sm:items-stretch', support, besideFrom, belowClass = 'max-sm:[&>button]:w-full', children }: CardProps) {
+  const at = besideFrom && BESIDE_FROM[besideFrom]
   return (
-    <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
+    <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${at ? '@container' : ''} ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
         {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
-        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">{actions}</div>}
+        {actions && <div className={`flex-wrap items-center gap-2 ${at ? at.beside : `flex ${actionsClass}`}`}>{actions}</div>}
       </div>
+      {support}
+      {actions && at && <div className={`flex flex-wrap gap-2 ${at.below} ${belowClass}`}>{actions}</div>}
       {children}
     </section>
   )
 }
 
 /** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
-function Row({ label, value, trailing }: { label: string; value?: string; trailing: ReactNode }) {
+/** An item of a card that opens something: the whole row is the button, its words plain text and not a link (Tamy, 2026-12-31). */
+function Row({ icon, label, value, trailing }: { icon: ReactNode; label: string; value?: string; trailing: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 border-b border-border py-3 text-body-small text-surface-foreground [&>svg]:size-4">
-      <span className="flex-1">{label}</span>
+    <button
+      type="button"
+      className="flex w-full items-center gap-4 border-t border-border px-4 py-3 text-left text-body-small text-surface-foreground [&>svg]:size-4 transition-colors hover:bg-accent-soft focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring in-[li:last-child]:rounded-b-lg [&>svg]:shrink-0"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2 [&>svg]:size-5 [&>svg]:shrink-0">
+        {icon}
+        {label}
+      </span>
       {value && <span className="w-1/3 text-secondary-muted-foreground">{value}</span>}
       {trailing}
-    </div>
+    </button>
   )
 }
 
@@ -715,6 +786,7 @@ function RenameDialog({ study, onSave, onCancel }: { study: { id: string; name: 
             Cancel
           </Button>
           <Button disabled={!valid} onClick={save}>
+            <Check aria-hidden />
             Save
           </Button>
         </DialogFooter>
@@ -783,7 +855,7 @@ function StudyMoreMenu({
             study from being published, choosing it shows an error notification saying what (App's `requestPublish`). */}
         {study.status === 'draft' && (
           <>
-            <DropdownMenuItem icon={<PaperPlaneTilt aria-hidden />} onSelect={onPublish}>
+            <DropdownMenuItem icon={<CloudArrowUp aria-hidden />} onSelect={onPublish}>
               Publish study
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -840,6 +912,7 @@ function DeleteDialog({ study, onDelete, onCancel }: { study: { id: string; name
             Cancel
           </Button>
           <Button variant="destructive" onClick={onDelete}>
+            <Trash aria-hidden />
             Delete study
           </Button>
         </DialogFooter>

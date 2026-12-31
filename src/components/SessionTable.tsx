@@ -50,7 +50,8 @@ function useCards() {
     const el = wrapper.current
     if (!el) return
     const wide = window.matchMedia('(min-width: 1024px)')
-    const update = () => setCards(!wide.matches && el.clientWidth < 846)
+    // 846px for the studies' table, plus the 8px more this one has, being nearer the card's borders: both change together.
+    const update = () => setCards(!wide.matches && el.clientWidth < 854)
     update()
     wide.addEventListener('change', update)
     const observer = new ResizeObserver(update)
@@ -64,7 +65,7 @@ function useCards() {
 }
 
 /** The toolbar's search takes the room the Filters button leaves; the button stays beside it when filter tags show under it. */
-const TOOLBAR = '[&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow'
+const TOOLBAR = 'rounded-md [&>div:first-child]:items-start [&>div:first-child>div:first-child]:min-w-0 [&>div:first-child>div:first-child]:grow'
 
 interface SessionTableProps<T extends { id: string }> {
   label: string
@@ -81,6 +82,8 @@ interface SessionTableProps<T extends { id: string }> {
   searchHint: string
   /** A session as a card, for narrow screens. */
   card: ComponentType<{ row: { original: T } }>
+  /** One card under the other at every width, 8px apart, like the upcoming interviews above them (Tamy, 2026-12-31). */
+  stacked?: boolean
 }
 
 /**
@@ -88,7 +91,7 @@ interface SessionTableProps<T extends { id: string }> {
  * `DataTable` as a card, with the search and a Filters menu in its toolbar (small, as every field and button in a card table; Tamy, 2026-12-24), a tag for each filter in use, an oat header and striped rows. A session shows when it matches one option of every filter in use.
  * Where the studies are cards, so are the sessions, with the same search, filters and pages.
  */
-export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint, card: SessionCard }: SessionTableProps<T>) {
+export function SessionTable<T extends { id: string }>({ label, noun, rows, columns, filters, searchText, searchHint, card: SessionCard, stacked }: SessionTableProps<T>) {
   const [query, setQuery] = useState('')
   /** The options in use, by filter. */
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
@@ -190,7 +193,7 @@ export function SessionTable<T extends { id: string }>({ label, noun, rows, colu
             {search}
             {filtersMenu}
           </div>
-          <ul className="grid gap-3 @min-[34rem]:grid-cols-2" aria-label={label}>
+          <ul className={stacked ? 'flex flex-col gap-2' : 'grid gap-3 @min-[34rem]:grid-cols-2'} aria-label={label}>
             {data.slice(first - 1, first - 1 + PAGE_SIZE).map((row) => (
               <li key={row.id} className="flex">
                 <SessionCard row={{ original: row }} />
