@@ -17,11 +17,18 @@ export interface UpcomingInterview {
   invitedAs?: 'observer' | 'guest'
 }
 
-export const UPCOMING_INTERVIEWS: UpcomingInterview[] = [
-  { id: 'INT-1214', study: 'Pausing a Subscription', start: '2027-01-05T19:00:00Z', minutes: 60, respondent: 'Alicia F.', market: 'US', language: 'English', moderator: 'You' },
-  { id: 'INT-1216', study: 'Weekly Menu Choice', start: '2027-01-06T14:00:00Z', minutes: 45, respondent: 'Bruno S.', market: 'BR', language: 'Portuguese', moderator: 'Ana Souza' },
-  { id: 'INT-1219', study: 'Reasons for Cancelling', start: '2027-01-08T01:30:00Z', minutes: 60, respondent: 'Hector V.', market: 'US', language: 'Spanish', moderator: 'You' },
-  { id: 'INT-1222', study: 'Price and Value', start: '2027-01-08T16:00:00Z', minutes: 45, respondent: 'Grace T.', market: 'US', language: 'English', moderator: 'Priya Nair', invitedAs: 'observer' },
+/** When the placeholder ones start: the first 5 to 10 minutes from now, on a round time, so there is always one to join (Tamy, 2026-12-31); the others on the days after it. */
+function startsFrom(now: number) {
+  const soon = new Date(Math.ceil(now / 300_000 + 1) * 300_000)
+  const later = (days: number, hour: number, minute = 0) => new Date(Date.UTC(soon.getUTCFullYear(), soon.getUTCMonth(), soon.getUTCDate() + days, hour, minute)).toISOString()
+  return [soon.toISOString(), later(1, 14), later(3, 1, 30), later(3, 16)]
+}
+
+const SAMPLES: Omit<UpcomingInterview, 'start'>[] = [
+  { id: 'INT-1214', study: 'Pausing a Subscription', minutes: 60, respondent: 'Alicia F.', market: 'US', language: 'English', moderator: 'You' },
+  { id: 'INT-1216', study: 'Weekly Menu Choice', minutes: 45, respondent: 'Bruno S.', market: 'BR', language: 'Portuguese', moderator: 'Ana Souza' },
+  { id: 'INT-1219', study: 'Reasons for Cancelling', minutes: 60, respondent: 'Hector V.', market: 'US', language: 'Spanish', moderator: 'You' },
+  { id: 'INT-1222', study: 'Price and Value', minutes: 45, respondent: 'Grace T.', market: 'US', language: 'English', moderator: 'Priya Nair', invitedAs: 'observer' },
 ]
 
 /** Whether the researcher can join: they moderate the interview, or were invited to it as an observer or guest; otherwise they can ask to (Tamy, 2026-12-31). */
@@ -35,6 +42,9 @@ export function timeToJoin({ start, minutes }: Pick<UpcomingInterview, 'start' |
   const from = Date.parse(start)
   return now >= from - JOIN_MINUTES * 60_000 && now < from + minutes * 60_000
 }
+
+/** The interviews coming up at this time, soonest first. */
+export const upcomingInterviews = (now: number): UpcomingInterview[] => SAMPLES.map((s, i) => ({ ...s, start: startsFrom(now)[i] }))
 
 /** The project's live studies and people, to pick an interview's study and moderator from. Placeholders too. */
 export const STUDIES = ['Family Plan Needs', 'First Box Experience', 'Pausing a Subscription', 'Price and Value', 'Reasons for Cancelling', 'Skipped Deliveries', 'Weekly Menu Choice', 'Win-Back Offers']

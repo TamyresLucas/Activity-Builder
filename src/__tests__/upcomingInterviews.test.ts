@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canJoin, timeToJoin, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn } from '../upcomingInterviews'
+import { canJoin, timeToJoin, timezoneName, timezones, upcomingInterviews, whenIn } from '../upcomingInterviews'
 
 describe("an upcoming interview's time", () => {
   const evening = { start: '2027-01-08T01:30:00Z', minutes: 60 }
@@ -11,9 +11,15 @@ describe("an upcoming interview's time", () => {
   it('says am and pm when it crosses noon', () => {
     expect(whenIn('Europe/London', { start: '2027-01-05T11:30:00Z', minutes: 60 })).toBe('Jan 5, 2027 · 11:30am-12:30pm GMT')
   })
-  it('comes soonest first', () => {
-    const starts = UPCOMING_INTERVIEWS.map((i) => i.start)
-    expect(starts).toEqual([...starts].sort())
+  it('comes soonest first, with only the first one about to start, whatever the time', () => {
+    for (const time of ['2026-12-31T19:00:00Z', '2026-12-31T19:04:59Z', '2026-12-31T23:52:00Z', '2027-02-27T00:01:00Z']) {
+      const now = Date.parse(time)
+      const interviews = upcomingInterviews(now)
+      const starts = interviews.map((i) => i.start)
+      expect(starts).toEqual([...starts].sort())
+      expect(Date.parse(starts[0])).toBeGreaterThan(now)
+      expect(interviews.map((i) => timeToJoin(i, now))).toEqual([true, false, false, false])
+    }
   })
 })
 

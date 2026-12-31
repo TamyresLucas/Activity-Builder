@@ -99,7 +99,7 @@ import { StudyStatusTag } from './StudyStatusTag'
 import { InfoTip } from './InfoTip'
 import { UpcomingInterviews } from './UpcomingInterviews'
 import { UploadRecordings } from './UploadRecordings'
-import { UPCOMING_INTERVIEWS } from '../upcomingInterviews'
+import { upcomingInterviews } from '../upcomingInterviews'
 import { PastInterviews, PastMeetings } from './PastSessions'
 import { COVERING, useCovering } from './useCovering'
 
@@ -649,7 +649,7 @@ function NavigationSheet() {
 }
 
 /** Without live interviews coming up, their card shows its empty state. */
-const HAS_UPCOMING = UPCOMING_INTERVIEWS.length > 0
+const HAS_UPCOMING = upcomingInterviews(Date.now()).length > 0
 
 /** On a phone, two actions share a row, half each. */
 const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'

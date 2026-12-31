@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- The first sample upcoming interview always starts a few minutes after the page opens, so there is always one with the primary Join interview.
 - Explore and Watch recordings have a right arrow after the label, and no icon before it.
 - Join interview is a subtle button, not outline, until 15 minutes before the interview.
 - Join is now "Join interview": primary from 15 minutes before an upcoming interview until it ends, outline the rest of the time. Only interviews the researcher moderates, or is invited to as an observer or guest, have it; the others have "Request to join".

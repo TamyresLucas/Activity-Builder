@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TabItem, TabNavigation, Tabs, TabsContent } from '@discuss-ds/ui'
 import { CalendarBlank, CaretDown, Copy, DotsThreeVertical, LinkSimple, PaperPlaneTilt } from '@phosphor-icons/react'
-import { canJoin, MODERATORS, STUDIES, timeToJoin, timezoneName, timezones, UPCOMING_INTERVIEWS, whenIn, type UpcomingInterview } from '../upcomingInterviews'
+import { canJoin, MODERATORS, STUDIES, timeToJoin, timezoneName, timezones, upcomingInterviews, whenIn, type UpcomingInterview } from '../upcomingInterviews'
 import { InterviewLayout, Person, StudyBadge } from './PastSessions'
 import avatarUrl from '../assets/avatar.png'
 
@@ -13,7 +13,7 @@ export function UpcomingInterviews() {
   const [whose, setWhose] = useState('all')
   const [timezone, setTimezone] = useState(() => timezones()[0])
   /** With the studies and moderators picked on the cards, until the page is left: nothing is saved. */
-  const [interviews, setInterviews] = useState(UPCOMING_INTERVIEWS)
+  const [interviews, setInterviews] = useState(() => upcomingInterviews(Date.now()))
   /** What the last pick did, for screen readers: a card can leave Assigned to me with it. */
   const [said, setSaid] = useState('')
   const mineTab = useRef<HTMLButtonElement>(null)
