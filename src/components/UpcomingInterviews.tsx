@@ -32,25 +32,27 @@ export function UpcomingInterviews() {
         <TabsContent key={tab} value={tab} className="mt-0">
           <ul aria-label="Upcoming interviews" className="flex flex-col gap-2">
             {UPCOMING_INTERVIEWS.filter((i) => tab === 'all' || i.moderator === 'You').map((i) => (
-              <li key={i.id} className="flex items-start justify-between gap-3 rounded-md border border-border p-4">
-                <div className="flex min-w-0 flex-col items-start gap-2 text-body-small text-surface-foreground">
+              <li key={i.id} className="flex flex-col items-start gap-2 rounded-md border border-border p-4 text-body-small text-surface-foreground">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="text-ui-label">{i.respondent}</span>
-                  <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
-                  {/* Assigned to me has no moderator: it is always the researcher (Tamy, 2026-12-31). */}
-                  {tab === 'all' && (
-                    <span className="flex flex-wrap items-center gap-1.5 text-body-xs text-secondary-muted-foreground">
-                      Moderator <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
-                    </span>
-                  )}
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <Tag variant="default">{i.study}</Tag>
-                    <span className="flex items-center gap-1.5">
-                      <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
-                      {i.language}
-                    </span>
+                  <span className="flex items-center gap-1.5">
+                    <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
+                    {i.language}
                   </span>
                 </div>
-                <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
+                <span className="text-body-xs text-secondary-muted-foreground">{whenIn(timezone, i)}</span>
+                {/* Assigned to me has no moderator: it is always the researcher (Tamy, 2026-12-31). */}
+                {tab === 'all' && (
+                  <span className="flex flex-wrap items-center gap-1.5 text-body-xs text-secondary-muted-foreground">
+                    Moderator <Person name={i.moderator} src={i.moderator === 'You' ? avatarUrl : undefined} />
+                  </span>
+                )}
+                {/* The study and Join share the card's last row (Tamy, 2026-12-31). */}
+                <div className="flex w-full items-center justify-between gap-3">
+                  {/* A long study name wraps, so Join stays in the card. */}
+                  <Tag variant="default" className="h-auto min-w-0 shrink whitespace-normal">{i.study}</Tag>
+                  <Button size="sm" className="shrink-0" aria-label={`Join the interview with ${i.respondent}`}>Join</Button>
+                </div>
               </li>
             ))}
           </ul>
