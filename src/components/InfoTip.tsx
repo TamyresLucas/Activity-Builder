@@ -25,7 +25,8 @@ export function InfoTip({ about, children }: { /** What it explains, for screen 
           <Info size={16} className="text-secondary-muted-foreground" aria-hidden />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{children}</TooltipContent>
+      {/* 16px from the screen's edges on a phone, wrapping where it doesn't fit (iPhone Safari, 2026-12-31: it touched them). */}
+      <TooltipContent collisionPadding={16} className="max-w-[calc(100vw-2rem)] whitespace-normal">{children}</TooltipContent>
     </Tooltip>
   )
 }
