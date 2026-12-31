@@ -170,7 +170,8 @@ const PROJECT_ITEMS = [
 ]
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
-  const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
+  // With interviews listed, their Join is the primary button (Tamy, 2026-12-31).
+  const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button variant={HAS_UPCOMING ? 'outline' : 'default'} aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
   const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>
   const { viewport, covering } = useCovering()
   /** The study waiting for the researcher to confirm its deletion. */
