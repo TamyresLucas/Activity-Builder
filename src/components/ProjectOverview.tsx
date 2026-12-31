@@ -527,7 +527,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   [<Newspaper />, 'Takeaways', 'Not Customized'],
                   [<Monitor />, 'Video Test Question', 'Not Customized'],
                 ] as const).map(([icon, name, status]) => (
-                  <li key={name}><Row icon={icon} label={<Button variant="link" size="sm" className="shrink text-left whitespace-normal">{name}</Button>} value={status} trailing={<CaretRight aria-hidden />} /></li>
+                  <li key={name}><Row icon={icon} label={name} value={status} trailing={<CaretRight aria-hidden />} /></li>
                 ))}
               </ul>
             </Card>
@@ -699,16 +699,20 @@ function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full ma
 }
 
 /** A list row with a label, an optional value in the middle and a trailing icon (Documents). */
-function Row({ icon, label, value, trailing }: { icon: ReactNode; label: ReactNode; value?: string; trailing: ReactNode }) {
+/** An item of a card that opens something: the whole row is the button, its words plain text and not a link (Tamy, 2026-12-31). */
+function Row({ icon, label, value, trailing }: { icon: ReactNode; label: string; value?: string; trailing: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 border-t border-border px-4 py-3 text-body-small text-surface-foreground [&>svg]:size-4 [&>svg]:shrink-0">
+    <button
+      type="button"
+      className="flex w-full items-center gap-4 border-t border-border px-4 py-3 text-left text-body-small text-surface-foreground [&>svg]:size-4 transition-colors hover:bg-accent-soft focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring in-[li:last-child]:rounded-b-lg [&>svg]:shrink-0"
+    >
       <span className="flex min-w-0 flex-1 items-center gap-2 [&>svg]:size-5 [&>svg]:shrink-0">
         {icon}
         {label}
       </span>
       {value && <span className="w-1/3 text-secondary-muted-foreground">{value}</span>}
       {trailing}
-    </div>
+    </button>
   )
 }
 

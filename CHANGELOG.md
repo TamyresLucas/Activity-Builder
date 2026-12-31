@@ -3,6 +3,7 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- Each item in Interview Materials and Documents is one button, the whole row, with plain text in place of a link.
 - The descriptions of Upcoming Live Interviews and Upload Off-Platform Research are in the secondary text colour, like Interview Materials.
 - The uploaded recordings notice has the design system's oat background and its smaller padding.
 - Uploaded recordings are an info notice: how many there are, the space left, Learn more and Watch.
