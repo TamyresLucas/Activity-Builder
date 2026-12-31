@@ -25,8 +25,8 @@ export const MIN_STUDY = 285
 const FULL_WIDTH_BELOW = 768
 /** A card's least width beside the panels, px (Tamy, 2026-12-29). With less room the study scrolls sideways, so it never gets narrower; a phone's cards fit its screen instead. */
 export const MIN_CARD = 440
-/** The room right of a card for its buttons (`mr-10`) and the study's padding (`px-8`), px. */
-const CARD_GUTTER = 40
+/** The room right of a card for its move arrows (`mr-10`; not below 1024px, where they are in its More menu) and the study's padding (`px-8`), px. */
+export const CARD_GUTTER = 40
 export const STUDY_PADDING = 64
 /** The study's least width with its cards at MIN_CARD, px. */
 export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING

@@ -66,7 +66,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       data-hovered={hovered ? '' : undefined}
       {...hoverProps}
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
-      className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10'}`}
+      className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10 max-lg:pr-0'}`}
       onMouseDown={keepEditing}
       onClick={(e) => {
         e.stopPropagation()
@@ -180,7 +180,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           </div>
         )}
       </Card>
-      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
+      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={`${narrow ? 'right-0' : 'right-10 max-lg:right-0'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
           Add question
         </AddBelowButton>}
     </section>

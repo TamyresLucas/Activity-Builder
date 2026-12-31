@@ -100,7 +100,7 @@ import { TranslationSyncContext, scopeId, type TranslationSync } from './transla
 import { LANGUAGES, availableLanguages } from './options'
 import { routeAction, translatedView } from './translation'
 import { checkVideos, deadVideosVersion, subscribeDeadVideos } from './youtube'
-import { CARD_GAP, EDGE_GUTTER, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, STUDY_PADDING, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
+import { CARD_GAP, CARD_GUTTER, EDGE_GUTTER, MAX_SIDE_PANEL, MIN_OUTLINE, MIN_RIGHT_PANEL, MIN_STUDY_CONTENT, SIDE_PANEL, STUDY_PADDING, isTablet, panelWidths, useWindowWidth, widestChat } from './narrowPanels'
 
 /** Downloads the activity as a JSON file named after it. */
 /**
@@ -2161,7 +2161,7 @@ export default function App() {
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none transition-[margin] duration-500 ease-in-out motion-reduce:transition-none" style={{ marginLeft: gutterLeft, marginRight: gutterRight }} onClick={() => select(null)}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
-              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8 transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={layout.fullWidth ? undefined : { minWidth: MIN_STUDY_CONTENT - gutterLeft - gutterRight, paddingLeft: STUDY_PADDING / 2 - gutterLeft, paddingRight: STUDY_PADDING / 2 - gutterRight }}>
+              <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8 transition-[padding] duration-500 ease-in-out motion-reduce:transition-none" style={layout.fullWidth ? undefined : { minWidth: MIN_STUDY_CONTENT - (floating ? CARD_GUTTER : 0) - gutterLeft - gutterRight, paddingLeft: STUDY_PADDING / 2 - gutterLeft, paddingRight: STUDY_PADDING / 2 - gutterRight }}>
                 <Canvas
                   phone={layout.fullWidth}
                   activity={view}

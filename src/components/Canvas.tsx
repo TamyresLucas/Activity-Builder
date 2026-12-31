@@ -149,8 +149,8 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
   // shows without moving the cards below (Tamy, 2026-12-07). The name keeps 24px above the welcome card.
   return (
     <NarrowContext value={narrow}>
-    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
-      <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10'}`} onClick={(e) => e.stopPropagation()}>
+    <main ref={main} data-narrow={narrow ? '' : undefined} className={`mx-auto flex w-full max-w-[840px] max-lg:max-w-200 flex-col gap-10 ${single ? 'pb-4' : 'pb-24'}`} onClick={() => onSelect(null)}>
+      <div className={`-mb-4 max-w-200 ${single ? 'hidden' : ''} ${narrow ? '' : 'mr-10 max-lg:mr-0'}`} onClick={(e) => e.stopPropagation()}>
         <InlineEdit
           variant="question"
           className="-mx-3 w-auto"
@@ -167,7 +167,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
       </div>
 
       {/* On phones, and on tablets since 2026-12-30, the study's research goal, audience profile and learning objectives (Tamy, 2026-12-29). A click in them is theirs: it doesn't clear the selection. */}
-      {intro && !single && <div className={narrow ? '' : 'mr-10'} onClick={(e) => e.stopPropagation()}>{intro}</div>}
+      {intro && !single && <div className={narrow ? '' : 'mr-10 max-lg:mr-0'} onClick={(e) => e.stopPropagation()}>{intro}</div>}
 
       {shows('welcome') && <MessageCard
         id="welcome"
@@ -237,7 +237,6 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
                 onAddBelow={single ? undefined : (i) => onAddQuestion(i + 1)}
                 count={activity.questions.length}
                 locked={locked}
-                narrow={narrow}
                 onOpenSettings={onOpenSettings}
               />
               </div>
@@ -252,7 +251,6 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
           {dragged ? (
             <QuestionItem
               overlay
-              narrow={narrow}
               question={dragged}
               method={activity.method}
               index={draggedIndex}

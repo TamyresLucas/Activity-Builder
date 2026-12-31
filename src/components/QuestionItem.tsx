@@ -42,8 +42,6 @@ interface Props {
   count: number
   /** A translation is being edited: only text can change. No reordering, duplicating, deleting, adding, or question settings. */
   locked?: boolean
-  /** The study's column is narrow (Tamy, 2026-12-29): the card takes all of it, with its buttons and the move arrows on a line of their own, always showing. */
-  narrow?: boolean
   /** Small windows: opens the question's settings, as selecting the card doesn't there. */
   onOpenSettings?: (id: string) => void
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
@@ -58,8 +56,11 @@ interface Props {
   proposedFollowUps?: number
 }
 
+/** A finger's grab area around the 24px "Question N" tag, 44px tall as the design system's icon buttons have. */
+const DRAG_TARGET = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1'
+
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, narrow, onOpenSettings, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -69,7 +70,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
-  /** Tablets and phones: Preview, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  /** Tablets and phones: Move up, Move down, Preview, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
   const windowWidth = useWindowWidth()
   const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
@@ -108,7 +109,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   // itself: not one on its buttons, fields, menus or drag handle, not a selection from the Outline or the chat, not the chat review's highlight. Asked again after the card is deselected.
   const [openTitle, setOpenTitle] = useState(false)
   if (!active && openTitle) setOpenTitle(false)
-  /** One place up or down: beside the card, or among its buttons when it is narrow. */
+  /** One place up or down, beside the card on desktop; tablets and phones have them in the More menu (Tamy, 2026-12-31). */
   const moveButtons = ([-1, 1] as const).map((direction) => {
             const disabled = direction === -1 ? index === 0 : index === count - 1
             const Arrow = direction === -1 ? ArrowUp : ArrowDown
@@ -124,8 +125,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                     e.stopPropagation()
                     dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex: index + direction })
                   }}
-                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered (always on a tablet).
-                  className={narrow ? undefined : 'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50 md:max-lg:opacity-100 md:max-lg:disabled:opacity-50'}
+                  // A disabled arrow (the first question's up, the last one's down) is only visible, dimmed, while the card is hovered.
+                  className={'opacity-0 transition-opacity group-hover/ask:opacity-100 group-data-[hovered]/ask:opacity-100 group-focus-within/ask:opacity-100 focus-visible:opacity-100 disabled:opacity-0 group-hover/ask:disabled:opacity-50 group-data-[hovered]/ask:disabled:opacity-50 group-focus-within/ask:disabled:opacity-50'}
                 >
                   <Arrow size={16} aria-hidden />
                 </Button>
@@ -143,7 +144,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       data-review-remove={proposedRemoval ? '' : undefined}
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
-      className={`group/ask group/editor relative flex items-stretch ${narrow ? '' : 'pr-10'} ${locked || narrow ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      className={`group/ask group/editor relative flex items-stretch ${inMenu ? '' : 'pr-10'} ${locked || inMenu ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
       onClick={(e) => {
         e.stopPropagation()
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
@@ -189,7 +190,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
               </IconTip>
             )}
             {!locked && (inMenu ? (
-              <QuestionMoreMenu name={`question ${index + 1}`} onDuplicate={duplicate} onDelete={askDelete} />
+              <QuestionMoreMenu index={index} count={count} onMove={(toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex })} onDuplicate={duplicate} onDelete={askDelete} />
             ) : (
               <>
                 <IconTip label="Duplicate">
@@ -215,7 +216,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 <AskAiToggle aria-label="Edit question with AI" type="action" pressed={askAiPressed} onPressedChange={(pressed) => onToggleAskAi(question, index, pressed)} onClick={(e) => e.stopPropagation()} />
               </IconTip>
             )}
-            {narrow && !overlay && !locked && moveButtons}
           </>
         }
         meta={
@@ -260,7 +260,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         // While a rewording shows, -1 opens the slot it reads in even for a blank question (0 characters is not over 0; Tamy, 2026-12-04).
         titleRecommendedMax={proposing ? -1 : RECOMMENDED_QUESTION_LENGTH}
         // The design system shows the grip only on hover when there is no type icon; `[&>svg]:block` keeps it shown and `pl-1` gives it the room the hover would.
-        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: 'pl-1 [&>svg]:block' } : dragHandleProps}
+        dragHandleProps={!locked && (dragHandleProps || overlay) ? { ...dragHandleProps, className: `pl-1 [&>svg]:block ${DRAG_TARGET}` } : dragHandleProps}
         // Nothing can be dragged in a translation, so the card doesn't show the grip on hover either.
         showDragHandle={!locked}
         countLabel={choices ? `${choices}/${MAX_CHOICES} choices` : undefined}
@@ -325,12 +325,12 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
         )}
       </QuestionEditorCard>
       {/* Move the question up or down one place: up at the top of the column beside the card, down at the bottom (Tamy, 2026-12-04). */}
-      {!overlay && !locked && !narrow && (
+      {!overlay && !locked && !inMenu && (
         <div className="absolute inset-y-0 right-0 flex flex-col justify-between">
           {moveButtons}
         </div>
       )}
-      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
+      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${inMenu ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
           Add question
         </AddBelowButton>}
     </section>
