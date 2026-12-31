@@ -1,4 +1,4 @@
-import { createContext, useContext, type MouseEvent } from 'react'
+import { createContext, useContext, type MouseEvent, type PointerEvent } from 'react'
 import { AskAiToggle } from '@discuss-ds/ui'
 import { IconTip } from './IconTip'
 
@@ -13,19 +13,27 @@ export const ASK_AI_TEXT_IDS = { goal: 'goal', audience: 'audience', objectives:
 export const contextAskAiId = (questionId: string) => `context:${questionId}`
 
 /**
- * Tablets and phones (Tamy, 2026-12-31): a tap on a text card tags it in the Ask AI box, as on a question's card, and the card shows as selected while it is. A tap on the text edits it too; one on
- * another button, as the info icon, is only that button's. Null where a click edits the card instead (a wide window, the phone's menu).
+ * A tap on anything in a card, before the control tapped gets it, as several keep their clicks to themselves. What a card's menus and tooltips hold is outside it on the page, though React sends
+ * their clicks through it too: those don't count. A menu's button counts when it is pressed: the menu opens then and takes the rest of the tap, so no click follows.
+ */
+export const tapInside = (onTap: () => void) => ({
+  onClickCapture: (e: MouseEvent) => {
+    if (e.currentTarget.contains(e.target as Node)) onTap()
+  },
+  onPointerDownCapture: (e: PointerEvent) => {
+    const target = e.target as Element
+    if (e.button === 0 && e.currentTarget.contains(target) && target.closest('[aria-haspopup="menu"]')) onTap()
+  },
+})
+
+/**
+ * Tablets and phones (Tamy, 2026-12-31): a tap anywhere in a text card tags it in the Ask AI box, as on a question's card, and the card shows as selected while it is. What was tapped still does
+ * its own thing: the text is edited, the info icon says what the card is for. Null where a click edits the card instead (a wide window, the phone's menu).
  */
 export function useTapToAsk(id?: string) {
   const ask = useContext(AskAiContext)
   if (!ask?.tap || !id) return null
-  return {
-    tagged: ask.ids.includes(id),
-    onClick: (e: MouseEvent) => {
-      const button = (e.target as HTMLElement).closest('button')
-      if (!button || button.getAttribute('aria-label')?.endsWith('. Edit')) ask.tap!(id)
-    },
-  }
+  return { tagged: ask.ids.includes(id), handlers: tapInside(() => ask.tap!(id)) }
 }
 
 /** The Ask AI toggle on a text card's label line: shown while the card is hovered or focused, or while it is on, as on the canvas's cards. Always in the phone's menu, where there is often no hover.

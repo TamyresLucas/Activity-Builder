@@ -1,5 +1,6 @@
 import { Clock, Eye } from '@phosphor-icons/react'
 import { CardMoreMenu } from './CardMoreMenu'
+import { tapInside } from './CardAskAi'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
@@ -73,9 +74,10 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
       // Clickable: it opens the message's settings, so it shows the pointer (Tamy, 2026-11-05).
       className={`group/ask group/editor relative cursor-pointer ${narrow ? '' : 'pr-10 max-lg:pr-0'}`}
       onMouseDown={keepEditing}
+      {...(inMenu ? tapInside(onSelect) : {})}
       onClick={(e) => {
         e.stopPropagation()
-        onSelect()
+        if (!inMenu) onSelect()
       }}
     >
       {/* No padding on the card itself (it has its own): the body has it, so the feedback strip below can run edge to edge like a question card's. */}

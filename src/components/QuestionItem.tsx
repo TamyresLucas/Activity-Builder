@@ -4,6 +4,7 @@ import { useState, type ComponentPropsWithRef } from 'react'
 import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, WarningCircle } from '@phosphor-icons/react'
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { CardMoreMenu } from './CardMoreMenu'
+import { tapInside } from './CardAskAi'
 import { IconTip } from './IconTip'
 import { InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
@@ -145,11 +146,14 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       {...(overlay ? {} : hoverProps)}
       // The whole card is clickable (it opens the question's settings), so it shows the pointer; the text keeps its text cursor.
       className={`group/ask group/editor relative flex items-stretch ${inMenu ? '' : 'pr-10'} ${locked || inMenu ? '' : 'min-h-38'} ${overlay ? 'pointer-events-none cursor-grabbing' : 'cursor-pointer'}`}
+      // On tablets and phones a tap on anything in the card selects it, its buttons and menus included (Tamy, 2026-12-31).
+      {...(inMenu && !overlay ? tapInside(() => onSelect(question.id)) : {})}
       onClick={(e) => {
         e.stopPropagation()
+        if (inMenu) return
         const onControl = (e.target as Element).closest('button, a, input, textarea, select, [role="button"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [contenteditable="true"]')
-        // Not on tablets and phones: the on-screen keyboard would cover the Ask AI box, where the tap has just tagged the question. A tap on the text itself edits it.
-        if (!active && !locked && !overlay && !inMenu && !onControl) setOpenTitle(true)
+        // Not on tablets and phones (above): the on-screen keyboard would cover the Ask AI box, where the tap has just tagged the question. A tap on the text itself edits it.
+        if (!active && !locked && !overlay && !onControl) setOpenTitle(true)
         onSelect(question.id)
       }}
     >

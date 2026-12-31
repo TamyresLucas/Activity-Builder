@@ -98,8 +98,9 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
       tone={findings.some((f) => f.severity === 'blocking') ? 'error' : focused || tap?.tagged ? 'selected' : 'default'}
       className={`group/ask cursor-text ${focused ? 'shadow-lg' : ''}`}
       onMouseDown={keepEditing}
+      {...tap?.handlers}
       onClick={(e) => {
-        if (tap) return tap.onClick(e)
+        if (tap) return
         // A click on the card's padding or label starts the edit, as if the text had been clicked; clicks on the text or the open field are theirs.
         if ((e.target as HTMLElement).closest('button, textarea')) return
         // Not while a review step's rewording is shown (Tamy, 2026-12-04): the editor is hidden then, and one opened under it stayed open, with the old text, after Apply or Dismiss.
@@ -181,8 +182,9 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
       tone={findings.some((f) => f.severity === 'blocking') ? 'error' : tap?.tagged ? 'selected' : 'default'}
       className="group/ask cursor-text"
       onMouseDown={keepEditing}
+      {...tap?.handlers}
       onClick={(e) => {
-        if (tap) return tap.onClick(e)
+        if (tap) return
         // A click on the card's padding or label starts the edit, as if the list had been clicked.
         if (!(e.target as HTMLElement).closest('button, textarea')) setOpen(true)
       }}

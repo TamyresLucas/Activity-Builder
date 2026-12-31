@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
 import { ArrowDown, ArrowUp, CopySimple, DotsThreeVertical, Eye, Plus, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
 
-/** Its clicks and keys don't reach the card, which would select the question and open its settings. */
+/** What is picked in the menu doesn't reach the card; opening it selects the card (`tapInside`). */
 const stop = (e: SyntheticEvent) => e.stopPropagation()
 
 /** What scrolls the study, from a button in it. */
