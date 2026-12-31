@@ -76,7 +76,7 @@ export function UpcomingInterviews() {
                   }
                   action={
                     canJoin(i) ? (
-                      <Button size="sm" variant={timeToJoin(i, now) ? 'default' : 'outline'} className="shrink-0" aria-label={`Join interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Join interview</Button>
+                      <Button size="sm" variant={timeToJoin(i, now) ? 'default' : 'subtle'} className="shrink-0" aria-label={`Join interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Join interview</Button>
                     ) : (
                       // Never primary: it is not a way in yet (Tamy, 2026-12-31).
                       <Button size="sm" variant="outline" className="shrink-0" aria-label={`Request to join interview with ${i.respondent}`}><PaperPlaneTilt aria-hidden /> Request to join</Button>
