@@ -91,7 +91,7 @@ interface Props {
   onLayoutChange: (layout: ChatLayout) => void
   /** Hides the chat (back to the tabs, or a closed column if it was closed before). */
   onCollapse: () => void
-  /** On a phone, where the chat opens over the screen: its X (Tamy, 2026-12-29). */
+  /** Where the Ask AI box opens the chat, on phones and tablets: its X (Tamy, 2026-12-29). */
   onClose?: () => void
   /** On a phone during a review the chat has half the screen (Tamy, 2026-12-29): no header, as the review's card has its own title and X. */
   half?: boolean
@@ -100,8 +100,6 @@ interface Props {
   onFileChange: (file: IntakeFile | null) => void
   /** Phones: the message box shows only once the researcher taps to write, and goes once the message is sent (Tamy, 2026-12-29). Not given on wider windows, where it always shows. */
   writing?: boolean
-  /** The panel's card names it already (tablet widths; `PanelNav`). */
-  noHeader?: boolean
   onWritingChange?: (writing: boolean) => void
   /** Scrolls to and selects a question (by its 1-based number). */
   onSelectQuestion?: (number: number) => void
@@ -394,7 +392,7 @@ function Blocks({
   return <>{message.blocks?.map(render)}</>
 }
 
-export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, noHeader, file, onFileChange: setFile, writing = true, onWritingChange, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
+export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, suggestions, onApplySuggestions, reviewingSuggestions, onShowSuggestion, onAnswerSuggestion, messages, status, draft, onDraftChange, onSend, quotes = [], onRemoveQuote, layout, onLayoutChange, onCollapse, onClose, half, file, onFileChange: setFile, writing = true, onWritingChange, onSelectQuestion, onShowQuestion, onSkipReview, onApplySuggestion, onCreateRecommendation, onResolveReview, starters, activityId, onRestore, onReviewStudy, onEditLast }: Props) {
   /** The review step on screen (`ReviewStepper`), for a message typed while it shows. */
   const reviewStep = useRef<string | null>(null)
   // The last typed request can be edited and asked again (Tamy, 2026-11-20).
@@ -502,7 +500,7 @@ export function ChatPanel({ statusText, onAnswerReview, onCloseSuggestions, sugg
     >
       <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${layout === 'full' ? 'max-w-188' : ''}`}>
       {/* The header row on white, with a bottom border and room under it (Tamy, 2026-11-25). */}
-      {!half && !noHeader && <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
+      {!half && <div className="flex h-14 shrink-0 min-w-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
         {/* One chat per study (2026-11-13): its name, no switcher. In the floating layout the header is where the chat is dragged from. */}
         <p
           className={`min-w-0 flex-1 truncate px-2 text-body-section text-surface-foreground ${layout === 'floating' ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}

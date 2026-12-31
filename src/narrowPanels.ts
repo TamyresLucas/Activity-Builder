@@ -25,9 +25,9 @@ const STUDY_PADDING = 64
 /** The study's least width with its cards at MIN_CARD, px. */
 export const MIN_STUDY_CONTENT = MIN_CARD + CARD_GUTTER + STUDY_PADDING
 
-/** What the window's sides take besides the open panels, px: the rail, or on tablet widths the cards' gaps and the collapsed cards. */
+/** What the window's sides take besides the open panels, px: the rail, or on tablet widths the cards' gaps and the right one's collapsed card (the left has none: the chat is opened from the Ask AI box). */
 const sides = (windowWidth: number, leftOpen: boolean, rightBeside: boolean) =>
-  isTablet(windowWidth) ? (leftOpen ? CARD_GAP : COLLAPSED_CARD) + (rightBeside ? CARD_GAP : COLLAPSED_CARD) : RAIL
+  isTablet(windowWidth) ? (leftOpen ? CARD_GAP : 0) + (rightBeside ? CARD_GAP : COLLAPSED_CARD) : RAIL
 
 export interface PanelLayout {
   /** The right column doesn't fit beside the study: it opens as a drawer over it. */
@@ -74,7 +74,7 @@ const subscribe = (onChange: () => void) => {
 /** A phone (Tailwind's max-md): the builder shows one view at a time. */
 export const isPhone = (windowWidth: number) => windowWidth < FULL_WIDTH_BELOW
 
-/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail (Tamy, 2026-12-30), and the top bar shows the project as a back arrow, without its name. */
+/** Tablet widths (Tailwind's md to lg): the side panels are floating cards, without the rail or the Outline, and Ask AI is the box at the bottom of the study (Tamy, 2026-12-30), and the top bar shows the project as a back arrow, without its name. */
 export const isTablet = (windowWidth: number) => !isPhone(windowWidth) && windowWidth < 1024
 
 export const useWindowWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth)

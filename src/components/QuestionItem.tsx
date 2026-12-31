@@ -328,7 +328,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           {moveButtons}
         </div>
       )}
-      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-md:pointer-events-auto max-md:[&>button]:opacity-100`}>
+      {!locked && !overlay && onAddBelow && <AddBelowButton label={`Add question below question ${index + 1}`} onAdd={() => onAddBelow(index)} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
           Add question
         </AddBelowButton>}
     </section>

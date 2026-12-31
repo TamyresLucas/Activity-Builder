@@ -23,7 +23,7 @@ export function SlidePanel({ open, side, width = PANEL_WIDTH, resizing = false, 
   return (
     <div
       ref={ref}
-      tabIndex={drawer ? -1 : undefined}
+      tabIndex={drawer || floating ? -1 : undefined}
       className={`flex shrink-0 overflow-hidden outline-none ${drawer ? `absolute ${half === 'top' ? 'top-0 bottom-1/2' : half === 'bottom' ? 'top-1/2 bottom-0 border-t border-border' : 'inset-y-0'} ${side === 'left' ? `left-0 z-30 ${open ? 'sheet-enter' : ''}` : 'right-0 z-20'} ${open && !floating ? 'shadow-lg' : ''}` : 'relative'} ${floating ? 'pointer-events-none' : ''} ${resizing || floating ? '' : 'transition-[width] duration-500 ease-in-out motion-reduce:transition-none'} ${side === 'left' ? 'justify-end' : 'justify-start'}`}
       style={{ width: open ? width : 0 }}
       inert={!open || covered}

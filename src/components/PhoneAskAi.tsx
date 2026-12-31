@@ -17,12 +17,12 @@ interface Props {
   onFileChange: (file: IntakeFile | null) => void
   /** The AI is answering: nothing can be sent. */
   busy: boolean
-  /** Opens the chat over the screen: to send what is in the box, or only to read the conversation. */
+  /** Opens the chat, over the screen or on a tablet beside the study: to send what is in the box, or only to read the conversation. */
   onOpen: (then: 'send' | 'read') => void
 }
 
 /**
- * Ask AI on a phone (Tamy, 2026-12-29): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen ("this one", not the chat's large box).
+ * Ask AI on a phone (Tamy, 2026-12-29), and at the bottom of the study's column on a tablet (Tamy, 2026-12-30): the one-line comment box a card's Ask AI opens on a wide window, at the bottom of the screen ("this one", not the chat's large box).
  * The design system's SelectionComment is that box only as a popover, whose outer frame is left out here to save space (Tamy, same day), so this is its look, the AskAiInput pill, made of the system's Textarea and Buttons: AskAiInput has one line and no place for the icons and the tag. It shares the chat's draft and selected card.
  * It is written in where it is: only Send opens the chat, where the reply shows, and the history button, to read (Tamy, same day; a tap used to open it).
  * It floats over the study, which scrolls under it, with a shadow rising from the bottom of the screen between the two (Tamy, same day; it used to cut the study off).

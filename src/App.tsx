@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { FileText, ListBullets, Plus, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
+import { FileText, ListBullets, SlidersHorizontal, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -578,7 +578,7 @@ export default function App() {
   /** The chat's close (X) button: returns to what the column showed before: the tabs, or a closed column that slides shut with the chat still in it. */
   const closeChat = () => {
     // The sidebar chat gives the left panel back to the Outline; a floating or full-screen chat closes.
-    if (chatLayout === 'sidebar') return layout.fullWidth ? setLeftDrawer(false) : setLeftView('outline')
+    if (chatLayout === 'sidebar') return layout.fullWidth ? setLeftDrawer(false) : floating ? setChatCard(false) : setLeftView('outline')
     setRightPanel('activity')
   }
   /** The top bar's right toggle: hides the right column, or shows it again with whatever it was showing (the chat stays the chat; only its own close button leaves it). */
@@ -604,14 +604,16 @@ export default function App() {
   /** The sidebar chat is showing in the left panel. */
   const chatInColumn = leftView === 'chat' && chatLayout === 'sidebar'
   const windowWidth = useWindowWidth()
-  /** Tablet widths: each side panel is a floating card that collapses to a small one of icons, like the project page's navigation, in place of the rail and the top bar's buttons (Tamy, 2026-12-30). */
+  /** Tablet widths: the right panel is a floating card that collapses to a small one of icons, like the project page's navigation, in place of the top bar's button; on the left there is only the chat, a card opened from the Ask AI box, without the rail or the Outline (Tamy, 2026-12-30). */
   const floating = isTablet(windowWidth)
   /** The study's tabs are open in the drawer, or in the floating card, which only the researcher opens and collapses, beside the study or over it. Apart from `activityOpen`, so the column is as the researcher left it when the window is wide again. */
   const [drawerOpen, setDrawerOpen] = useState(false)
+  /** Tablet widths: the chat's card is open. Apart from `sideOpen`, so a wide window has its left panel as it was left. */
+  const [chatCard, setChatCard] = useState(false)
   /** The chat is as wide as it was dragged, or less where the study would keep too little room. */
   const maxChat = widestChat(windowWidth, MAX_ASK_AI)
   const chatWidth = Math.min(askAiWidth, maxChat)
-  const widths = panelWidths(windowWidth, { left: !sideOpen ? null : chatInColumn ? { chat: chatWidth } : 'outline', outline: outlineDragged, right: rightDragged, rightShown: (floating ? drawerOpen : activityOpen) || hasSettings })
+  const widths = panelWidths(windowWidth, { left: !(floating ? chatCard && chatInColumn : sideOpen) ? null : chatInColumn ? { chat: chatWidth } : 'outline', outline: outlineDragged, right: rightDragged, rightShown: (floating ? drawerOpen : activityOpen) || hasSettings })
   const layout = widths.layout
   /** Small windows (Tamy, 2026-12-29): the left panel is a drawer too. Apart from `sideOpen` for the same reason. Only one drawer is open at a time. */
   const [leftDrawer, setLeftDrawer] = useState(false)
@@ -619,6 +621,11 @@ export default function App() {
     if (!layout.drawer && !floating) setDrawerOpen(false)
     if (!layout.fullWidth) setLeftDrawer(false)
   }, [layout.drawer, layout.fullWidth, floating])
+  // A window made narrower keeps the chat it was showing, a review being answered included.
+  useEffect(() => {
+    setChatCard(floating && sideOpen && chatInColumn)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floating])
   // In a small window selecting a card doesn't open its settings (they would cover the text being edited): the card's Settings button does.
   /** The study text the open review step is about, if it is one: on a phone only its card shows. */
   const [reviewField, setReviewField] = useState<BriefStepField | null>(null)
@@ -631,7 +638,8 @@ export default function App() {
   }
   const showLeft = () => {
     if (!layout.fullWidth) {
-      setSideOpen(true)
+      if (floating) setChatCard(true)
+      else setSideOpen(true)
       setLeftKept(hasSettings)
       return
     }
@@ -734,43 +742,28 @@ export default function App() {
       setLeftView('chat')
       showLeft()
     } else if (!reviewOpen && leftBeforeReview.current !== null) {
-      // On a phone the chat stays, with what the review ended on.
-      if (!layout.fullWidth) setLeftView(leftBeforeReview.current)
-      // What its last step showed above the chat closes with it.
-      else setDrawerOpen(false)
+      // Where there is no Outline to go back to (tablets and phones) the chat stays, with what the review ended on.
+      if (!layout.fullWidth && !floating) setLeftView(leftBeforeReview.current)
+      // On a phone what its last step showed above the chat closes with it.
+      if (layout.fullWidth) setDrawerOpen(false)
       leftBeforeReview.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reviewOpen])
   /** A question's settings are in the drawer: the left panel steps aside, so the question stays in view beside them. Never during a review, which is answered in that panel's chat. */
   const leftAside = layout.drawer && !layout.fullWidth && hasSettings && !reviewOpen && !leftKept
-  // On a phone the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29).
-  const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : sideOpen && !leftAside
-  const toggleLeft = () => (!leftShown ? showLeft() : layout.fullWidth ? setLeftDrawer(false) : setSideOpen(false))
+  // On phones and tablets the left panel only holds the chat: the Outline isn't shown there (Tamy, 2026-12-29 and 2026-12-30).
+  const leftShown = layout.fullWidth ? leftDrawer && chatInColumn : (floating ? chatCard && chatInColumn : sideOpen) && !leftAside
+  const toggleLeft = () => (leftShown ? setSideOpen(false) : showLeft())
   /** The right one's collapsed card keeps its place under an open drawer, so the study doesn't move when it opens. */
   const rightCollapsed = floating && (layout.drawer || !rightOpen)
   const gap = floating ? CARD_GAP : 0
-  // Collapsed, a card shows nothing as selected: none of its views is open (Tamy, 2026-12-30).
-  const leftNav = (
-    <PanelNav
-      side="left"
-      open={leftShown}
-      onToggle={toggleLeft}
-      items={[
-        { label: 'Outline', icon: <ListBullets />, selected: leftShown && !chatInColumn, onClick: () => { setLeftView('outline'); showLeft() } },
-        // Collapsed, the Outline's Add Question is out of reach: the card has it, above Ask AI (Tamy, 2026-12-30). Open, the Outline has its own.
-        ...(!leftShown && !locked ? [{ label: 'Add Question', icon: <Plus />, selected: false, action: true, onClick: () => addQuestion() }] : []),
-        { label: 'Ask AI', icon: <Sparkle weight={leftShown && chatInColumn ? 'fill' : 'regular'} />, selected: leftShown && chatInColumn, onClick: openChat },
-      ]}
-    />
-  )
-  /** The study's tabs, as the right card's navigation. A tab picked in the collapsed card opens it. */
+  /** The study's tabs, as the right card's navigation. A tab picked in the collapsed card opens it. Collapsed, it shows nothing as selected: none of its views is open (Tamy, 2026-12-30). */
   const rightNav = (open: boolean) => {
     const shown = open ? shownTab(studyTab, activity) : null
     const item = (tab: StudyTab, label: string, Icon: typeof FileText) => ({ label, icon: <Icon weight={shown === tab ? 'fill' : 'regular'} />, selected: shown === tab, onClick: () => { setStudyTab(tab); if (!open) showStudyTabs() } })
     return (
       <PanelNav
-        side="right"
         open={open}
         onToggle={toggleRight}
         items={[item('summary', 'Summary', FileText), item('settings', 'Settings', SlidersHorizontal), ...(METHODS[activity.method].options.interviewer ? [item('moderator', 'AI Moderator', Sparkle)] : [])]}
@@ -783,8 +776,8 @@ export default function App() {
       key={chatInColumn ? 'chat' : 'outline'}
       side="left"
       className={floating ? 'absolute inset-y-0 right-0' : 'relative -ml-1'}
-      onCollapse={() => setSideOpen(false)}
-      reopen={floating ? PANEL_NAV.left : 'Show outline'}
+      onCollapse={() => (floating ? closeChatPanel() : setSideOpen(false))}
+      reopen={floating ? 'Open the conversation' : 'Show outline'}
       onDragging={setResizing}
       {...(chatInColumn
         ? { label: 'Resize the AI assistant', width: chatWidth, min: MIN_ASK_AI, max: maxChat, onResize: setAskAiWidth }
@@ -800,8 +793,9 @@ export default function App() {
   const behindDrawer = layout.fullWidth && rightOpen && !leftShown
   /** Phones: a review is answered in a chat that covers the lower half of the screen, with what its step is about above it (Tamy, 2026-12-29). */
   const phoneReview = leftShown && layout.fullWidth && reviewOpen
-  /** Phones: the chat box at the bottom opens the chat over the screen (Tamy, 2026-12-29). Rendered at once, so the tap that opened it can put the keyboard in the chat. */
-  const phoneAskAiShown = layout.fullWidth && !creating && stage === 'design' && !leftShown
+  /** Phones, and tablets since 2026-12-30 (Tamy): the Ask AI box at the bottom, which opens the chat: over the screen on a phone (2026-12-29), as a card beside the study on a tablet. */
+  const askAiBox = layout.fullWidth || floating
+  const askAiBoxShown = askAiBox && !creating && stage === 'design' && !leftShown
   /** Phones: the open assistant has the whole screen, without the top bar (Tamy, 2026-12-29). */
   const phoneChatOpen = layout.fullWidth && !creating && stage === 'design' && leftShown
   const phoneAskAi = useRef<HTMLDivElement>(null)
@@ -817,7 +811,7 @@ export default function App() {
     box.focus({ preventScroll: true })
     box.setSelectionRange(box.value.length, box.value.length)
   }
-  const openPhoneChat = (then: 'send' | 'read') => {
+  const openFromBox = (then: 'send' | 'read') => {
     flushSync(() => {
       openChat()
       setPhoneWriting(then !== 'read')
@@ -828,8 +822,8 @@ export default function App() {
     leftDrawerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Send"]')?.click()
   }
   /** Its X shows what was under it again. The keyboard's place is kept, without opening a phone's on-screen one. */
-  const closePhoneChat = () => {
-    flushSync(() => setLeftDrawer(false))
+  const closeChatPanel = () => {
+    flushSync(() => (floating ? setChatCard(false) : setLeftDrawer(false)))
     phoneAskAi.current?.focus({ preventScroll: true })
   }
   /** Coming back from Launch, Design is as it was left; picked in the menu while it shows, it goes back to its questions. */
@@ -1318,7 +1312,7 @@ export default function App() {
   }
 
   const toggleAskAi = (id: string, pressed: boolean) => {
-    if (layout.fullWidth) return setQuotes((q) => [...q.filter((x) => x.comment), ...(pressed ? [{ id, comment: '' }] : [])])
+    if (askAiBox) return setQuotes((q) => [...q.filter((x) => x.comment), ...(pressed ? [{ id, comment: '' }] : [])])
     if (!pressed) {
       setQuotes((q) => q.filter((x) => x.comment || x.id !== id))
       return setCommentFor(null)
@@ -1893,11 +1887,10 @@ export default function App() {
           layout={chatLayout}
           onLayoutChange={changeChatLayout}
           onCollapse={closeChat}
-          onClose={layout.fullWidth && chatInColumn ? closePhoneChat : undefined}
+          onClose={askAiBox && chatInColumn ? closeChatPanel : undefined}
           half={phoneReview}
           file={chatFile}
           onFileChange={setChatFile}
-          noHeader={floating && chatInColumn}
           writing={layout.fullWidth && chatInColumn ? phoneWriting : undefined}
           onWritingChange={layout.fullWidth && chatInColumn ? writeInPhoneChat : undefined}
           quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
@@ -2003,6 +1996,19 @@ export default function App() {
       dispatch({ type: 'UPDATE_META', updates: { backgroundContext: wanted } })
     },
   }
+  const askAiBoxView = (
+    <PhoneAskAi
+      ref={phoneAskAi}
+      draft={draft}
+      onDraftChange={setDraft}
+      quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
+      onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
+      onOpen={openFromBox}
+      file={chatFile}
+      onFileChange={setChatFile}
+      busy={chat.status !== 'idle'}
+    />
+  )
   return (
     <TooltipProvider>
       <ToastProvider>
@@ -2121,16 +2127,13 @@ export default function App() {
                 onClick={openChat}
               />
             </NavRail>}
-            {floating && !leftShown && <div className="flex shrink-0 py-6 pl-4">{leftNav}</div>}
             {loadingStudy ? (
               <BuilderLoading floating={floating} left={leftShown && !layout.fullWidth ? (chatInColumn ? chatWidth : widths.outline) + gap : 0} right={rightOpen && !layout.drawer ? widths.right + gap : 0} />
             ) : (<>
             <div className="flex shrink-0" inert={behindDrawer}>
             <SlidePanel ref={leftDrawerRef} drawer={layout.fullWidth} open={leftShown} side="left" floating={floating} width={`calc(${chatInColumn ? ASK_AI_WIDTH : 'var(--left-panel-width)'} + ${gap}px)`} resizing={resizing || layout.fullWidth} half={phoneReview ? 'bottom' : undefined}>
               <div className={floating ? 'flex min-h-0 w-full flex-col py-6 pl-4' : 'contents'}>
-              {/* The chat fills the height; the Outline's card is as tall as its list. */}
-              <div className={floating ? `${FLOATING_CARD} ${chatInColumn ? 'h-full [&>aside]:flex-1' : ''}` : 'contents'}>
-              {floating && leftNav}
+              <div className={floating ? `${FLOATING_CARD} h-full [&>aside]:flex-1` : 'contents'}>
               {chatInColumn ? renderChat() : (
               <OutlinePanel
                 activity={view}
@@ -2147,7 +2150,6 @@ export default function App() {
                 onCreateQuestion={createNewQuestion}
                 aiReview={locked ? undefined : { busy: chat.status !== 'idle', onRun: runQualityCheck }}
                 noteRequest={noteRequest}
-                noTitle={floating}
               />
               )}
               {floating && leftEdge}
@@ -2160,6 +2162,7 @@ export default function App() {
             {/* The canvas column. */}
             {/* With the left panel aside, the study keeps clear of the drawer. */}
             <div className={`flex min-w-0 flex-1 flex-col ${phoneReview ? 'h-1/2 self-start' : ''} transition-[padding] duration-500 ease-in-out motion-reduce:transition-none`} style={{ paddingRight: leftAside ? widths.right + gap - (rightCollapsed ? COLLAPSED_CARD : 0) : 0 }} inert={behindDrawer || (layout.fullWidth && leftShown && (!phoneReview || rightOpen))}>
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
             <div ref={scroller} tabIndex={-1} className="min-h-0 min-w-0 flex-1 scroll-pb-(--phone-ask-ai-room) overflow-auto outline-none" onClick={() => select(null)}>
               {/* Beside the panels the cards keep a least width, and this scrolls sideways when there is less room (Tamy, 2026-12-29). */}
               <div className="px-8 pt-16 pb-(--phone-ask-ai-room) has-[main[data-narrow]]:px-4 max-md:pt-8" style={{ minWidth: layout.fullWidth ? undefined : MIN_STUDY_CONTENT }}>
@@ -2189,14 +2192,17 @@ export default function App() {
                 />
               </div>
             </div>
+            {/* On a tablet the Ask AI box is in the study's column, clear of the right card. */}
+            {floating && askAiBoxShown && askAiBoxView}
+            </div>
             </div>
 
             {/* On the right: the activity's tabs or the AI chat, until a question's or the goodbye message's settings replace them. */}
             <SlidePanel ref={drawerRef} open={rightOpen} side="right" floating={floating} width={`calc(${RIGHT_PANEL_WIDTH} + ${gap}px)`} resizing={resizing || layout.fullWidth} drawer={layout.drawer} covered={layout.fullWidth && leftShown && !phoneReview} half={phoneReview ? 'top' : undefined}>
-            <div className={floating ? 'flex min-h-0 w-full flex-col py-6 pr-4' : 'contents'}>
+            <div className={floating ? 'flex min-h-0 w-full flex-col py-6 pr-4' : 'contents'} style={floating ? ({ '--phone-ask-ai-room': '0px' } as React.CSSProperties) : undefined}>
             <div className={floating ? `${FLOATING_CARD} ${layout.drawer ? 'shadow-md' : ''}` : 'contents'}>
             {!layout.fullWidth && (
-              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? PANEL_NAV.right : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 left-0" />
+              <ResizeEdge label="Resize the right panel" side="right" width={widths.right} min={MIN_RIGHT_PANEL} max={widths.maxRight} onResize={setRightWidth} onCollapse={toggleRight} reopen={floating ? PANEL_NAV : 'Show side panel'} onDragging={setResizing} className="absolute inset-y-0 left-0" />
             )}
             {/* The study's text cards on the right pick what to ask the AI about, as the canvas's cards do (Tamy, 2026-11-25). */}
             <AskAiContext.Provider value={{ ids: askAiIds, toggle: toggleAskAi }}>
@@ -2250,19 +2256,7 @@ export default function App() {
             {rightCollapsed && <div className={`flex shrink-0 py-6 pr-4 ${rightOpen ? 'invisible' : ''}`} inert={rightOpen}>{rightNav(false)}</div>}
           </div>
           )}
-          {phoneAskAiShown && (
-            <PhoneAskAi
-              ref={phoneAskAi}
-              draft={draft}
-              onDraftChange={setDraft}
-              quotes={quotes.map((q) => ({ key: q.id, label: quoteLabel(activity, q.id), comment: q.comment }))}
-              onRemoveQuote={(id) => setQuotes((q) => q.filter((x) => x.id !== id))}
-              onOpen={openPhoneChat}
-              file={chatFile}
-              onFileChange={setChatFile}
-              busy={chat.status !== 'idle'}
-            />
-          )}
+          {layout.fullWidth && askAiBoxShown && askAiBoxView}
           </div>)}
         </div>
         <PreviewDialog activity={view} open={previewOpen} onOpenChange={setPreviewOpen} />
@@ -2288,7 +2282,7 @@ export default function App() {
         {/* The design system's persistent message (Figma "Persistent message", ToastInline) in its info variant, on one line with Dismiss and Undo (Tamy, 2026-11-16: the stacked Toast did
             not match), floating at the bottom center (the bottom right is the Ask AI button) and closing by itself after 8 seconds (NoticeTimer). */}
         {notice && (
-          <div role="status" aria-live="polite" className={`fixed bottom-4 ${phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*9+var(--phone-ask-ai,0px))]' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
+          <div role="status" aria-live="polite" className={`fixed bottom-4 ${askAiBoxShown ? 'max-lg:bottom-[calc(var(--sys-space-unit)*9+var(--phone-ask-ai,0px))]' : 'max-md:bottom-20'} left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 shadow-lg`}>
             <NoticeTimer key={notice.n} onDone={() => setNotice(null)} />
             <ToastInline
               variant="info"
@@ -2377,7 +2371,7 @@ export default function App() {
             }
           />
         )}
-        <ToastViewport className={phoneAskAiShown ? 'max-md:bottom-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai,0px))]' : 'max-md:bottom-16'} />
+        <ToastViewport className={askAiBoxShown ? 'max-lg:bottom-[calc(var(--sys-space-unit)*5+var(--phone-ask-ai,0px))]' : 'max-md:bottom-16'} />
         </TranslationSyncContext.Provider>
         </ReviewProposalContext.Provider>
         </ProofreadContext.Provider>

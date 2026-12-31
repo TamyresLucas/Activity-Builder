@@ -180,7 +180,7 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
           </div>
         )}
       </Card>
-      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={`${narrow ? 'right-0' : 'right-10'} max-md:pointer-events-auto max-md:[&>button]:opacity-100`}>
+      {onAddBelow && <AddBelowButton label={`Add question below ${label.toLowerCase()}`} onAdd={onAddBelow} className={`${narrow ? 'right-0' : 'right-10'} max-lg:pointer-events-auto max-lg:[&>button]:opacity-100`}>
           Add question
         </AddBelowButton>}
     </section>

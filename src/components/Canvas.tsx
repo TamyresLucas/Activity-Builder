@@ -273,7 +273,7 @@ export function Canvas({ phone, intro, activity, selectedId, focusedId, proposal
       {/* Gone once Apply has added it (the review may still be open). */}
       {proposal?.add && proposal.id === 'new' && !added && <GhostQuestionCard kind={proposal.add.kind} text={proposal.add.text} options={proposal.add.options} method={activity.method} />}
 
-      {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. On a phone, with no hover and no Outline, the button
+      {/* No Add question button under the questions (Tamy, 2026-12-04): the button under each hovered card, and the Outline's Add Question, add one. Below 1024px, with no Outline and often no hover, the button
           under every card always shows (Tamy, 2026-12-29). */}
 
       {shows('goodbye') && <MessageCard
