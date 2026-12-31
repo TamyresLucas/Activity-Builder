@@ -36,7 +36,7 @@ export function UpcomingInterviews() {
               <li key={i.id} className="flex flex-col items-start gap-2 rounded-md border border-border p-4 text-body-small text-surface-foreground">
                 <div className="flex w-full items-start justify-between gap-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-ui-label">{i.respondent}</span>
+                    <span className="text-body-section">{i.respondent}</span>
                     <span className="flex items-center gap-1.5">
                       <span role="img" aria-label={MARKETS[i.market].name}>{MARKETS[i.market].flag}</span>
                       {i.language}
@@ -70,7 +70,7 @@ export function UpcomingInterviews() {
 const InterviewMenu = ({ interview }: { interview: UpcomingInterview }) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="icon-sm" className="-my-1 shrink-0 [&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${interview.respondent}`}>
+      <Button variant="ghost" size="icon-sm" className="-my-0.5 shrink-0 [&_svg]:size-5 hover:bg-linear-to-r hover:from-overlay-dark-5 hover:to-overlay-dark-5" aria-label={`More for ${interview.respondent}`}>
         <DotsThreeVertical aria-hidden />
       </Button>
     </DropdownMenuTrigger>
