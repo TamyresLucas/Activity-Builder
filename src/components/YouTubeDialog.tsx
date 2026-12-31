@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, ImagePreview, Input } from '@discuss-ds/ui'
+import { Plus } from '@phosphor-icons/react'
 import { templateLeadIn } from '../ai/videoLeadIn'
 import type { Stimulus } from '../types'
 import { fetchVideoDetails, formatLength, parseYouTubeUrl, readVideoLength, type VideoDetails, type YouTubeLink } from '../youtube'
@@ -128,6 +129,7 @@ export function YouTubeDialog({ open, onOpenChange, onAdd }: Props) {
             Cancel
           </Button>
           <Button onClick={add} disabled={lookup.state !== 'found'}>
+            <Plus size={16} aria-hidden />
             Add video
           </Button>
         </DialogFooter>

@@ -25,7 +25,7 @@ import { AskAiInput,
   QuoteChip,
   ChatMarkdown,
 } from '@discuss-ds/ui'
-import { ChatCircle, CheckCircle, Copy, Lightbulb, Minus, Warning, X } from '@phosphor-icons/react'
+import { ChatCircle, Check, CheckCircle, Copy, Lightbulb, Minus, Plus, Warning, X } from '@phosphor-icons/react'
 import { BRIEF_STEP_LABELS, type BriefStepField, type ChatBlock, type ChatMessage, type ChatStatus, type MissingInputs } from '../ai/useGeminiChat'
 import type { IntakeFile } from '../ai/intake'
 import { ASK_AI_WIDTH } from './SlidePanel'
@@ -365,6 +365,7 @@ function Blocks({
             action={
               i.suggestion ? (
                 <Button size="sm" variant="outline" disabled={i.applied} onClick={() => onApply?.(message.id, i.number)}>
+                  <Check size={16} aria-hidden />
                   {i.applied ? 'Applied' : 'Apply'}
                 </Button>
               ) : undefined
@@ -382,6 +383,7 @@ function Blocks({
             note={r.note}
             action={
               <Button size="sm" disabled={r.added} onClick={() => onCreate?.(message.id, r)}>
+                {r.added ? <Check size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
                 {r.added ? 'Added' : 'Create'}
               </Button>
             }

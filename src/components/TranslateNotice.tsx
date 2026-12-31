@@ -1,4 +1,5 @@
 import { Button, ToastInline } from '@discuss-ds/ui'
+import { Translate } from '@phosphor-icons/react'
 import type { TranslateScope } from '../ai/translate'
 import { scopeId, useTranslationSync } from '../translationSync'
 
@@ -11,6 +12,7 @@ export function TranslateNotice({ scope }: { scope: TranslateScope }) {
       variant="warning"
       actions={
         <Button size="sm" variant="outline" disabled={sync.busy !== null} aria-busy={translating} onClick={() => sync.translate(scope)}>
+          <Translate size={16} aria-hidden />
           {translating ? 'Translating…' : 'Translate'}
         </Button>
       }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { Button, CheckboxField, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@discuss-ds/ui'
+import { Trash } from '@phosphor-icons/react'
 
 /** What the confirmation says: the title names the action ("Delete the consent form?"), the body says exactly what is deleted, and the button repeats the verb. */
 export interface DeleteRequest {
@@ -59,6 +60,7 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
                 close()
               }}
             >
+              <Trash size={16} aria-hidden />
               {request?.confirmLabel ?? 'Delete'}
             </Button>
           </DialogFooter>

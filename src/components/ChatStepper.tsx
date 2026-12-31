@@ -236,6 +236,7 @@ export function ChatStepper({
               })}
               {index === last && !onPick && (
                 <Button type="button" size="sm" disabled={disabled} onClick={() => onDone(answers)}>
+                  <Check size={16} aria-hidden />
                   {doneLabel}
                 </Button>
               )}

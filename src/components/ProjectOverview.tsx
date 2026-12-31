@@ -55,20 +55,21 @@ import {
   CaretDown,
   CaretRight,
   Certificate,
-  Check,
-  Copy,
-  CopySimple,
   ChartBar,
   ChartDonut,
+  Check,
   ClipboardText,
+  Compass,
+  Copy,
+  CopySimple,
   DotsThreeVertical,
   DownloadSimple,
   EnvelopeSimple,
   Eye,
   Files,
   FolderOpen,
-  Globe,
   GearSix,
+  Globe,
   House,
   Images,
   Lightbulb,
@@ -79,12 +80,16 @@ import {
   PaperPlaneTilt,
   PencilSimple,
   PencilSimpleLine,
+  Play,
+  Plus,
   PresentationChart,
-  SmileyMeh,
   Sliders,
+  SmileyMeh,
   Tag as TagIcon,
+  Trash,
   UserCircle,
   Users,
+  VideoCamera,
   X,
 } from '@phosphor-icons/react'
 import { AccountMenu } from './AccountMenu'
@@ -173,7 +178,7 @@ const PROJECT_ITEMS = [
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
   // With interviews listed, their Join is the primary button (Tamy, 2026-12-31).
   const interviewActions = <><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button variant={HAS_UPCOMING ? 'outline' : 'default'} aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>
-  const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>
+  const roomActions = <><Button variant="outline"><VideoCamera aria-hidden /> <LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline"><VideoCamera aria-hidden /> Join Room</Button></>
   const { viewport, covering } = useCovering()
   /** The recordings uploaded from elsewhere: five placeholders and the ones added here, until the page is left. */
   const [uploaded, setUploaded] = useState(5)
@@ -271,8 +276,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               title="Asynchronous Studies"
               actions={
                 <>
-                  <Button onClick={onNewInterview}>New AI Interview</Button>
-                  <Button>New Self-Paced Study <CaretDown aria-hidden /></Button>
+                  <Button onClick={onNewInterview}><Plus aria-hidden /> New AI Interview</Button>
+                  <Button><Plus aria-hidden /> New Self-Paced Study <CaretDown aria-hidden /></Button>
                 </>
               }
             >
@@ -431,7 +436,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               actions={
                 <>
                   <Button variant="ghost" aria-label="Learn more about uploads">Learn more</Button>
-                  <Button variant="outline" aria-label="Watch uploaded recordings">Watch</Button>
+                  <Button variant="outline" aria-label="Watch uploaded recordings"><Play aria-hidden /> Watch</Button>
                 </>
               }
               // A status, so a finished upload's new count is announced. The space used is a placeholder.
@@ -474,7 +479,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
-            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights">Explore</Button>}>
+            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights"><Compass aria-hidden /> Explore</Button>}>
               {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
                   rounded track crops it, and a 2px line in the surface token (white, or the dark surface in
                   dark mode) separates the two (Tamy, 2026-11-30). */}
@@ -778,6 +783,7 @@ function RenameDialog({ study, onSave, onCancel }: { study: { id: string; name: 
             Cancel
           </Button>
           <Button disabled={!valid} onClick={save}>
+            <Check aria-hidden />
             Save
           </Button>
         </DialogFooter>
@@ -903,6 +909,7 @@ function DeleteDialog({ study, onDelete, onCancel }: { study: { id: string; name
             Cancel
           </Button>
           <Button variant="destructive" onClick={onDelete}>
+            <Trash aria-hidden />
             Delete study
           </Button>
         </DialogFooter>

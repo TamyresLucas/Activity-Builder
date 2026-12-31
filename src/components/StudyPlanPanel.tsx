@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button, Switch } from '@discuss-ds/ui'
-import { CaretDown, CaretUp, CheckCircle, Circle } from '@phosphor-icons/react'
+import { CaretDown, CaretUp, CheckCircle, Circle, Hammer } from '@phosphor-icons/react'
 import { AudienceText } from './AudienceTopicCard'
 import { GradientSpinner } from './BuildSteps'
 import { CardAskAi } from './CardAskAi'
@@ -161,6 +161,7 @@ export function StudyPlanPanel({ proposal, cards, working, onBuild, showBuild, i
             </span>
           )}
           <Button variant={allDone ? 'default' : 'outline'} disabled={!onBuild || building} onClick={onBuild}>
+            <Hammer size={16} aria-hidden />
             Build study
           </Button>
         </footer>

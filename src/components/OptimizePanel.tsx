@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, DiffText } from '@discuss-ds/ui'
-import { Info, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
+import { Info, PencilSimple, Sparkle, Warning, WarningCircle } from '@phosphor-icons/react'
 import { useQuality } from '../quality/QualityContext'
 import { canApply, noteTypeOf, type NewQuestionNote, type OptimizeNote } from '../quality/optimize'
 import { editActions } from '../quality/noteActions'
+import { FixIcon } from './fixIcon'
 
 /** The notes whose one recommendation is to combine questions (the same rules as on the cards). */
 const COMBINE_RULES = new Set(['QLT-OBJCOMBINE', 'ERR-16', 'QLT-MERGE'])
@@ -300,11 +301,13 @@ export function OptimizePanel({
                           setOpen(null)
                         }}
                       >
+                        <PencilSimple size={16} aria-hidden />
                         {a.label}
                       </Button>
                     ))}
                   {canApply(note) && (
                     <Button size="sm" disabled={busy} aria-busy={busy} onClick={() => void apply(note)}>
+                      <FixIcon label={actionLabel(note, busy)} />
                       {actionLabel(note, busy)}
                     </Button>
                   )}

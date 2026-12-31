@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { inferBackground } from './background'
 import { writeBackground } from './ai/writeBackground'
 import { Button, NavRail, NavRailItem, Toast, ToastAction, ToastInline, ToastProvider, ToastViewport, TooltipProvider, SelectionComment } from '@discuss-ds/ui'
-import { ListBullets, Sparkle } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowSquareOut, ListBullets, Sparkle } from '@phosphor-icons/react'
 import { AskAiContext } from './components/CardAskAi'
 import { askAiPrefix, quoteLabel, quotedMessage } from './askAiQuotes'
 import { useActivity } from './state/useActivity'
@@ -2341,6 +2341,7 @@ export default function App() {
                     Dismiss
                   </Button>
                   <Button size="sm" variant="outline" onClick={undoNotice}>
+                    <ArrowCounterClockwise size={16} aria-hidden />
                     Undo
                   </Button>
                 </>
@@ -2388,6 +2389,7 @@ export default function App() {
                       openActivity(id)
                     }}
                   >
+                    <ArrowSquareOut size={16} aria-hidden />
                     Open
                   </Button>
                 </ToastAction>

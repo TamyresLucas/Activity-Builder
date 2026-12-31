@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AskAiInput, Badge, Button, DiffText } from '@discuss-ds/ui'
-import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
 
 interface Props {
   /** A thumbs up confirms what the AI inferred (the tag goes). */
@@ -187,6 +187,7 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
                   setCard(false)
                 }}
               >
+                <ArrowCounterClockwise size={16} aria-hidden />
                 Revert to original
               </Button>
             </div>

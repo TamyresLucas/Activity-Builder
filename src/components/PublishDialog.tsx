@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@discuss-ds/ui'
+import { PaperPlaneTilt } from '@phosphor-icons/react'
 import type { ActivityListItem } from '../state/useActivity'
 
 /**
@@ -24,7 +25,7 @@ export function PublishDialog({ study, onPublish, onCancel }: { study: Pick<Acti
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button onClick={onPublish}>Publish</Button>
+          <Button onClick={onPublish}><PaperPlaneTilt size={16} aria-hidden /> Publish</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

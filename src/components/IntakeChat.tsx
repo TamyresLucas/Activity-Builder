@@ -21,7 +21,7 @@ import {
   ChatMarkdown,
 } from '@discuss-ds/ui'
 import { useInView } from './useInView'
-import { ArrowClockwise, CaretDown, CaretUp, Copy } from '@phosphor-icons/react'
+import { ArrowClockwise, CaretDown, CaretUp, Check, Copy, Plus } from '@phosphor-icons/react'
 import { useReplyVotes } from './ReplyVotes'
 import { AudienceTopicCard } from './AudienceTopicCard'
 import { BRIEF_SUPPORT, BriefCard, withoutCardBullets } from './BriefCard'
@@ -233,6 +233,7 @@ function SettingsChoices({ method, proposal, mode, ranking, list = false, typed,
                 Back to the list
               </Button>
               <Button size="sm" disabled={typeName.trim().length < 3} onClick={() => choose(addCustomResearchType(typeName, typeDescription).id)}>
+                <Plus size={16} aria-hidden />
                 Add and use
               </Button>
             </div>
@@ -348,6 +349,7 @@ function MultiChoices({ question, choices, disabled, onTicked, onConfirm }: { qu
           }}
         />
         <Button size="sm" disabled={disabled || sending || !picked.length} onClick={() => onConfirm(picked)}>
+          <Check size={16} aria-hidden />
           Confirm
         </Button>
       </div>

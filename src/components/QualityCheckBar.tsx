@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@discuss-ds/ui'
+import { Check } from '@phosphor-icons/react'
 import { fixableOn } from '../quality/aiNotes'
 import { inlineMarks } from '../quality/inline'
 import { groupByComponent } from './FeedbackList'
@@ -39,6 +40,7 @@ export function QualityCheckBar({ findings, units }: { findings: Finding[]; unit
           void applyAll(fixable[0].target).finally(() => setBusy(false))
         }}
       >
+        <Check size={16} aria-hidden />
         {busy ? 'Applying…' : 'Apply all'}
       </Button>
     </div>

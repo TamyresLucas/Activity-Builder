@@ -42,7 +42,7 @@ import {
   TooltipTrigger,
   type DataTableColumnDef,
 } from '@discuss-ds/ui'
-import { CaretDown, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, UserPlus } from '@phosphor-icons/react'
+import { CaretDown, Check, Copy, DotsThreeVertical, DownloadSimple, FileText, Info, LinkSimple, PencilSimple, Tag as TagIcon, Trash, UserPlus } from '@phosphor-icons/react'
 import avatarUrl from '../assets/avatar.png'
 import { SessionTable, type SessionFilter } from './SessionTable'
 
@@ -252,7 +252,7 @@ function CardTranscript({ row }: InterviewCell) {
   const { nameOf, available } = use(InterviewContext)!
   const s = row.original
   return available(s) ? (
-    <Button variant="outline" size="sm" aria-label={`View transcript of ${s.people.Respondent?.[0] ?? 'the interview'}, ${nameOf(s.id)}`}>View transcript</Button>
+    <Button variant="outline" size="sm" aria-label={`View transcript of ${s.people.Respondent?.[0] ?? 'the interview'}, ${nameOf(s.id)}`}><FileText aria-hidden /> View transcript</Button>
   ) : (
     <None>{s.recorded ? 'N/A' : 'Not recorded'}</None>
   )
@@ -785,6 +785,7 @@ function RenameInterviewDialog({ name, onSave, onCancel, onCloseAutoFocus }: { o
             Cancel
           </Button>
           <Button disabled={!trimmed} onClick={save}>
+            <Check aria-hidden />
             Save
           </Button>
         </DialogFooter>
@@ -809,6 +810,7 @@ function DeleteRecordingDialog({ name, onDelete, onCancel, onCloseAutoFocus }: {
             Cancel
           </Button>
           <Button variant="destructive" onClick={onDelete}>
+            <Trash aria-hidden />
             Delete recording
           </Button>
         </DialogFooter>
