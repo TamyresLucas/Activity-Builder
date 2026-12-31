@@ -3,6 +3,11 @@
 What changed in Activity Builder, newest first, one section per day. Each entry is a commit's subject. Entries before 2026-10-30 were generated from the git history; from then on every commit adds its own line here (see CLAUDE.md, "Changelog").
 
 ## 2026-12-31
+- On the project page, Copy Link and Join Room go under the translator options when they don't fit beside the Personal Meeting Room title.
+- On the project page, Invites and Schedule are side by side on phones too.
+- Under 1024px, a question's ⋮ menu has Add stimulus, which opens its settings at Stimulus.
+- The Inferred tag and its thumbs are at the bottom of a card instead of beside its title.
+- Under 1024px: typing in a long text no longer jumps back to its start; a question added from a card's ⋮ menu scrolls into view; the ⋮ shows on a phone held sideways; hovering an underlined mistake no longer selects its card.
 - The project page's Latest Insight shows a photo of someone speaking to the camera instead of the meal kit ad, and one tap on a video's large play button plays it on touch screens.
 - A video's large play button is a near-black circle with a white icon in both themes, over 10:1 on any frame, and the project page's Latest Insight shows a sample clip.
 - On the project page, the Insights card's button says Explore and sits at the right of the title at every width, phones included.

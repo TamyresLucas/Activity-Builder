@@ -2,7 +2,7 @@ import { Clock, Eye } from '@phosphor-icons/react'
 import { CardMoreMenu } from './CardMoreMenu'
 import { tapInside } from './CardAskAi'
 import { IconTip } from './IconTip'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { improvedFor, useImprovements } from '../improvements'
 import { useHover } from '../hover'
 import { isPhone, isTablet, useWindowWidth } from '../narrowPanels'
@@ -105,8 +105,6 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            {improved && <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} />}
-            {!improved && onConfirmInferred && <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
           </div>
           {/* Same reveal as a question's header actions; no duplicate or delete here. Ask AI sits in the card's top-right corner, as on the
               question cards (Tamy, 2026-12-18; it was beside the card); while it is on, the actions stay showing. */}
@@ -174,6 +172,11 @@ export function MessageCard({ id, label, title, titlePlaceholder, value, placeho
         {/* A review step's proposed rewording, read inline in the text's place (reviewProposal.ts). */}
         {proposed && <DiffText before={value} after={proposed} className="text-body-base text-surface-foreground" />}
         </div>
+        {(improved || onConfirmInferred) && (
+          <InferredRow>
+            {improved ? <InferredTag improved={[improved]} onConfirm={() => keep(id)} onReject={(wanted) => reject(id, wanted)} onRevert={() => revert(id)} /> : <InferredTag onConfirm={onConfirmInferred} onReject={onRejectInferred} />}
+          </InferredRow>
+        )}
         {note && <p className="text-ui-caption text-secondary-muted-foreground">{note}</p>}
         </div>
         {/* The same bottom strip a question card has for its errors, content mistakes and suggestions. */}

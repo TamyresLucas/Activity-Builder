@@ -1,6 +1,6 @@
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { AskAiToggle, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip, TooltipContent, TooltipTrigger } from '@discuss-ds/ui'
-import { ArrowDown, ArrowUp, CopySimple, DotsThreeVertical, Eye, Plus, SlidersHorizontal } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, CopySimple, DotsThreeVertical, Eye, ImageSquare, Plus, SlidersHorizontal } from '@phosphor-icons/react'
 import { moveInPlace } from '../moveInPlace'
 
 /** What is picked in the menu doesn't reach the card; opening it selects the card (`tapInside`). */
@@ -18,6 +18,8 @@ interface Props {
   order?: { index: number; count: number; onMove: (toIndex: number) => void }
   /** Phones: opens the card's settings, as selecting the card doesn't there. */
   onSettings?: () => void
+  /** Opens the question's settings at Stimulus, to add one (Tamy, 2026-12-31). */
+  onAddStimulus?: () => void
   /** Adds a question right below this card. */
   onAddBelow?: () => void
   onDuplicate?: () => void
@@ -28,7 +30,7 @@ interface Props {
  * Tablets and phones only: the actions of a card that has more than one (a question, the welcome, the goodbye) behind one icon button like the studies' More menu (Tamy, 2026-12-31). Without a handler an action isn't offered. There a question is moved by dragging its tag; Move up and Move down are
  * here because dragging can't be the only way (WCAG 2.5.7). They keep the menu open, to move several places, and the study scrolls with the card so the menu stays under the finger.
  */
-export function CardMoreMenu({ name, order, askAi, onSettings, onAddBelow, onDuplicate, onDelete }: Props) {
+export function CardMoreMenu({ name, order, askAi, onSettings, onAddStimulus, onAddBelow, onDuplicate, onDelete }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   const [moved, setMoved] = useState(false)
   /** What goes on elsewhere once the menu has closed. */
@@ -66,12 +68,14 @@ export function CardMoreMenu({ name, order, askAi, onSettings, onAddBelow, onDup
           <DropdownMenuContent
             align="end"
             collisionPadding={16}
+            // Scrolls where the screen is shorter than the menu, as on a phone held sideways.
+            className="max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto"
             onClick={stop}
             onKeyDown={stop}
             onCloseAutoFocus={(e) => {
               const then = next.current
               if (!then) return
-              // Only once the menu has given the focus back to its button: the settings take it from there, and give it back when they close.
+              // Only once the menu has given the focus back to its button: the settings take it from there, and give it back when they close; and giving it back stopped the scroll to a new question.
               next.current = undefined
               e.preventDefault()
               button.current?.focus({ preventScroll: true })
@@ -91,8 +95,9 @@ export function CardMoreMenu({ name, order, askAi, onSettings, onAddBelow, onDup
             {/* Does nothing yet, as the card's Preview button on desktop. */}
             <DropdownMenuItem icon={<Eye aria-hidden />} disabled>Preview (coming soon)</DropdownMenuItem>
             {/* Groups with a line between them, as the studies' menu on the Overview (Tamy, 2026-12-31): what adds a question, then Delete on its own. */}
-            {(onAddBelow || onDuplicate) && <DropdownMenuSeparator />}
-            {onAddBelow && <DropdownMenuItem icon={<Plus aria-hidden />} onSelect={onAddBelow}>Add question below</DropdownMenuItem>}
+            {(onAddStimulus || onAddBelow || onDuplicate) && <DropdownMenuSeparator />}
+            {onAddStimulus && <DropdownMenuItem icon={<ImageSquare aria-hidden />} onSelect={() => { next.current = onAddStimulus }}>Add stimulus</DropdownMenuItem>}
+            {onAddBelow && <DropdownMenuItem icon={<Plus aria-hidden />} onSelect={() => { next.current = onAddBelow }}>Add question below</DropdownMenuItem>}
             {onDuplicate && <DropdownMenuItem icon={<CopySimple aria-hidden />} onSelect={onDuplicate}>Duplicate</DropdownMenuItem>}
             {onDelete && <DropdownMenuSeparator />}
             {onDelete && <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete</DropdownMenuItem>}

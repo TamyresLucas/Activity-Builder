@@ -15,9 +15,11 @@ export const contextAskAiId = (questionId: string) => `context:${questionId}`
 /**
  * A tap on anything in a card, before the control tapped gets it, as several keep their clicks to themselves. What a card's menus and tooltips hold is outside it on the page, though React sends
  * their clicks through it too: those don't count. A menu's button counts when it is pressed: the menu opens then and takes the rest of the tap, so no click follows.
+ * A click the app makes itself to open an underlined mistake's card on hover (`useWidePopups`) doesn't count: hovering selects nothing.
  */
 export const tapInside = (onTap: () => void) => ({
   onClickCapture: (e: MouseEvent) => {
+    if (!e.isTrusted && (e.target as Element).closest('[data-mark]')) return
     if (e.currentTarget.contains(e.target as Node)) onTap()
   },
   onPointerDownCapture: (e: PointerEvent) => {

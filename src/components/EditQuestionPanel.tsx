@@ -38,6 +38,9 @@ import {
   type ResearchMethod,
 } from '../types'
 
+/** A section of a question's settings that can be opened directly. */
+export type SettingsSection = 'followUps' | 'stimulus'
+
 interface Props {
   question: Question
   method: ResearchMethod
@@ -56,9 +59,9 @@ interface Props {
   onBackToChat?: () => void
   /** A phone's review step about the guidance: only its card shows, named with its question (Tamy, 2026-12-29). */
   onlyGuidance?: boolean
-  /** Opened from the question's follow-ups badge: scrolls to the Follow-ups section and puts the focus on its title, then says it is done. */
-  showFollowUps?: boolean
-  onFollowUpsShown?: () => void
+  /** Opened from the question's follow-ups badge or Add stimulus: scrolls to that section and puts the focus on its title, then says it is done. */
+  showSection?: SettingsSection
+  onSectionShown?: () => void
   /** The AI wrote a video's lead-in: it replaces the caption `from` (the template) if that is still the caption. */
   onLeadIn?: (from: string, to: string) => void
 }
@@ -66,19 +69,20 @@ interface Props {
 /** Rating questions only support a 3-point or a 5-point scale. */
 const SCALE_SIZES = [3, 5]
 
-export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onlyGuidance, showFollowUps, onFollowUpsShown, onLeadIn }: Props) {
+export function EditQuestionPanel({ question, method, number, onChange, objectives = [], video, onConfirmInferred, onRejectInferred, onClose, onBackToChat, onlyGuidance, showSection, onSectionShown, onLeadIn }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const followUps = useRef<HTMLHeadingElement>(null)
+  const stimulus = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    const [box, title] = [scroller.current, followUps.current]
-    if (!showFollowUps) return
+    const [box, title] = [scroller.current, (showSection === 'stimulus' ? stimulus : followUps).current]
+    if (!showSection) return
     if (box && title) {
       title.focus({ preventScroll: true })
       box.scrollTo({ top: box.scrollTop + title.getBoundingClientRect().top - box.getBoundingClientRect().top - 20, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }
-    onFollowUpsShown?.()
+    onSectionShown?.()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showFollowUps])
+  }, [showSection])
   const config = METHODS[method]
   const inferred = new Set(question.inferred)
   // A review step about the guidance shows its proposed guidance on that card, highlighted (Tamy, 2026-12-01).
@@ -273,7 +277,7 @@ export function EditQuestionPanel({ question, method, number, onChange, objectiv
         {question.kind !== 'screen-recording' && (
           <section className="flex flex-col gap-4">
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-semibold text-surface-foreground">Stimulus</h3>
+              <h3 ref={stimulus} tabIndex={-1} className="text-base font-semibold text-surface-foreground outline-none">Stimulus</h3>
               {/* Where the stimulus appears was unclear (feedback, 2026-11-05): it is shown with this question, whatever its type. In an info icon, not in the upload area (Tamy, 2026-12-31). */}
               <span className="-my-1 flex">
                 <InfoTip about="stimulus">Respondents see it with this question, open-ended or closed</InfoTip>

@@ -5,8 +5,9 @@ import { ArrowDown, ArrowUp, ChatCircle, Clock, Copy, Eye, Trash, VideoCamera, W
 import { AddBelowButton, AskAiToggle, Button, QuestionEditorCard, StimulusCard, Tag, DiffText, InlineNumberEdit } from '@discuss-ds/ui'
 import { CardMoreMenu } from './CardMoreMenu'
 import { tapInside } from './CardAskAi'
+import type { SettingsSection } from './EditQuestionPanel'
 import { IconTip } from './IconTip'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { QuestionTypeMenu } from './QuestionTypeMenu'
 import { improvedFor, useImprovements } from '../improvements'
 import { useQuality } from '../quality/QualityContext'
@@ -45,8 +46,8 @@ interface Props {
   locked?: boolean
   /** Small windows: opens the question's settings, as selecting the card doesn't there. */
   onOpenSettings?: (id: string) => void
-  /** Opens the question's settings at their Follow-ups section, from the follow-ups badge. */
-  onOpenFollowUps?: (id: string) => void
+  /** Opens the question's settings at one of their sections: from the follow-ups badge, or Add stimulus. */
+  onOpenSection?: (id: string, section: SettingsSection) => void
   /** New wording a review step proposes: the title shows crossed out in the secondary foreground with this under it in the foreground, until Apply (Tamy, 2026-12-01). */
   proposedText?: string
   /** New answer options a review step proposes: the ones dropped are crossed out, the ones added shown in green, until Apply. */
@@ -63,7 +64,7 @@ interface Props {
 const DRAG_TARGET = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:-inset-x-1'
 
 /** One question card on the canvas, with its Ask AI toggle in the column the card reserves beside it. */
-export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, onOpenFollowUps, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
+export function QuestionItem({ question, method, index, active, askAiPressed, dispatch, onSelect, onToggleAskAi, onAddBelow, dragHandleProps, overlay, locked, onOpenSettings, onOpenSection, count, proposedText, proposedOptions, reviewFocused, proposedRemoval, proposedFollowUps }: Props) {
   const proposing = !!proposedText && proposedText.trim() !== question.text.trim()
   const { hovered, hoverProps } = useHover(question.id)
   const confirmDelete = useConfirmDelete()
@@ -73,7 +74,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
       body: <>The {question.stimulus?.kind === 'video' ? 'video' : 'image'} <strong>{question.stimulus?.name}</strong> will be deleted from question {index + 1}, and respondents will no longer see it.</>,
       onConfirm: () => dispatch({ type: 'UPDATE_QUESTION', id: question.id, updates: { stimulus: undefined } }),
     })
-  /** Tablets and phones: Settings (phones only), Move up, Move down, Preview, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
+  /** Tablets and phones: Settings (phones only), Move up, Move down, Preview, Add stimulus, Add question below, Duplicate and Delete are in a More menu (Tamy, 2026-12-31: "just for tablet and mobile"). */
   const windowWidth = useWindowWidth()
   const inMenu = isPhone(windowWidth) || isTablet(windowWidth)
   const duplicate = () => dispatch({ type: 'DUPLICATE_QUESTION', id: question.id })
@@ -113,7 +114,7 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
   const [openTitle, setOpenTitle] = useState(false)
   if (!active && openTitle) setOpenTitle(false)
   const followUpsBadge = (
-    <Tag variant="default" className={onOpenFollowUps ? 'cursor-pointer' : undefined}>
+    <Tag variant="default" className={onOpenSection ? 'cursor-pointer' : undefined}>
       <ChatCircle size={14} aria-hidden />
       {proposedFollowUps !== undefined && proposedFollowUps !== question.followUps ? (
         <span>
@@ -127,17 +128,28 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
     </Tag>
   )
   /** A click or tap on the badge opens the question's settings at their Follow-ups section (Tamy, 2026-12-31). Only a badge while a translation is edited or a review is open. */
-  const followUpsTag = onOpenFollowUps && !overlay ? (
+  const followUpsTag = onOpenSection && !overlay ? (
     <button
       type="button"
       aria-label={`${question.followUps === 0 ? 'No' : question.followUps} ${question.followUps === 1 ? 'follow-up' : 'follow-ups'}. Open the follow-up settings of question ${index + 1}`}
       className="relative rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0"
       data-follow-ups=""
-      onClick={() => onOpenFollowUps(question.id)}
+      onClick={() => onOpenSection(question.id, 'followUps')}
     >
       {followUpsBadge}
     </button>
   ) : followUpsBadge
+  /** At the bottom of the card, at the right of the follow-ups and Guidance missing badges when they show (Tamy, 2026-12-31). */
+  const inferredTag = !FEATURES.builderInferredTags ? null : improvedKeys.length > 0 ? (
+    <InferredTag
+      improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
+      onConfirm={() => keep(improvedKeys)}
+      onReject={(wanted) => reject(improvedKeys, wanted)}
+      onRevert={() => revert(improvedKeys)}
+    />
+  ) : written ? (
+    <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />
+  ) : null
   /** One place up or down, beside the card on desktop; tablets and phones have them in the More menu (Tamy, 2026-12-31). */
   const moveButtons = ([-1, 1] as const).map((direction) => {
             const disabled = direction === -1 ? index === 0 : index === count - 1
@@ -220,6 +232,8 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 name={`question ${index + 1}`}
                 askAi={overlay ? undefined : { label: 'Edit question with AI', pressed: askAiPressed, onPress: () => onToggleAskAi(question, index, true) }}
                 onSettings={onOpenSettings && (() => onOpenSettings(question.id))}
+                // One stimulus a question; a screen recording's site is its material.
+                onAddStimulus={onOpenSection && !question.stimulus && question.kind !== 'screen-recording' ? () => onOpenSection(question.id, 'stimulus') : undefined}
                 // Nothing moves, and nothing is added or deleted, while a translation is being edited.
                 {...(locked ? {} : { order: { index, count, onMove: (toIndex) => dispatch({ type: 'MOVE_QUESTION', id: question.id, toIndex }) }, onAddBelow: onAddBelow && (() => onAddBelow(index)), onDuplicate: duplicate, onDelete: askDelete })}
               />
@@ -274,15 +288,6 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            {FEATURES.builderInferredTags && written && improvedKeys.length === 0 && <InferredTag onConfirm={keepWritten && (() => keepWritten(question))} onReject={rejectWritten && ((wanted) => rejectWritten(question, wanted))} />}
-            {FEATURES.builderInferredTags && improvedKeys.length > 0 && (
-              <InferredTag
-                improved={[...(textImp ? [{ label: 'question', ...textImp }] : []), ...(optionsImp ? [{ label: 'answer options', ...optionsImp }] : [])]}
-                onConfirm={() => keep(improvedKeys)}
-                onReject={(wanted) => reject(improvedKeys, wanted)}
-                onRevert={() => revert(improvedKeys)}
-              />
-            )}
           </>
         }
         maxLength={MAX_QUESTION_LENGTH}
@@ -329,20 +334,21 @@ export function QuestionItem({ question, method, index, active, askAiPressed, di
           locked={locked}
         />
         {/* Where the AI moderator probes the question, how many probes: at the bottom of the card, on the left (Tamy, 2026-11-05). */}
-        {hasFollowUps(method, question.kind) && (
+        {(hasFollowUps(method, question.kind) || inferredTag) && (
           // The follow-ups and, when they can't be asked, a Guidance missing badge beside them (Tamy, 2026-11-25; it was a red message under them, Tamy, 2026-11-16).
-          <div className="flex flex-wrap items-center gap-2">
+          <InferredRow>
             {/* Called follow-ups, with a speech bubble on the left (Tamy, 2026-11-25). */}
-            {followUpsTag}
+            {hasFollowUps(method, question.kind) && followUpsTag}
             {/* The one error a question can have: follow-ups on with no guidance for the AI moderator. The researcher adds it in the question's settings, or accepts the one the chat review recommends. */}
-            {errors.some((f) => f.rule === 'ERR-7') && (
+            {hasFollowUps(method, question.kind) && errors.some((f) => f.rule === 'ERR-7') && (
               <Tag variant="destructive" role="status">
                 <WarningCircle size={14} aria-hidden />
                 Guidance missing
                 <span className="sr-only">: the AI moderator needs guidance to know what to listen for before it can ask follow-ups.</span>
               </Tag>
             )}
-          </div>
+            {inferredTag}
+          </InferredRow>
         )}
       </QuestionEditorCard>
       {/* Move the question up or down one place: up at the top of the column beside the card, down at the bottom (Tamy, 2026-12-04). */}

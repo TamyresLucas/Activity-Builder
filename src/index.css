@@ -204,11 +204,16 @@
 [data-option-menu] .group\/option > div:last-child:not(:first-child) {
   display: none;
 }
-/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30): a card's own, and an attached file's X. The app's
+/* Tablet widths (isTablet in narrowPanels.ts): a touch screen has no hover, so every button always shows (Tamy, 2026-12-30), an attached file's X here. The app's
    own buttons do it with `md:max-lg:opacity-100`. */
 @media (min-width: 48rem) and (max-width: 63.99rem) {
-  .group\/header > .justify-between > div,
   .group\/file > button {
+    opacity: 1;
+  }
+}
+/* A card's own actions show at every width below 1024px: a phone held sideways is too wide for the narrow cards above and too narrow for a tablet. */
+@media (max-width: 63.99rem) {
+  .group\/header > .justify-between > div {
     opacity: 1;
   }
 }

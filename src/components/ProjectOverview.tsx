@@ -175,6 +175,7 @@ const PROJECT_ITEMS = [
 ]
 
 export function ProjectOverview({ activities, project, onNewInterview, onEdit, onPreview, onRename, onComplete, onSetDraft, onPublish, onDuplicate, onDelete, onCopyLink }: Props) {
+  const roomActions = <><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>
   const { viewport, covering } = useCovering()
   /** The study waiting for the researcher to confirm its deletion. */
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null)
@@ -247,7 +248,8 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
         <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-6 [reading-flow:grid-order] px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_clamp(15rem,36cqi,395px)]">
           <h1 className="pointer-coarse:max-lg:-order-2 text-heading-h1 text-surface-foreground lg:col-span-full">Overview</h1>
           <div className="flex min-w-0 flex-col gap-6 pointer-coarse:max-lg:contents">
-            <Card title="Personal Meeting Room" actions={<><Button variant="outline"><LinkSimple aria-hidden /> Copy Link</Button><Button variant="outline">Join Room</Button></>}>
+            {/* Below 1024px, its buttons go under the translator options when they don't fit beside the title (28rem of the card's own room; Tamy, 2026-12-31). */}
+            <Card title="Personal Meeting Room" className="@container" actionsClass="max-lg:hidden max-lg:@min-[28rem]:flex" actions={roomActions}>
               <p className="text-body-small text-secondary-muted-foreground">The personal meeting room is always available to you via this customizable link.</p>
               <div className="flex flex-col gap-2">
                 <p className="text-ui-label text-surface-foreground">Select Translator Type <span className="text-body-small text-secondary-muted-foreground">(applies to future sessions)</span></p>
@@ -257,6 +259,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
                   <RadioGroupFieldItem value="consecutive" label="Test Consecutive Translator" />
                 </RadioGroup>
               </div>
+              <div className="grid grid-cols-2 gap-2 lg:hidden @min-[28rem]:hidden [&>button]:px-2">{roomActions}</div>
               <PastMeetings />
             </Card>
 
@@ -393,6 +396,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
 
             <Card
               title="Upcoming Live Interviews"
+              actionsClass={HALF_EACH}
               actions={<><Button variant="outline"><EnvelopeSimple aria-hidden /> Invites <CaretDown aria-hidden /></Button><Button aria-label="Schedule Interview"><CalendarBlank aria-hidden /> Schedule</Button></>}>
               <p className="text-body-small text-surface-foreground">
                 Conduct live, moderated interviews to ask all of your qualitative research questions in a meeting room built just for researchers like you.{' '}
@@ -453,7 +457,7 @@ export function ProjectOverview({ activities, project, onNewInterview, onEdit, o
               <ToastInline variant="neutral" className="min-h-11.5">Your subscription includes some services!</ToastInline>
             </Card>
 
-            <Card title="Insights" actionsBeside actions={<Button variant="outline" aria-label="Explore Insights">Explore</Button>}>
+            <Card title="Insights" actionsClass="ml-auto" actions={<Button variant="outline" aria-label="Explore Insights">Explore</Button>}>
               {/* Positive in the success tokens (the fill), Neutral in the warning tokens (the rest of the track); the design system's Progress has no tone prop. The fill has square ends and the
                   rounded track crops it, and a 2px line in the surface token (white, or the dark surface in
                   dark mode) separates the two (Tamy, 2026-11-30). */}
@@ -626,13 +630,16 @@ function NavigationSheet() {
   )
 }
 
-function Card({ title, className = '', actions, actionsBeside = false, children }: { title: string; className?: string; actions?: ReactNode; /** The actions stay at the right of the title on a phone too: one short button (Insights; Tamy, 2026-12-31). */ actionsBeside?: boolean; children: ReactNode }) {
+/** On a phone, two actions share a row, half each. */
+const HALF_EACH = 'max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&>button]:px-2'
+
+function Card({ title, className = '', actions, actionsClass = 'max-sm:w-full max-sm:flex-col max-sm:items-stretch', children }: { title: string; className?: string; actions?: ReactNode; /** Where the actions go on a phone: one under the other by default, `ml-auto` beside the title (one short button), HALF_EACH for two (Tamy, 2026-12-31). */ actionsClass?: string; children: ReactNode }) {
   return (
     <section className={`flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-5 ${className}`} aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
         <h2 className="text-heading-h4 text-surface-foreground">{title}</h2>
         {/* Below 640px the actions take the card's width, one under the other, so they're easy to tap (mobile, Tamy 2026-12-22). */}
-        {actions && <div className={`flex flex-wrap items-center gap-2 ${actionsBeside ? 'ml-auto' : 'max-sm:w-full max-sm:flex-col max-sm:items-stretch'}`}>{actions}</div>}
+        {actions && <div className={`flex flex-wrap items-center gap-2 ${actionsClass}`}>{actions}</div>}
       </div>
       {children}
     </section>

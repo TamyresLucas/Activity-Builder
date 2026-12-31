@@ -13,7 +13,7 @@ import { keepEditing } from '../keepEditing'
 import { markProps, useProofread } from '../proofread'
 import { FeedbackList } from './FeedbackList'
 import { LineListEdit } from './LineListEdit'
-import { InferredTag } from './InferredTag'
+import { InferredRow, InferredTag } from './InferredTag'
 import { InfoTip } from './InfoTip'
 import { improvedFor, useImprovements } from '../improvements'
 import { LANGUAGES, availableLanguages } from '../options'
@@ -112,7 +112,6 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           {label}
           {tip && <InfoTip about={label.toLowerCase().replace(/\bai\b/g, 'AI')}>{tip}</InfoTip>}
-          {tag}
           {(askAi || action) && (
             <span className="ml-auto flex items-center gap-1">
               {askAi && <CardAskAi id={askAi.id} label={askAi.label} />}
@@ -145,6 +144,7 @@ export function TextCard({ textClassName = '', label, value, max, min = MIN_CHAR
             {below}
           </div>
         )}
+        {tag && <InferredRow>{tag}</InferredRow>}
       </div>
       {footer && (
         <div className="cursor-default border-t border-border p-4" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -193,7 +193,6 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
         <p className="flex items-center gap-2 text-body-section text-surface-foreground">
           Learning objectives
           <InfoTip about="learning objectives">The topics you want to find out about</InfoTip>
-          {tag}
           <span className="ml-auto">
             <CardAskAi id={ASK_AI_TEXT_IDS.objectives} label="learning objectives" />
           </span>
@@ -212,6 +211,7 @@ function ObjectivesCard({ activity, onChange, tag }: { activity: Activity; onCha
           open={open}
           onEditingChange={(now) => !now && setOpen(false)}
         />
+        {tag && <InferredRow>{tag}</InferredRow>}
       </div>
     </Card>
   )

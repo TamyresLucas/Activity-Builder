@@ -87,7 +87,7 @@ import { LaunchPanel } from './components/LaunchPanel'
 import { ActivitySummary } from './components/ActivitySummary'
 import { NO_TRANSLATION, PhoneSettings } from './components/PhoneSettings'
 import { ActivityPanel, type StudyTab } from './components/ActivityPanel'
-import { EditQuestionPanel } from './components/EditQuestionPanel'
+import { EditQuestionPanel, type SettingsSection } from './components/EditQuestionPanel'
 import { ConfirmDeleteProvider } from './components/ConfirmDelete'
 import { GoodbyeSettingsPanel } from './components/GoodbyeSettingsPanel'
 import { PreviewDialog } from './components/PreviewDialog'
@@ -655,13 +655,13 @@ export default function App() {
     setLeftDrawer(false)
     setDrawerOpen(true)
   }
-  /** The question whose follow-ups badge was clicked: its settings open at that section, once. */
-  const [followUpsOf, setFollowUpsOf] = useState<string | null>(null)
-  /** That question, for the focus to go back to its badge when the settings close. A phone's drawer does it by itself. */
-  const fromBadge = useRef<string | null>(null)
-  const openFollowUps = (id: string) => {
-    setFollowUpsOf(id)
-    fromBadge.current = id
+  /** The question whose follow-ups badge or Add stimulus was clicked: its settings open at that section, once. */
+  const [sectionOf, setSectionOf] = useState<{ id: string; section: SettingsSection } | null>(null)
+  /** That question, for the focus to go back to its badge or menu when the settings close. A phone's drawer does it by itself. */
+  const openedFrom = useRef<{ id: string; section: SettingsSection } | null>(null)
+  const openSection = (id: string, section: SettingsSection) => {
+    setSectionOf({ id, section })
+    openedFrom.current = { id, section }
     // Selecting it opens the settings, except on a phone.
     if (layout.fullWidth) openSettings(id)
     else selectCard(id)
@@ -669,11 +669,11 @@ export default function App() {
   const closeSettings = () => {
     if (layout.fullWidth) return setDrawerOpen(false)
     setSelectedId(null)
-    if (selectedId && fromBadge.current === selectedId) {
-      const badge = `[id="question-${selectedId}"] [data-follow-ups]`
+    if (selectedId && openedFrom.current?.id === selectedId) {
+      const badge = `[id="question-${selectedId}"] ${openedFrom.current.section === 'stimulus' ? '[aria-label^="More for question"]' : '[data-follow-ups]'}`
       requestAnimationFrame(() => document.querySelector<HTMLElement>(badge)?.focus({ preventScroll: true }))
     }
-    fromBadge.current = null
+    openedFrom.current = null
   }
   /** The researcher opened the left panel again while a question's settings had put it aside. */
   const [leftKept, setLeftKept] = useState(false)
@@ -2232,7 +2232,7 @@ export default function App() {
                   onToggleAskAiMessage={(id, pressed) => (askAiBox ? askAiAbout(id) : toggleAskAi(id, pressed))}
                   onPreview={showPreview}
                   onOpenSettings={layout.fullWidth && !locked && !reviewOpen ? openSettings : undefined}
-                  onOpenFollowUps={!locked && !reviewOpen ? openFollowUps : undefined}
+                  onOpenSection={!locked && !reviewOpen ? openSection : undefined}
                   onConfirmMessage={confirmMessage}
                   onRejectMessage={rejectMessage}
                 />
@@ -2280,8 +2280,8 @@ export default function App() {
               <EditQuestionPanel
                 key={selected.id}
                 onlyGuidance={phoneReview}
-                showFollowUps={followUpsOf === selected.id}
-                onFollowUpsShown={() => setFollowUpsOf(null)}
+                showSection={sectionOf?.id === selected.id ? sectionOf.section : undefined}
+                onSectionShown={() => setSectionOf(null)}
                 question={selected}
                 method={activity.method}
                 number={selectedIndex + 1}

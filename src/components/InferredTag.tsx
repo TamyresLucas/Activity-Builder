@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AskAiInput, Badge, Button, DiffText } from '@discuss-ds/ui'
 import { ThumbsDown, ThumbsUp } from '@phosphor-icons/react'
@@ -15,18 +15,22 @@ interface Props {
   onRevert?: () => void
 }
 
+type Place = { left: number; top?: number; bottom?: number }
+
 /**
  * Where a card drawn over the page goes: under the element, kept inside the window, and following the element when the page (or any panel in it) scrolls, so it stays where it was opened instead of
  * sticking to the screen.
  */
 function useAnchored(anchor: React.RefObject<HTMLElement | null>, active: boolean, width: number, gap: number) {
-  const [at, setAt] = useState<{ left: number; top: number }>()
+  const [at, setAt] = useState<Place>()
   useLayoutEffect(() => {
     if (!active) return
     const place = () => {
       if (!anchor.current) return
       const r = anchor.current.getBoundingClientRect()
-      setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - width)), top: r.bottom + gap })
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - width))
+      // At the bottom of a card low on the screen there is more room above it.
+      setAt(r.bottom > window.innerHeight * 0.6 ? { left, bottom: window.innerHeight - r.top + gap } : { left, top: r.bottom + gap })
     }
     place()
     // Scrolling does not bubble: the capture phase hears every panel that scrolls.
@@ -38,6 +42,15 @@ function useAnchored(anchor: React.RefObject<HTMLElement | null>, active: boolea
     }
   }, [anchor, active, width, gap])
   return active ? at : undefined
+}
+
+/** The bottom of a card, where its Inferred tag sits (Tamy, 2026-12-31; it was beside the title). The box for what they want instead opens above the tag there, as the card ends under it. */
+export function InferredRow({ children }: { children: ReactNode }) {
+  return (
+    <div data-inferred-row="" className="flex flex-wrap items-center gap-2">
+      {children}
+    </div>
+  )
 }
 
 /**
@@ -106,8 +119,8 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
     setWanted('')
   }
   // What is written here is sent to the AI chat on the researcher's behalf (the design system's Ask AI input; its send button is round in the design, so it is rounded here until the design system does it).
-  const askBox = (fixed: { left: number; top: number } | undefined) => (
-    <div ref={box} role="dialog" aria-label="What do you want instead?" style={fixed ?? { left: shift }} className={`${fixed ? 'fixed z-50' : 'absolute top-full z-20 mt-2'} w-84.5 [&_button]:rounded-full`} onClick={(e) => e.stopPropagation()}>
+  const askBox = (fixed: Place | undefined) => (
+    <div ref={box} role="dialog" aria-label="What do you want instead?" style={fixed ?? { left: shift }} className={`${fixed ? 'fixed z-50' : 'absolute top-full z-20 mt-2 in-data-inferred-row:top-auto in-data-inferred-row:bottom-full in-data-inferred-row:mt-0 in-data-inferred-row:mb-2'} w-84.5 max-w-[calc(100vw-2rem)] [&_button]:rounded-full`} onClick={(e) => e.stopPropagation()}>
       <AskAiInput
         autoFocus
         aria-label="What do you want instead?"
@@ -155,7 +168,7 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
       )}
       {card && improved?.length && at
         ? createPortal(
-        <div ref={cardPopup} role="dialog" aria-label="What the AI improved" style={{ left: at.left, top: at.top }} className="fixed z-50" onClick={(e) => e.stopPropagation()} onMouseEnter={showCard} onMouseLeave={hideCard}>
+        <div ref={cardPopup} role="dialog" aria-label="What the AI improved" style={at} className="fixed z-50" onClick={(e) => e.stopPropagation()} onMouseEnter={showCard} onMouseLeave={hideCard}>
           <div className="flex w-72 flex-col gap-3 rounded-md border border-border bg-surface p-4 text-left shadow-md">
             {improved.map((i) => (
               <div key={i.label ?? 'one'} className="flex flex-col gap-1">
@@ -182,7 +195,7 @@ export function InferredTag({ onConfirm, onReject, onRejectNow, improved, onReve
         document.body,
       )
         : null}
-      {open && (floating ? boxAt && createPortal(askBox({ left: boxAt.left, top: boxAt.top }), document.body) : askBox(undefined))}
+      {open && (floating ? boxAt && createPortal(askBox(boxAt), document.body) : askBox(undefined))}
     </span>
   )
 }
